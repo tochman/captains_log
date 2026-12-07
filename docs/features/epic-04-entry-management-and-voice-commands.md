@@ -6,7 +6,7 @@
 
 > Allow the user to manage journal content through simple spoken commands. This epic builds on the initial voice-to-text-to-document flow. Commands such as editing or deleting a particular paragraph must be interpreted against the current document structure and applied safely. The first MVP does not depend on these advanced commands; new entries are added after review and approval.
 
-**Stories:** US-0401, US-0402, US-0403, US-0404
+**Stories:** US-0401, US-0402, US-0403, US-0404, US-0405
 
 **Status:** 📋 Planned
 
@@ -62,3 +62,26 @@
   - [ ] The application verifies the document revision before applying the deletion.
   - [ ] If the target is ambiguous or the document has changed, no deletion is performed.
 - **Dependencies:** US-0401, US-0304
+
+**US-0405: Add a supplementary update to an existing entry** 📋 Planned
+- As a **journal user**, in order to **continue or expand something I have already recorded**, I would like to **dictate a supplementary update that is appended to the end of a selected existing entry**.
+- **Epic:** EPIC-04
+- **Priority:** Medium
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The voice workflow distinguishes a new journal entry from a supplementary addition to an existing entry.
+  - [ ] “Captain's Log” (or the normal new-entry flow) creates a separate entry under the current date; this remains the default when no supplementary intent is expressed.
+  - [ ] “Supplementary” indicates that the dictated text should be appended to an existing entry, not inserted as a separate entry.
+  - [ ] The application identifies and presents the intended target entry before writing when the target is not unambiguous.
+  - [ ] The user can confirm or choose a different target entry.
+  - [ ] The supplementary text is appended to the end of the selected entry without replacing or rewriting its existing text.
+  - [ ] The application verifies the current document revision before applying the change and confirms success only after the update is accepted.
+  - [ ] The journal document is not given extra “Supplementary” headings or labels solely to represent this command.
+- **Dependencies:** US-0401, US-0304, US-0303
+
+## Outstanding Questions
+
+- [ ] Decide whether the user should say “Supplementary” as a spoken prefix, select a supplementary mode in the review step, or be able to use either method.
+- [ ] Define how the application should identify the target when there are several entries on the same date; the latest entry may be suggested, but must not be silently assumed.
+- [ ] Confirm the preferred spoken wording and whether “Edit log” should be a supported command phrase or simply an example of an edit intent.
+- [ ] Decide whether a supplementary addition should preserve the original entry's timestamp only, or also record a separate internal/auditable timestamp for the addition.

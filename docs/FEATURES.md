@@ -1,0 +1,29 @@
+# Captain's Log — Features
+
+Overview of all epics. Each epic lives in its own file under [features/](features/). Epics are organised by **topic**, not by release. A release can contain stories from several epics.
+
+| Epic | Topic | Status |
+|------|-------|--------|
+| [EPIC-01](features/epic-01-voice-capture.md) | Voice Capture: record journal entries from a mobile browser using push to talk | 📋 Planned |
+| [EPIC-02](features/epic-02-transcription-and-composition.md) | Transcription & Journal Composition: turn speech into readable journal prose while preserving the author's personal voice | 📋 Planned |
+| [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and insert new entries at the top | 📋 Planned |
+| [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 Planned |
+| [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | 📋 Planned |
+| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: mobile-first web application, PWA behaviour and operational foundation | 📋 Planned |
+
+## Initial MVP scope
+
+The first usable version focuses on one simple flow:
+
+1. Open the mobile-friendly web application.
+2. Press and hold (or tap to start and stop) the record control.
+3. Transcribe the audio.
+4. Lightly edit the transcription into coherent diary prose without removing the author's personal tone.
+5. Show the proposed text for a quick review.
+6. Save the approved entry under today's date in the correct monthly Google document, placing the newest entry first.
+
+The initial version does not require an application-owned database. Google Docs is the journal's source of truth. More advanced voice commands for modifying existing entries are described separately and are not a prerequisite for the initial MVP.
+
+## Story numbering
+
+`US-XXYY`: `XX` = epic number, `YY` = story number within the epic. Status markers: 📋 Planned, 🚧 In progress (being built), ✅ Done (merged to main; "Released in vX.Y.Z" is added when a release includes it).

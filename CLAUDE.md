@@ -232,3 +232,13 @@ Unless the task explicitly concerns documentation or planning only, completion r
 - The final report accurately states what was and was not verified.
 
 If any condition is unmet, state that clearly rather than marking the work done.
+
+## 13. Collaborative product inception skill
+
+For new projects or substantial early-stage product discovery, concept development, MVP definition, requirements shaping or inception workshops, use the project skill:
+
+`.claude/skills/collaborative-product-inception/SKILL.md`
+
+Claude Code discovers project skills from the `.claude/skills/` directory. Invoke this skill when its purpose matches the task, and follow its conversational, iterative facilitation method. It supplements these repository-specific engineering instructions; it does not override accepted product requirements, security rules or user decisions.
+
+Do not run the full inception process for routine implementation tasks or small bug fixes. For those, follow the relevant requirements and the engineering workflow above.

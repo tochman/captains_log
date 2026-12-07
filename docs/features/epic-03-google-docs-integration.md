@@ -6,7 +6,7 @@
 
 > Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and insert each new entry at the top of the current day's section, so the newest entry is always the first entry shown.
 
-**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305
+**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306
 
 **Status:** 📋 Planned
 
@@ -94,9 +94,26 @@
   - [ ] If the pending entry cannot be saved after repeated attempts, it remains available to the user with a clear explanation and recovery action.
 - **Dependencies:** US-0303, US-0203, US-0503
 
+
+**US-0306: Create a weekly readable journal backup** 📋 Planned
+- As a **journal owner**, in order to **have an independent safety copy of my journal**, I would like **the application to export the journal document content to a readable text file once a week**.
+- **Epic:** EPIC-03
+- **Priority:** Medium
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] A scheduled backup runs once per week without requiring the user to remember to start it.
+  - [ ] The backup is exported from the current Google Docs journal content as a readable UTF-8 text file.
+  - [ ] The export preserves the journal's readable content and ordering, including date markers and entry text.
+  - [ ] Creating a backup never modifies, replaces or reformats the source Google Docs document.
+  - [ ] A failed or incomplete export is reported as a failed backup and is not presented as a successful safety copy.
+  - [ ] Backup files are kept separate from the active journal document so they cannot be mistaken for current journal content.
+- **Dependencies:** US-0301, US-0302, US-0304
+
 ## Outstanding Questions
 
 - [ ] Inspect a representative sample of the existing Google Docs document to confirm how date smart chips are represented in the Docs API response and how entries are separated (paragraphs, blank lines or other structure).
 - [ ] Confirm whether date markers are consistently inserted as Google Docs date smart chips or whether manually typed dates must also be supported.
 - [ ] Confirm the exact boundary of the fixed introduction if the document contains additional introductory text.
 - [ ] Define the safe behaviour if date markers are duplicated, out of chronological order, or cannot be parsed confidently.
+- [ ] Decide whether weekly backups include every monthly journal document or only the active month.
+- [ ] Decide where backup text files are stored in Google Drive and how long backup copies are retained.

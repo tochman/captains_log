@@ -6,7 +6,7 @@
 
 > Protect access to a personal journal that may contain sensitive information. The application has its own user authentication and a separate Google authorization connection. Secrets and tokens must remain on the server, access must be restricted to the authenticated user, and data should only be transmitted over secure connections.
 
-**Stories:** US-0501, US-0502, US-0503, US-0504
+**Stories:** US-0501, US-0502, US-0503, US-0504, US-0505
 
 **Status:** 📋 Planned
 
@@ -87,3 +87,29 @@ The following decisions were explicitly accepted during the requirements discuss
 - Unexpected document changes are surfaced for owner review; automated writes may be paused until the change is reviewed.
 
 These are accepted product/security requirements, not a claim that an implementation or security verification has already been completed.
+
+**US-0505: Minimise and protect data shared with external AI services** 📋 Planned
+- As a **journal owner**, in order to **receive high-quality transcription and journal composition without unnecessary exposure of private information**, I would like **audio and journal text to be shared with external processing services only to the extent required for the requested task, under strict retention and no-training conditions**.
+- **Epic:** EPIC-05
+- **Priority:** High
+- **Complexity:** High
+- **Acceptance Criteria:**
+  - [ ] The application documents each external provider used for audio transcription, language processing or other AI-assisted functions, and specifies what data each provider receives and for what purpose.
+  - [ ] Audio is sent only to the transcription service required for the requested transcription; journal text is sent only to the language model or other service required for the requested text operation.
+  - [ ] The application does not send the entire journal, unrelated entries, or additional personal context to an external service unless the requested operation genuinely requires it.
+  - [ ] Data minimisation must not silently remove relevant context in a way that materially degrades transcription or the meaning and quality of the journal entry. The application uses the smallest task-relevant input that preserves the intended result.
+  - [ ] Providers must be configured, where supported, so submitted audio and text are not used to train or improve general-purpose models.
+  - [ ] Providers and service plans must be assessed for retention, abuse-monitoring logs, deletion capabilities, subprocessors and applicable data-processing terms before production use.
+  - [ ] The selected provider configuration must minimise retention and must not retain content longer than necessary to complete the requested processing, except where a provider's documented and unavoidable retention is explicitly assessed and accepted before use.
+  - [ ] The application does not claim that data is never retained or never used for training unless the applicable provider terms, product configuration and account settings have been verified.
+  - [ ] Data is transmitted using encrypted connections, and credentials used to access external providers are stored securely on the server.
+  - [ ] The user-facing privacy information explains which categories of data leave the application, which providers receive them, why they are needed and any verified retention limitations.
+- **Dependencies:** US-0101, US-0201, US-0202, US-0502, US-0503
+
+
+## Outstanding Questions
+
+- [ ] Select the transcription and language-model providers and verify their current API-specific no-training commitments, retention behaviour, abuse-monitoring policies and deletion options.
+- [ ] Decide whether any journal context beyond the newly dictated entry is needed for composition, and define the narrowest useful context window.
+- [ ] Determine whether the application should offer a user-visible processing mode that avoids sending journal text to an external language model, accepting that this may reduce AI-assisted editing quality.
+- [ ] Confirm whether audio should be streamed directly to the transcription provider or temporarily buffered by the application, and document the resulting retention and deletion behaviour.

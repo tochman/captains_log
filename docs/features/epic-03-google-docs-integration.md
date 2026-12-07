@@ -1,0 +1,69 @@
+# EPIC-03: Google Docs Integration
+
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
+
+---
+
+> Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and insert each new entry at the top of the current day's section, so the newest entry is always the first entry shown.
+
+**Stories:** US-0301, US-0302, US-0303, US-0304
+
+**Status:** 📋 Planned
+
+## User Stories
+
+**US-0301: Connect a Google account** 📋 Planned
+- As a **journal user**, in order to **save entries in my own Google Drive**, I would like to **connect my Google account to the application securely**.
+- **Epic:** EPIC-03
+- **Priority:** High
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The user can start and complete a Google OAuth authorization flow.
+  - [ ] The application requests only the Google permissions required to locate and edit the journal documents.
+  - [ ] The application stores authorization credentials securely on the server and never exposes client secrets or refresh tokens to the browser.
+  - [ ] The user receives a clear indication when the Google connection is missing, expired or revoked.
+  - [ ] The user can disconnect the Google account.
+- **Dependencies:** US-0501
+
+**US-0302: Organise the journal by year and month** 📋 Planned
+- As a **journal user**, in order to **keep a long-running journal manageable**, I would like to **store journal documents in a year-based folder structure with one document per month**.
+- **Epic:** EPIC-03
+- **Priority:** High
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The application uses a dedicated journal folder in Google Drive.
+  - [ ] Journal documents are grouped in year folders.
+  - [ ] Each month has a separate Google Docs document in its year folder.
+  - [ ] The application identifies the correct year folder and monthly document for the current date.
+  - [ ] Missing folders or monthly documents can be created without duplicating existing ones.
+  - [ ] Existing manually written journal content is preserved; the application does not replace or reformat the entire document.
+- **Dependencies:** US-0301
+
+**US-0303: Insert a new entry at the top of the current day's entries** 📋 Planned
+- As a **journal user**, in order to **keep the newest journal content at the top**, I would like to **have each approved entry inserted under today's date and before older entries**.
+- **Epic:** EPIC-03
+- **Priority:** High
+- **Complexity:** High
+- **Acceptance Criteria:**
+  - [ ] The application locates the current day's heading in the monthly document.
+  - [ ] A new entry is inserted immediately below the current day's heading and before earlier entries for that day.
+  - [ ] If today's heading does not exist, it is created at the top of the journal content, below any fixed document introduction or title.
+  - [ ] The entry includes a timestamp using the user's configured timezone; the initial default is Europe/Stockholm.
+  - [ ] Existing entries and manually written content are not overwritten.
+  - [ ] The implementation reads the current document structure before calculating Google Docs API insertion indexes.
+  - [ ] The implementation detects a document revision conflict and retries safely or asks the user to retry; it must not silently write at a stale index.
+  - [ ] The application confirms success only after Google Docs confirms the update.
+- **Dependencies:** US-0302, US-0203
+
+**US-0304: Preserve and work with an existing journal document structure** 📋 Planned
+- As a **journal user**, in order to **continue using my handwritten and previously maintained journal**, I would like to **have the application recognise the journal introduction and existing date headings without rebuilding the document**.
+- **Epic:** EPIC-03
+- **Priority:** High
+- **Complexity:** High
+- **Acceptance Criteria:**
+  - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles.
+  - [ ] The journal introduction or fixed title area is not treated as a journal entry.
+  - [ ] Existing date headings are recognised using a documented and testable rule.
+  - [ ] The application does not assume that the monthly document is empty.
+  - [ ] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
+- **Dependencies:** US-0302, US-0303

@@ -65,7 +65,10 @@
 - **Acceptance Criteria:**
   - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles.
   - [ ] The journal introduction or fixed title area is not treated as a journal entry.
-  - [ ] Existing date markers are recognised using a documented and testable rule that can handle Google Docs date smart chips and localised date display formats (for example, Swedish and US English).
+  - [ ] Date markers are recognised independently of the Google account's display language or regional settings.
+  - [ ] The implementation supports at least Swedish, British English and US English date displays, including differences in month names, ordering, separators and numeric formats.
+  - [ ] When Google Docs exposes a structured date value for a date smart chip, that canonical value is used in preference to parsing its displayed text.
+  - [ ] When only displayed text is available, parsing uses an explicit locale-aware strategy; ambiguous numeric dates are never guessed. The application must ask for clarification or stop safely when the date cannot be determined with confidence.
   - [ ] The initial known document pattern is a short fixed introduction (currently described as “Hej och välkommen till min journal.”), followed by date markers and ordinary journal text; individual entries do not necessarily use Google Docs heading styles.
   - [ ] The first recognised date marker establishes the beginning of the journal content; content before it is treated as the fixed introduction and preserved.
   - [ ] The application does not assume that the monthly document is empty.

@@ -22,7 +22,7 @@ The first usable version focuses on one simple flow:
 5. Show the proposed text for a quick review.
 6. Save the approved entry under today's date in the correct monthly Google document, placing the newest entry first.
 
-The initial version does not require an application-owned database. Google Docs is the journal's source of truth. More advanced voice commands for modifying existing entries are described separately and are not a prerequisite for the initial MVP.
+The initial version does not require an application-owned journal database: Google Docs remains the journal's source of truth. However, reliable recovery requires a small amount of durable operational state for pending processing/save jobs and protected temporary storage for audio or text that must survive restarts. This recovery storage is not a second journal or an alternative source of truth; it exists only to complete, retry or safely discard an unfinished operation. More advanced voice commands for modifying existing entries are described separately and are not a prerequisite for the initial MVP.
 
 ## Story numbering
 

@@ -92,6 +92,8 @@
   - [ ] The temporary copy is deleted only after the application verifies that Google Docs accepted the write.
   - [ ] The application never reports an entry as saved before receiving confirmation of a successful Google Docs update.
   - [ ] If the pending entry cannot be saved after repeated attempts, it remains available to the user with a clear explanation and recovery action.
+  - [ ] Approved text waiting for Google Docs to save follows the same default 30-day pending-item retention period, with a user reminder on day 23.
+  - [ ] Reaching the 30-day threshold is clearly surfaced; the approved text is never silently discarded, and the final expiry/discard interaction is defined before production.
 - **Dependencies:** US-0303, US-0203, US-0503
 
 

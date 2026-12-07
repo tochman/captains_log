@@ -86,6 +86,9 @@
   - [ ] The pending entry survives application and server restarts.
   - [ ] The application retries safely, automatically when appropriate and with a user-visible manual retry option.
   - [ ] Retries cannot create duplicate entries if Google accepted a write but the confirmation was lost.
+  - [ ] Each approved entry has a stable operation identity and a reconciliation strategy to determine whether an uncertain write already reached Google Docs before another insertion is attempted.
+  - [ ] Automatic retries use bounded backoff for transient failures; revoked access, permission changes and other action-required failures are presented to the user instead of being retried continuously.
+  - [ ] A document revision conflict is re-read and reconciled before retrying; the application never blindly repeats an insertion against a stale document state.
   - [ ] The temporary copy is deleted only after the application verifies that Google Docs accepted the write.
   - [ ] The application never reports an entry as saved before receiving confirmation of a successful Google Docs update.
   - [ ] If the pending entry cannot be saved after repeated attempts, it remains available to the user with a clear explanation and recovery action.

@@ -64,6 +64,22 @@ The initial scope also includes voice commands, recovery from interrupted proces
 
 All feature epics and user stories are tracked in the [feature overview](docs/FEATURES.md).
 
+## Visual design references
+
+The following concept images illustrate the intended mobile experience. They are design references for the product's visual direction and workflow, not screenshots of an implemented application.
+
+### Voice-first journal experience
+
+![Captain's Log — futuristic journal views](docs/Captain%E2%80%99s%20Log_%20Futuristiska%20journalvyer-1.png)
+
+### Swedish application interface
+
+![Captain's Log — Swedish app interface](docs/Kaptenens%20logg%20%E2%80%93%20Svenskt%20appgra%CC%88nssnitt-3.png)
+
+### Recording, review and archive
+
+![Captain's Log — recording, review and archive](docs/Kaptenens%20logg_%20inspelning,%20granskning%20och%20arkiv-2.png)
+
 ## Open source
 
 Captain's Log is released under the [MIT License](LICENSE). You are welcome to use, study, modify and distribute the project in accordance with that license.
@@ -109,7 +125,6 @@ See [docs/FEATURES.md](docs/FEATURES.md) for the current MVP scope and story ind
 ## Project status
 
 Captain's Log is a work in progress. The descriptions above explain the intended product and accepted direction; they should not be read as a list of features that are already available.
-
 
 ## Community and project policies
 

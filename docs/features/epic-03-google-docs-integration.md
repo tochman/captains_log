@@ -103,12 +103,16 @@
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] A separate, plain-text metadata document is maintained in the Google Drive project root folder dedicated to this Captain's Log project. It is separate from the journal content documents and avoids requiring a database or complex metadata service.
+  - [ ] A separate metadata manifest is maintained in the Google Drive project root folder dedicated to this Captain's Log project. It is a UTF-8 JSON text file named `captains-log-manifest.json`, separate from journal content documents; JSON is used because it is plain text, human-inspectable and supported by standard parsers without an additional database or metadata service.
   - [ ] The manifest identifies the journal and records its year folders and monthly journal documents, including the corresponding Google Drive and Google Docs identifiers.
   - [ ] The manifest identifies the currently active monthly journal document.
   - [ ] The manifest records the structural conventions needed to interpret the journal, including the introduction boundary, date-marker approach and entry organisation, once these conventions have been established.
   - [ ] The manifest records relevant journal-level settings required for consistent interpretation, including the configured timezone and date-format/locale strategy.
-  - [ ] The plain-text metadata document uses a simple, documented structure that is easy for a person to read and for the application to parse; it avoids unnecessary format or infrastructure overhead.
+  - [ ] The manifest uses a documented, versioned JSON structure and can be parsed and validated using standard JSON support; no custom parser or additional database is required.
+  - [ ] The manifest contains a stable project identifier and the configured journal timezone/date interpretation settings.
+  - [ ] The manifest lists known year folders and monthly journal documents with their Drive file IDs and, where applicable, Google Docs document IDs.
+  - [ ] The manifest identifies the active monthly document and records the last known revision identifier for documents where revision checking is supported.
+  - [ ] The manifest contains no journal entry text, audio, transcripts or other journal content.
   - [ ] The manifest does not contain copies of journal entries or become an alternative store for journal content; Google Docs remains the source of truth for entries.
   - [ ] The application validates the manifest before relying on it and handles missing, malformed, stale or inconsistent metadata safely.
   - [ ] The application can reconcile or rebuild the manifest from the actual Google Drive folder and document structure when possible; it must not silently create duplicate folders or documents.
@@ -137,5 +141,5 @@
 - [ ] Define the safe behaviour if date markers are duplicated, out of chronological order, or cannot be parsed confidently.
 - [ ] Decide whether weekly backups include every monthly journal document or only the active month.
 - [ ] Decide where backup text files are stored in Google Drive and how long backup copies are retained.
-- [ ] Define the metadata document's canonical filename and exact plain-text conventions, ownership and update strategy; keep it both human-readable and reliably parseable without embedding journal content.
+- [ ] Define the manifest's ownership and update strategy, including safe handling of concurrent or interrupted updates.
 - [ ] Define recovery behaviour when the manifest is missing or disagrees with the actual Drive folder/document structure.

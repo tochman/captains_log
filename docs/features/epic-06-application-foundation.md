@@ -6,7 +6,7 @@
 
 > Provide a small, dependable, mobile-first web application that can be opened from a phone browser. The application should remain deliberately simple: voice capture is the primary interaction and the initial workflow should not require navigating a complex interface. A progressive web app installation option may make access more convenient, but it must not be a prerequisite for using the web application.
 
-**Stories:** US-0601, US-0602, US-0603, US-0604
+**Stories:** US-0601, US-0602, US-0603, US-0604, US-0605
 
 **Status:** 📋 Planned
 
@@ -53,6 +53,24 @@
   - [ ] Status messages and notifications do not expose journal text, transcription content or other sensitive details.
   - [ ] Recovery controls remain usable on supported mobile screen sizes and do not obstruct the normal record-review-save flow.
 - **Dependencies:** US-0204, US-0305, US-0503, US-0601, US-0602
+
+
+**US-0605: Provide a mobile-first LCARS-inspired interface** 📋 Planned
+- As a **journal user**, in order to **enjoy a distinctive and engaging journal experience on my phone**, I would like **Captain's Log to use a responsive LCARS-inspired visual language designed around mobile use**.
+- **Epic:** EPIC-06
+- **Priority:** Medium
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The interface uses a consistent LCARS-inspired design language, including a deliberate colour system, segmented elements, rounded panel structures and clear typographic hierarchy.
+  - [ ] The design is created mobile-first; desktop layouts are not simply scaled down to fit a phone.
+  - [ ] The recording action remains the dominant and immediately accessible control on the primary screen.
+  - [ ] Recording, transcription, review, saving and recovery states are visually distinct and understandable without relying on colour alone.
+  - [ ] Panels, navigation and controls adapt to narrow screens without horizontal scrolling or clipped content.
+  - [ ] Interactive controls have comfortable touch areas and remain usable with keyboard navigation and assistive technology.
+  - [ ] Text and interface elements meet accessible contrast requirements, with visible focus states.
+  - [ ] Decorative motion is restrained, never interferes with the journal workflow and respects the device's reduced-motion preference.
+  - [ ] Captain's Log has its own maintainable design tokens and reusable components; Thadeus may be used as a design reference, but its desktop stylesheet is not copied as an unadapted dependency.
+- **Dependencies:** US-0601, US-0602
 
 **US-0603: Support installation as a progressive web app** 📋 Planned
 - As a **journal user**, in order to **open the journal quickly from my phone**, I would like to **be able to install the web application on my device when the browser supports it**.

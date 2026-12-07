@@ -9,7 +9,7 @@ Overview of all epics. Each epic lives in its own file under [features/](feature
 | [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and insert new entries at the top | 📋 Planned |
 | [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 Planned |
 | [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | 📋 Planned |
-| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: mobile-first web application, LCARS-inspired interface, PWA behaviour and operational foundation | 📋 Planned |
+| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: mobile-first web application with a strongly Thadeus-aligned LCARS identity, PWA behaviour and operational foundation | 📋 Planned |
 
 ## Initial MVP scope
 

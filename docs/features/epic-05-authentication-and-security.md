@@ -6,7 +6,7 @@
 
 > Protect access to a personal journal that may contain sensitive information. The application has its own user authentication and a separate Google authorization connection. Secrets and tokens must remain on the server, access must be restricted to the authenticated user, and data should only be transmitted over secure connections.
 
-**Stories:** US-0501, US-0502, US-0503
+**Stories:** US-0501, US-0502, US-0503, US-0504
 
 **Status:** 📋 Planned
 
@@ -50,3 +50,25 @@
   - [ ] Error messages do not expose tokens, secrets or journal content.
   - [ ] The application documents which external services receive audio or text for processing.
 - **Dependencies:** US-0101, US-0201
+
+**US-0504: Detect unexpected changes to journal documents** 📋 Planned
+- As a **journal owner**, in order to **notice changes to my journal that I did not make**, I would like the application to **detect document changes and surface available information about who made them**.
+- **Epic:** EPIC-05
+- **Priority:** High
+- **Complexity:** High
+- **Acceptance Criteria:**
+  - [ ] The application stores the latest known Google Docs revision identifier for each journal document after a verified read or write.
+  - [ ] Before a write, the application checks whether the document revision has changed since the last trusted state.
+  - [ ] When a change is detected, the application retrieves available Google Drive revision metadata, such as modification time and modifying user, where the API makes it available.
+  - [ ] If metadata indicates that another user modified the document, the application clearly flags the change for the journal owner to review.
+  - [ ] The application can pause further automated writes to the affected document until the owner has reviewed the unexpected change.
+  - [ ] Missing, incomplete or unavailable revision metadata is never treated as proof that the document is unchanged or trusted.
+  - [ ] The application explains that Google revision metadata may not expose every individual edit or a complete history of all changes.
+  - [ ] The application does not accuse another user of malicious activity; it presents the event as an unexpected change requiring review.
+- **Dependencies:** US-0301, US-0501, US-0502
+
+## Outstanding Questions
+
+- [ ] Decide whether the application should monitor document sharing permissions in addition to revision changes.
+- [ ] Define how the owner reviews and clears a flagged change, including whether a manual comparison with Google Docs version history is required.
+- [ ] Confirm the practical availability and granularity of revision metadata for the chosen Google API scopes and document types.

@@ -6,7 +6,7 @@
 
 > Convert spoken recordings into readable journal entries. The result should be coherent written language, but it must still sound like a personal diary written by the user—not a business document, formal report or generic AI-generated text. Correct obvious transcription errors and improve readability without changing meaning, inventing details or erasing the author's personality.
 
-**Stories:** US-0201, US-0202, US-0203
+**Stories:** US-0201, US-0202, US-0203, US-0204
 
 **Status:** 📋 Planned
 
@@ -38,6 +38,23 @@
   - [ ] Unclear passages are not silently replaced with invented wording.
   - [ ] The original transcription remains available for comparison during the review step.
 - **Dependencies:** US-0201
+
+**US-0204: Recover from transcription or AI processing failures** 📋 Planned
+- As a **journal user**, in order to **avoid losing a recording when an external processing service is unavailable**, I would like **the application to retain the audio or transcription needed to resume processing safely**.
+- **Epic:** EPIC-02
+- **Priority:** High
+- **Complexity:** High
+- **Acceptance Criteria:**
+  - [ ] If speech-to-text transcription fails or cannot be started, the captured audio is retained securely so the user does not have to record it again.
+  - [ ] If transcription succeeds but AI composition fails, the original transcription is retained and can be used to retry composition; the audio is no longer required for that retry.
+  - [ ] The application distinguishes temporary provider outages, exhausted usage/quota and other failures where the available response allows it, and explains the next action in plain language.
+  - [ ] Retained audio or text is associated with the correct pending journal operation and cannot be accidentally mixed with another entry.
+  - [ ] The application supports a safe retry, manually initiated by the user and automatically when appropriate, without creating duplicate journal entries or duplicate processing results.
+  - [ ] The user can see that an entry is waiting for processing and can explicitly discard it.
+  - [ ] Retained audio and text survive application or server restarts until processing resumes or the user discards the pending item.
+  - [ ] Audio is deleted as soon as successful transcription makes it unnecessary; retained text is deleted or handed off to the next approved stage according to the documented lifecycle.
+  - [ ] A maximum retention period and expiry behaviour for abandoned pending recordings are defined before production use; the user is informed before data is automatically discarded.
+- **Dependencies:** US-0102, US-0201, US-0202, US-0503
 
 **US-0203: Review and approve a journal entry** 📋 Planned
 - As a **journal user**, in order to **stay in control of what is written in my journal**, I would like to **review and make a quick correction to the composed text before saving it**.

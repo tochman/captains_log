@@ -46,7 +46,9 @@
 - **Acceptance Criteria:**
   - [ ] All production traffic uses HTTPS.
   - [ ] Audio and journal text are not written to application logs by default.
-  - [ ] Temporary audio files are deleted after processing or after a documented short retention period.
+  - [ ] Temporary audio files and pending journal text are stored only in protected server-side storage when required for recovery; access is restricted to the authenticated journal owner and authorised processing components.
+  - [ ] Temporary audio is deleted as soon as successful transcription makes it unnecessary; temporary approved journal text is deleted only after Google Docs confirms the save.
+  - [ ] Pending audio and text have a defined maximum retention period and expiry behaviour before production use; expiry must not silently discard a pending item without clear user-facing information.
   - [ ] Error messages do not expose tokens, secrets or journal content.
   - [ ] The application documents which external services receive audio or text for processing.
 - **Dependencies:** US-0101, US-0201

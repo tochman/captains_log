@@ -88,6 +88,16 @@ The following decisions were explicitly accepted during the requirements discuss
 
 These are accepted product/security requirements, not a claim that an implementation or security verification has already been completed.
 
+## Accepted Architecture Decisions
+
+The following architecture direction was explicitly accepted during the requirements discussion:
+
+- The initial implementation may use external services for speech transcription and AI-assisted journal composition.
+- Transcription and language-model capabilities must be accessed through replaceable provider integrations or adapters. Application workflows and journal storage must not depend directly on a specific AI vendor's SDK or API.
+- This separation must allow a future move to locally hosted or self-hosted AI services without redesigning the journal workflow or Google Docs integration.
+- Provider replacement must preserve the same privacy requirements: task-based data minimisation, no model training using journal content, secure transport and minimal retention.
+- This is an architectural direction for implementation; it does not mean a local model has been selected or that local processing is part of the initial MVP.
+
 **US-0505: Minimise and protect data shared with external AI services** 📋 Planned
 - As a **journal owner**, in order to **receive high-quality transcription and journal composition without unnecessary exposure of private information**, I would like **audio and journal text to be shared with external processing services only to the extent required for the requested task, under strict retention and no-training conditions**.
 - **Epic:** EPIC-05

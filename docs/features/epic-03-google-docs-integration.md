@@ -6,7 +6,7 @@
 
 > Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and insert each new entry at the top of the current day's section, so the newest entry is always the first entry shown.
 
-**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306
+**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
 
 **Status:** 📋 Planned
 
@@ -97,6 +97,24 @@
 - **Dependencies:** US-0303, US-0203, US-0503
 
 
+**US-0307: Maintain a journal metadata manifest in Google Drive** 📋 Planned
+- As a **journal user**, in order to **let Captain's Log reliably locate and manage my journal documents**, I would like **a separate metadata document in my Google Drive that describes the journal's organisation and identifies the currently active document**.
+- **Epic:** EPIC-03
+- **Priority:** High
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] A separate metadata manifest is maintained in the dedicated journal folder in Google Drive, alongside but separate from the journal content documents.
+  - [ ] The manifest identifies the journal and records its year folders and monthly journal documents, including the corresponding Google Drive and Google Docs identifiers.
+  - [ ] The manifest identifies the currently active monthly journal document.
+  - [ ] The manifest records the structural conventions needed to interpret the journal, including the introduction boundary, date-marker approach and entry organisation, once these conventions have been established.
+  - [ ] The manifest records relevant journal-level settings required for consistent interpretation, including the configured timezone and date-format/locale strategy.
+  - [ ] The manifest uses an explicit schema version so that future application versions can interpret and migrate its structure safely.
+  - [ ] The manifest does not contain copies of journal entries or become an alternative store for journal content; Google Docs remains the source of truth for entries.
+  - [ ] The application validates the manifest before relying on it and handles missing, malformed, stale or inconsistent metadata safely.
+  - [ ] The application can reconcile or rebuild the manifest from the actual Google Drive folder and document structure when possible; it must not silently create duplicate folders or documents.
+  - [ ] Manifest updates are performed safely so that an interrupted or conflicting update cannot leave the journal pointing to an unverified active document.
+- **Dependencies:** US-0301, US-0302, US-0304
+
 **US-0306: Create a weekly readable journal backup** 📋 Planned
 - As a **journal owner**, in order to **have an independent safety copy of my journal**, I would like **the application to export the journal document content to a readable text file once a week**.
 - **Epic:** EPIC-03
@@ -119,3 +137,5 @@
 - [ ] Define the safe behaviour if date markers are duplicated, out of chronological order, or cannot be parsed confidently.
 - [ ] Decide whether weekly backups include every monthly journal document or only the active month.
 - [ ] Decide where backup text files are stored in Google Drive and how long backup copies are retained.
+- [ ] Define the metadata manifest's concrete file format, canonical location/name, ownership and update strategy; keep it machine-readable and independently understandable without embedding journal content.
+- [ ] Define recovery behaviour when the manifest is missing or disagrees with the actual Drive folder/document structure.

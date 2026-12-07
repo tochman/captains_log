@@ -6,7 +6,7 @@
 
 > Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and insert each new entry at the top of the current day's section, so the newest entry is always the first entry shown.
 
-**Stories:** US-0301, US-0302, US-0303, US-0304
+**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305
 
 **Status:** 📋 Planned
 
@@ -74,6 +74,22 @@
   - [ ] The application does not assume that the monthly document is empty.
   - [ ] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
 - **Dependencies:** US-0302, US-0303
+
+**US-0305: Recover safely when Google Docs cannot save an approved entry** 📋 Planned
+- As a **journal user**, in order to **avoid losing an entry when Google Docs is temporarily unavailable**, I would like **the approved journal text to remain safely queued until Google confirms that it has been saved**.
+- **Epic:** EPIC-03
+- **Priority:** High
+- **Complexity:** High
+- **Acceptance Criteria:**
+  - [ ] If Google Docs is unavailable or a save request fails, the approved journal text is retained in protected temporary server-side storage.
+  - [ ] The application clearly indicates that the entry is approved but not yet saved to Google Docs.
+  - [ ] The pending entry survives application and server restarts.
+  - [ ] The application retries safely, automatically when appropriate and with a user-visible manual retry option.
+  - [ ] Retries cannot create duplicate entries if Google accepted a write but the confirmation was lost.
+  - [ ] The temporary copy is deleted only after the application verifies that Google Docs accepted the write.
+  - [ ] The application never reports an entry as saved before receiving confirmation of a successful Google Docs update.
+  - [ ] If the pending entry cannot be saved after repeated attempts, it remains available to the user with a clear explanation and recovery action.
+- **Dependencies:** US-0303, US-0203, US-0503
 
 ## Outstanding Questions
 

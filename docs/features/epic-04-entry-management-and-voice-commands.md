@@ -4,18 +4,20 @@
 
 ---
 
-> Allow the user to manage journal content through simple spoken commands. This epic builds on the initial voice-to-text-to-document flow. Commands such as editing or deleting a particular paragraph must be interpreted against the current document structure and applied safely. The first MVP does not depend on these advanced commands; new entries are added after review and approval.
+> Allow the user to manage journal content through simple spoken commands as part of the initial MVP. The supported command set covers creating a new entry, adding a supplementary update to an existing entry, finding journal content, editing a selected paragraph and deleting a selected paragraph. Commands that change existing content must be resolved against the latest document structure, previewed and applied safely.
 
-**Stories:** US-0401, US-0402, US-0403, US-0404, US-0405
+**Stories:** US-0401, US-0403, US-0404, US-0405
 
 **Status:** 📋 Planned
 
 ## User Stories
 
 **US-0401: Interpret a spoken journal command** 📋 Planned
+
+- **MVP scope:** Required. This is the command-intent layer for the supported MVP commands described in this epic.
 - As a **journal user**, in order to **manage my journal without typing**, I would like to **give simple spoken commands in addition to dictating new entries**.
 - **Epic:** EPIC-04
-- **Priority:** Medium
+- **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
   - [ ] The system distinguishes a journal dictation from a command to act on existing content.
@@ -25,19 +27,9 @@
   - [ ] The system presents the proposed action in plain language before executing a destructive or material change.
 - **Dependencies:** US-0304, US-0501
 
-**US-0402: Add another entry to a day** 📋 Planned
-- As a **journal user**, in order to **record several separate thoughts on the same day**, I would like to **add multiple individually timestamped entries under the same date heading**.
-- **Epic:** EPIC-04
-- **Priority:** Medium
-- **Complexity:** Low
-- **Acceptance Criteria:**
-  - [ ] Multiple entries can exist under one date heading.
-  - [ ] Each entry has its own timestamp and paragraph boundary.
-  - [ ] A newly added entry appears before older entries for that day.
-  - [ ] Adding an entry does not modify neighbouring entries.
-- **Dependencies:** US-0303
-
 **US-0403: Edit a selected journal paragraph** 📋 Planned
+
+- **MVP scope:** Required. Editing must use preview and explicit confirmation before the existing journal content is changed.
 - As a **journal user**, in order to **correct something I previously wrote**, I would like to **ask the application to edit a specific paragraph in my journal**.
 - **Epic:** EPIC-04
 - **Priority:** Medium
@@ -51,6 +43,8 @@
 - **Dependencies:** US-0401, US-0304
 
 **US-0404: Delete a selected journal paragraph** 📋 Planned
+
+- **MVP scope:** Required. Deletion always requires explicit confirmation after the target content has been identified and shown.
 - As a **journal user**, in order to **remove an entry I no longer want in my journal**, I would like to **ask the application to delete a specific paragraph**.
 - **Epic:** EPIC-04
 - **Priority:** Medium
@@ -64,6 +58,8 @@
 - **Dependencies:** US-0401, US-0304
 
 **US-0405: Add a supplementary update to an existing entry** 📋 Planned
+
+- **MVP scope:** Required. A supplementary update must never be mistaken for a new entry or silently appended to an assumed target.
 - As a **journal user**, in order to **continue or expand something I have already recorded**, I would like to **dictate a supplementary update that is appended to the end of a selected existing entry**.
 - **Epic:** EPIC-04
 - **Priority:** Medium
@@ -78,6 +74,18 @@
   - [ ] The application verifies the current document revision before applying the change and confirms success only after the update is accepted.
   - [ ] The journal document is not given extra “Supplementary” headings or labels solely to represent this command.
 - **Dependencies:** US-0401, US-0304, US-0303
+
+## MVP command scope
+
+The initial MVP supports these spoken intents:
+
+- Create a new, separate journal entry (the default dictation flow; insertion behaviour is specified in US-0303).
+- Add a supplementary update to a selected existing entry.
+- Find or retrieve journal content by date or a simple description, without changing it.
+- Edit a selected paragraph after showing the proposed replacement and receiving confirmation.
+- Delete a selected paragraph only after identifying the target, showing it and receiving explicit confirmation.
+
+The system must not guess when the command intent or target is ambiguous. It must ask a concise clarification question or stop without changing the journal. Voice command interpretation does not bypass the review/approval flow or document revision checks.
 
 ## Outstanding Questions
 

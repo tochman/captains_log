@@ -72,3 +72,18 @@
 - [ ] Decide whether the application should monitor document sharing permissions in addition to revision changes.
 - [ ] Define how the owner reviews and clears a flagged change, including whether a manual comparison with Google Docs version history is required.
 - [ ] Confirm the practical availability and granularity of revision metadata for the chosen Google API scopes and document types.
+
+## Accepted Security Decisions
+
+The following decisions were explicitly accepted during the requirements discussion and are the baseline for the initial release:
+
+- The journal is personal and owner-only in the initial version. Sharing or collaborative access is outside the initial scope.
+- Captain's Log authentication and Google account authorization are separate concerns; both must be handled deliberately.
+- Google access follows the principle of least privilege. Request only the scopes required for the journal workflow.
+- OAuth client secrets and tokens remain on the server. Stored tokens must be encrypted or held in an appropriate managed secret store.
+- Journal text and audio content must not be written to application logs.
+- Temporary audio files are deleted immediately after transcription/processing is complete, subject to the operational limits of the transcription provider and any explicitly documented processing requirement.
+- Journal content and audio are transmitted only over encrypted connections.
+- Unexpected document changes are surfaced for owner review; automated writes may be paused until the change is reviewed.
+
+These are accepted product/security requirements, not a claim that an implementation or security verification has already been completed.

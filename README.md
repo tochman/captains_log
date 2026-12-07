@@ -50,6 +50,12 @@ The current requirements include secure authentication, server-side handling of 
 
 External transcription and AI providers are still to be selected and assessed. Their retention, deletion and data-use terms must be verified before production. These are design requirements, not a claim that the application is already implemented or security-certified.
 
+### Why use Captain's Log?
+
+Most people do not think in polished paragraphs, and a useful journal should not require them to. Captain's Log is intended for the moments when a thought is easier to say than to type. It gives you a quick way to capture that thought, keeps you involved in shaping the written entry, and stores the result in a familiar document format that remains accessible in your own Google Drive.
+
+It is being developed as an open-source project. That means the code, product direction and design decisions can be inspected, discussed and improved in the open. The project is not yet a finished or production-ready service; contributions and thoughtful feedback can help shape it as it develops.
+
 ## Development status
 
 Captain's Log is currently in the requirements and planning stage. The first release is being defined around a complete, dependable flow from voice capture to an approved entry saved in Google Docs.
@@ -57,6 +63,12 @@ Captain's Log is currently in the requirements and planning stage. The first rel
 The initial scope also includes voice commands, recovery from interrupted processing and saving, and a weekly readable text backup. Some implementation details and operational policies remain to be resolved before production.
 
 All feature epics and user stories are tracked in the [feature overview](docs/FEATURES.md).
+
+## Open source
+
+Captain's Log is released under the [MIT License](LICENSE). You are welcome to use, study, modify and distribute the project in accordance with that license.
+
+Contributions are welcome. Before opening an issue or pull request, please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Please do not publish private journal data, credentials, access tokens or unreported security vulnerabilities in issues or discussions. See [SECURITY.md](SECURITY.md) for responsible vulnerability reporting.
 
 ## For developers
 
@@ -98,3 +110,11 @@ See [docs/FEATURES.md](docs/FEATURES.md) for the current MVP scope and story ind
 
 Captain's Log is a work in progress. The descriptions above explain the intended product and accepted direction; they should not be read as a list of features that are already available.
 
+
+## Community and project policies
+
+- [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security policy](SECURITY.md)
+- [Support](SUPPORT.md)
+- [MIT License](LICENSE)

@@ -69,7 +69,10 @@
   - [ ] Interactive controls have comfortable touch areas and remain usable with keyboard navigation and assistive technology.
   - [ ] Text and interface elements meet accessible contrast requirements, with visible focus states.
   - [ ] Decorative motion is restrained, never interferes with the journal workflow and respects the device's reduced-motion preference.
-  - [ ] Captain's Log has its own maintainable design tokens and reusable components; Thadeus may be used as a design reference, but its desktop stylesheet is not copied as an unadapted dependency.
+  - [ ] The visual identity is strongly recognisable as part of the same internal application family as Thadeus; this is a deliberate continuation of the established Thadeus LCARS design language, not a loosely inspired or independently reinterpreted theme.
+  - [ ] Core visual characteristics from Thadeus are retained consistently, including its dark near-black canvas, slate panel hierarchy, steel-blue accents, segmented structural bars, characteristic LCARS framing and condensed display typography.
+  - [ ] Mobile adaptations change layout, density and interaction patterns only where required by the phone form factor; they must not dilute or replace the established visual identity.
+  - [ ] Captain's Log has its own maintainable responsive design tokens and reusable components; the existing Thadeus desktop stylesheet is not copied as an unadapted dependency.
 - **Dependencies:** US-0601, US-0602
 
 **US-0603: Support installation as a progressive web app** 📋 Planned

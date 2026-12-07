@@ -45,9 +45,11 @@
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] The application locates the current day's heading in the monthly document.
-  - [ ] A new entry is inserted immediately below the current day's heading and before earlier entries for that day.
-  - [ ] If today's heading does not exist, it is created at the top of the journal content, below any fixed document introduction or title.
+  - [ ] The application locates the current day's date marker in the monthly document.
+  - [ ] A new, separate entry is inserted immediately below the current day's date marker and before earlier entries for that day.
+  - [ ] If today's date marker does not exist, it is created at the top of the journal content, below the fixed introduction and before the most recent existing date marker.
+  - [ ] If today's date marker already exists, the application reuses it and does not create a duplicate date marker.
+  - [ ] A supplementary addition is not treated as a new entry: it is appended to the end of the explicitly selected existing entry. The target entry must be confirmed when it is not unambiguous; existing text must remain intact.
   - [ ] The entry includes a timestamp using the user's configured timezone; the initial default is Europe/Stockholm.
   - [ ] Existing entries and manually written content are not overwritten.
   - [ ] The implementation reads the current document structure before calculating Google Docs API insertion indexes.
@@ -63,7 +65,16 @@
 - **Acceptance Criteria:**
   - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles.
   - [ ] The journal introduction or fixed title area is not treated as a journal entry.
-  - [ ] Existing date headings are recognised using a documented and testable rule.
+  - [ ] Existing date markers are recognised using a documented and testable rule that can handle Google Docs date smart chips and localised date display formats (for example, Swedish and US English).
+  - [ ] The initial known document pattern is a short fixed introduction (currently described as “Hej och välkommen till min journal.”), followed by date markers and ordinary journal text; individual entries do not necessarily use Google Docs heading styles.
+  - [ ] The first recognised date marker establishes the beginning of the journal content; content before it is treated as the fixed introduction and preserved.
   - [ ] The application does not assume that the monthly document is empty.
   - [ ] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
 - **Dependencies:** US-0302, US-0303
+
+## Outstanding Questions
+
+- [ ] Inspect a representative sample of the existing Google Docs document to confirm how date smart chips are represented in the Docs API response and how entries are separated (paragraphs, blank lines or other structure).
+- [ ] Confirm whether date markers are consistently inserted as Google Docs date smart chips or whether manually typed dates must also be supported.
+- [ ] Confirm the exact boundary of the fixed introduction if the document contains additional introductory text.
+- [ ] Define the safe behaviour if date markers are duplicated, out of chronological order, or cannot be parsed confidently.

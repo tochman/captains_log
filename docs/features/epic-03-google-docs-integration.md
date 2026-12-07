@@ -103,12 +103,12 @@
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] A separate metadata manifest is maintained in the dedicated journal folder in Google Drive, alongside but separate from the journal content documents.
+  - [ ] A separate, plain-text metadata document is maintained in the Google Drive project root folder dedicated to this Captain's Log project. It is separate from the journal content documents and avoids requiring a database or complex metadata service.
   - [ ] The manifest identifies the journal and records its year folders and monthly journal documents, including the corresponding Google Drive and Google Docs identifiers.
   - [ ] The manifest identifies the currently active monthly journal document.
   - [ ] The manifest records the structural conventions needed to interpret the journal, including the introduction boundary, date-marker approach and entry organisation, once these conventions have been established.
   - [ ] The manifest records relevant journal-level settings required for consistent interpretation, including the configured timezone and date-format/locale strategy.
-  - [ ] The manifest uses an explicit schema version so that future application versions can interpret and migrate its structure safely.
+  - [ ] The plain-text metadata document uses a simple, documented structure that is easy for a person to read and for the application to parse; it avoids unnecessary format or infrastructure overhead.
   - [ ] The manifest does not contain copies of journal entries or become an alternative store for journal content; Google Docs remains the source of truth for entries.
   - [ ] The application validates the manifest before relying on it and handles missing, malformed, stale or inconsistent metadata safely.
   - [ ] The application can reconcile or rebuild the manifest from the actual Google Drive folder and document structure when possible; it must not silently create duplicate folders or documents.
@@ -137,5 +137,5 @@
 - [ ] Define the safe behaviour if date markers are duplicated, out of chronological order, or cannot be parsed confidently.
 - [ ] Decide whether weekly backups include every monthly journal document or only the active month.
 - [ ] Decide where backup text files are stored in Google Drive and how long backup copies are retained.
-- [ ] Define the metadata manifest's concrete file format, canonical location/name, ownership and update strategy; keep it machine-readable and independently understandable without embedding journal content.
+- [ ] Define the metadata document's canonical filename and exact plain-text conventions, ownership and update strategy; keep it both human-readable and reliably parseable without embedding journal content.
 - [ ] Define recovery behaviour when the manifest is missing or disagrees with the actual Drive folder/document structure.

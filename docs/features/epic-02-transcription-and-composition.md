@@ -50,6 +50,9 @@
   - [ ] The application distinguishes temporary provider outages, exhausted usage/quota and other failures where the available response allows it, and explains the next action in plain language.
   - [ ] Retained audio or text is associated with the correct pending journal operation and cannot be accidentally mixed with another entry.
   - [ ] The application supports a safe retry, manually initiated by the user and automatically when appropriate, without creating duplicate journal entries or duplicate processing results.
+  - [ ] Automatic retries are limited to failures that may resolve without user intervention, such as transient network or provider outages; quota exhaustion, revoked credentials and other action-required failures are surfaced for user action rather than retried continuously.
+  - [ ] Retry attempts use bounded backoff and do not repeatedly submit the same recording while an earlier attempt may still be running.
+  - [ ] Each pending recording and processing attempt has a stable operation identity so retries and uncertain provider responses can be reconciled safely.
   - [ ] The user can see that an entry is waiting for processing and can explicitly discard it.
   - [ ] Retained audio and text survive application or server restarts until processing resumes or the user discards the pending item.
   - [ ] Audio is deleted as soon as successful transcription makes it unnecessary; retained text is deleted or handed off to the next approved stage according to the documented lifecycle.

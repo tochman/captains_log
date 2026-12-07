@@ -9,7 +9,7 @@ Overview of all epics. Each epic lives in its own file under [features/](feature
 | [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and insert new entries at the top | 📋 Planned |
 | [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 Planned |
 | [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | 📋 Planned |
-| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: mobile-first web application, PWA behaviour and operational foundation | 📋 Planned |
+| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: mobile-first web application, LCARS-inspired interface, PWA behaviour and operational foundation | 📋 Planned |
 
 ## Initial MVP scope
 
@@ -22,7 +22,7 @@ The first usable version focuses on one simple flow:
 5. Show the proposed text for a quick review.
 6. Save the approved entry under today's date in the correct monthly Google document, placing the newest entry first.
 
-The initial version does not require an application-owned journal database: Google Docs remains the journal's source of truth. However, reliable recovery requires a small amount of durable operational state for pending processing/save jobs and protected temporary storage for audio or text that must survive restarts. This recovery storage is not a second journal or an alternative source of truth; it exists only to complete, retry or safely discard an unfinished operation. More advanced voice commands for modifying existing entries are described separately and are not a prerequisite for the initial MVP.
+A weekly export of the journal to a readable text backup is also part of the initial safety baseline; backup destination and retention details remain to be defined. The initial version does not require an application-owned journal database: Google Docs remains the journal's source of truth. However, reliable recovery requires a small amount of durable operational state for pending processing/save jobs and protected temporary storage for audio or text that must survive restarts. This recovery storage is not a second journal or an alternative source of truth; it exists only to complete, retry or safely discard an unfinished operation. More advanced voice commands for modifying existing entries are described separately and are not a prerequisite for the initial MVP.
 
 ## Story numbering
 

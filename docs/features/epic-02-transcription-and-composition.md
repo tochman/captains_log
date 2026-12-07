@@ -57,6 +57,9 @@
   - [ ] Retained audio and text survive application or server restarts until processing resumes or the user discards the pending item.
   - [ ] Audio is deleted as soon as successful transcription makes it unnecessary; retained text is deleted or handed off to the next approved stage according to the documented lifecycle.
   - [ ] A maximum retention period and expiry behaviour for abandoned pending recordings are defined before production use; the user is informed before data is automatically discarded.
+  - [ ] The default retention period for unresolved audio or text processing items is 30 days.
+  - [ ] The user receives a reminder on day 23 while an item remains unresolved.
+  - [ ] Reaching the 30-day expiry threshold is clearly surfaced to the user; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production.
 - **Dependencies:** US-0102, US-0201, US-0202, US-0503
 
 **US-0203: Review and approve a journal entry** 📋 Planned

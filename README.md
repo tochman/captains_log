@@ -12,7 +12,7 @@ The idea is simple: your journal should sound like you. AI can help turn spoken 
 
 The intended everyday experience is deliberately straightforward:
 
-1. Open Captain's Log on your phone.
+1. Open Captain's Log in the installed Android app.
 2. Record a thought using the prominent voice control.
 3. Let the application transcribe the recording and lightly improve readability.
 4. Review and, if needed, correct the proposed entry.
@@ -92,7 +92,8 @@ Contributions are welcome. Before opening an issue or pull request, please read 
 
 The initial architecture is intentionally modest:
 
-- A mobile-first web application is the primary user interface.
+- The MVP client is a hybrid application for Android phones. Its interface is mobile-first and packaged to run as an Android app; the hybrid framework remains to be selected.
+- A standalone browser application and iOS application are outside the MVP.
 - Voice is the primary input method.
 - Speech transcription and AI-assisted composition are accessed through replaceable provider integrations, avoiding direct coupling between the journal workflow and one AI vendor.
 - Google Drive and Google Docs provide the permanent journal storage and readable document interface.
@@ -113,6 +114,7 @@ The planned Drive organisation is a dedicated project root folder, year folders 
 
 The repository organises requirements by product area rather than release:
 
+- [EPIC-00 — Context](docs/features/epic-00-context.md)
 - [EPIC-01 — Voice Capture](docs/features/epic-01-voice-capture.md)
 - [EPIC-02 — Transcription & Journal Composition](docs/features/epic-02-transcription-and-composition.md)
 - [EPIC-03 — Google Docs Integration](docs/features/epic-03-google-docs-integration.md)

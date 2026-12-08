@@ -4,25 +4,32 @@
 
 ---
 
-> Provide a small, dependable, mobile-first web application that can be opened from a phone browser. The application should remain deliberately simple: voice capture is the primary interaction and the initial workflow should not require navigating a complex interface. A progressive web app installation option may make access more convenient, but it must not be a prerequisite for using the web application.
+> Provide a small, dependable hybrid application for Android phones. The application should remain deliberately simple: voice capture is the primary interaction and the initial workflow should not require navigating a complex interface. The Android app packages a mobile-first interface and integrates with the device's required capabilities. A standalone browser app and iOS app are outside the MVP.
 
 **Stories:** US-0601, US-0602, US-0603, US-0604, US-0605
 
 **Status:** 📋 Planned
 
+## Accepted Platform Scope
+
+- The MVP client is a hybrid application that runs on Android phones.
+- A standalone browser application and an iOS application are not required for the MVP.
+- The hybrid framework, minimum supported Android version and app distribution method remain to be selected and documented in EPIC-00.
+
 ## User Stories
 
-**US-0601: Provide a mobile-first web interface** 📋 Planned
-- As a **journal user**, in order to **record entries from my phone**, I would like to **use a simple responsive web application in my mobile browser**.
+**US-0601: Provide the Android hybrid application** 📋 Planned
+- As a **journal user**, in order to **record entries from my Android phone**, I would like to **use a simple hybrid application designed for Android**.
 - **Epic:** EPIC-06
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The application works in current supported mobile browsers.
+  - [ ] The application runs on the Android versions defined as supported for the MVP.
+  - [ ] The user can complete the core journal flow in the installed app without opening a separate browser.
+  - [ ] The app's interface adapts to common Android phone screen sizes and integrates the device capabilities required by the accepted stories.
   - [ ] The primary recording action is visible without navigating through menus.
-  - [ ] Layout and controls adapt to common phone screen sizes.
   - [ ] Text, controls and status messages remain readable and accessible.
-  - [ ] The core journal flow does not require installing a native mobile application.
+  - [ ] The selected hybrid approach keeps client and backend responsibilities clear and does not expose server-side credentials or tokens to the app.
 - **Dependencies:** None
 
 **US-0602: Keep the journal workflow simple** 📋 Planned
@@ -37,6 +44,18 @@
   - [ ] Errors offer a clear next action without requiring technical knowledge.
 - **Dependencies:** US-0101, US-0201, US-0203, US-0303
 
+**US-0603: Build and distribute the Android application** 📋 Planned
+- As a **journal user**, in order to **use Captain's Log from my Android phone**, I would like **to install and update the hybrid application using the selected distribution method**.
+- **Epic:** EPIC-06
+- **Priority:** High
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] A reproducible build produces an installable Android application for the supported Android versions.
+  - [ ] The app has an identifiable name, icon and version.
+  - [ ] The selected distribution and update method is documented before MVP release.
+  - [ ] Installation and updates do not imply offline recording, transcription or journal editing unless separately specified.
+- **Dependencies:** US-0601
+
 **US-0604: View and recover pending journal entries** 📋 Planned
 - As a **journal user**, in order to **continue an interrupted journal entry without starting over**, I would like **to see pending entries, understand what happened and resume or discard them**.
 - **Epic:** EPIC-06
@@ -48,7 +67,7 @@
   - [ ] Supported stages distinguish at least: waiting for transcription, transcription needs retry/action, waiting for AI composition, ready for review, approved but waiting to save to Google Docs, and save needs retry/action.
   - [ ] Each pending item offers only actions appropriate to its current stage, such as retry, continue to review, resolve an account/permission issue, or discard.
   - [ ] The user can explicitly discard a pending item; destructive discard requires confirmation and explains which retained material will be deleted.
-  - [ ] Pending items remain available after the user closes the browser or the application/server restarts, subject to the documented retention limit.
+  - [ ] Pending items remain available after the user closes or restarts the Android app or the application server, subject to the documented retention limit.
   - [ ] The interface never labels an item as saved until Google Docs has confirmed the save.
   - [ ] Status messages and notifications do not expose journal text, transcription content or other sensitive details.
   - [ ] Recovery controls remain usable on supported mobile screen sizes and do not obstruct the normal record-review-save flow.
@@ -74,15 +93,3 @@
   - [ ] Mobile adaptations change layout, density and interaction patterns only where required by the phone form factor; they must not dilute or replace the established visual identity.
   - [ ] Captain's Log has its own maintainable responsive design tokens and reusable components; the existing Thadeus desktop stylesheet is not copied as an unadapted dependency.
 - **Dependencies:** US-0601, US-0602
-
-**US-0603: Support installation as a progressive web app** 📋 Planned
-- As a **journal user**, in order to **open the journal quickly from my phone**, I would like to **be able to install the web application on my device when the browser supports it**.
-- **Epic:** EPIC-06
-- **Priority:** Low
-- **Complexity:** Medium
-- **Acceptance Criteria:**
-  - [ ] The application provides the required web app manifest and icons.
-  - [ ] Supported browsers can offer an install or add-to-home-screen experience.
-  - [ ] The installed application opens the same authenticated web experience.
-  - [ ] Offline recording or offline journal editing is not implied unless separately specified.
-- **Dependencies:** US-0601

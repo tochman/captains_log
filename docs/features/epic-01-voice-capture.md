@@ -4,7 +4,7 @@
 
 ---
 
-> Capture personal journal entries by speaking naturally into a mobile browser. The recording experience should be immediate, simple and reliable: the user opens the application, presses the voice control, speaks, and finishes the recording. Voice is the primary input method; typing is not required for the core flow.
+> Capture personal journal entries by speaking naturally into the Android hybrid application. The recording experience should be immediate, simple and reliable: the user opens the app, presses the voice control, speaks, and finishes the recording. Voice is the primary input method; typing is not required for the core flow.
 
 **Stories:** US-0101, US-0102, US-0103
 
@@ -13,7 +13,7 @@
 ## User Stories
 
 **US-0101: Record a journal entry using push to talk** 📋 Planned
-- As a **journal user**, in order to **capture thoughts without typing**, I would like to **record an entry by pressing a prominent voice control in the mobile web application**.
+- As a **journal user**, in order to **capture thoughts without typing**, I would like to **record an entry by pressing a prominent voice control in the Android application**.
 - **Epic:** EPIC-01
 - **Priority:** High
 - **Complexity:** Medium
@@ -21,8 +21,9 @@
   - [ ] The recording control is immediately visible when the application opens.
   - [ ] The user can start and stop an audio recording using the control.
   - [ ] The interface clearly indicates when recording is active.
-  - [ ] The browser requests microphone permission only when recording is first requested.
-  - [ ] The application handles denied or unavailable microphone access with a clear explanation.
+  - [ ] The application requests Android microphone permission only when recording is first requested.
+  - [ ] The application handles denied, revoked or unavailable microphone access with a clear explanation and a useful next action.
+  - [ ] If the operating system interrupts recording or the app leaves the foreground, the interface does not present an incomplete recording as successfully captured.
   - [ ] The captured audio is sent to the application backend for transcription.
 - **Dependencies:** US-0601, US-0501
 
@@ -47,5 +48,7 @@
   - [ ] Microphone, recording and upload errors are presented in plain language.
   - [ ] A failed upload does not silently discard the captured recording.
   - [ ] The user can retry an upload without recording the entry again when the audio is still available.
+  - [ ] Until the backend confirms receipt, a captured recording needed for retry is kept only in protected app-private storage, is not written to logs or shared media, and follows the pending-item retention requirements.
+  - [ ] The app deletes its local audio copy after backend receipt is confirmed or the user explicitly discards the recording.
   - [ ] Processing state is visible until the backend confirms receipt.
 - **Dependencies:** US-0101, US-0102

@@ -19,6 +19,7 @@
 - **Complexity:** Medium
 - **Acceptance Criteria:**
   - [ ] The user can start and complete a Google OAuth authorization flow.
+  - [ ] Authorization initiated from the Android app returns to the app through a platform-appropriate redirect, with the redirect validated against the expected flow.
   - [ ] The application requests only the Google permissions required to locate and edit the journal documents.
   - [ ] The application stores authorization credentials securely on the server and never exposes client secrets or refresh tokens to the browser.
   - [ ] The user receives a clear indication when the Google connection is missing, expired or revoked.

@@ -22,6 +22,7 @@
   - [ ] Unauthenticated requests to protected backend endpoints are rejected.
   - [ ] The initial deployment can be restricted to a single authorised owner.
   - [ ] Session handling uses secure, HTTP-only cookies or an equivalently secure mechanism.
+  - [ ] The selected session approach works with the installed Android app without exposing session credentials in URLs, logs or insecure client storage.
   - [ ] The user can sign out.
 - **Dependencies:** US-0601
 
@@ -31,7 +32,7 @@
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] OAuth client secrets and refresh tokens are never sent to the browser.
+  - [ ] OAuth client secrets and refresh tokens are never sent to the browser or Android app.
   - [ ] Tokens are stored using encrypted or managed secret storage appropriate to the deployment.
   - [ ] OAuth redirect URIs are explicitly configured and validated.
   - [ ] The application requests the minimum Google scopes needed for the journal workflow.

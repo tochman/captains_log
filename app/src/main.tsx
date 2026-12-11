@@ -93,6 +93,7 @@ createRoot(document.getElementById('root')!).render(
     {(account) => (
       <App
         attention={account.attentionCount}
+        notice={account.notice}
         screens={{
           record: Record,
           pending: Pending,

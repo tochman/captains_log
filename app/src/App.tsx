@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import './ui/tokens.css';
 import './ui/app.css';
 import { LcarsFrame } from './ui/LcarsFrame';
@@ -14,15 +14,19 @@ const LABELS: Record<ScreenName, string> = {
 export function App({
   screens,
   attention = 0,
+  notice,
 }: {
   screens: Record<ScreenName, ComponentType>;
   attention?: number;
+  /** Account-level alerts and banners, shown inside the frame above every screen. */
+  notice?: ReactNode;
 }) {
   const [current, setCurrent] = useState<ScreenName>('record');
   const Screen = screens[current];
   return (
     <div className="cl-shell">
       <LcarsFrame title="Captain's Log">
+        {notice}
         <Screen />
       </LcarsFrame>
       <nav className="cl-nav" aria-label="Main">

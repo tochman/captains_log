@@ -69,7 +69,7 @@ const SCREENS: Record<string, ComponentType> = {
     </>
   ),
   account: () => (
-    <AccountScreen account={{ signOut: () => {}, disconnectGoogle: () => {}, attentionCount: 1 }} />
+    <AccountScreen account={{ signOut: () => {}, disconnectGoogle: () => {}, attentionCount: 1, notice: null }} />
   ),
   signin: () => (
     <AuthGate
@@ -91,8 +91,9 @@ const SCREENS: Record<string, ComponentType> = {
 describe('screens: accessibility (FR-048, SC-008)', () => {
   it.each(Object.keys(SCREENS))('%s has no axe violations inside the app shell', async (name) => {
     const Screen = SCREENS[name]!;
+    // Sign-in sits outside the app (AuthGate wraps it) and brings its own shell.
     const { container } = render(
-      <App attention={2} screens={{ record: Screen, pending: Screen, account: Screen }} />,
+      name === 'signin' ? <Screen /> : <App attention={2} screens={{ record: Screen, pending: Screen, account: Screen }} />,
     );
     await screen.findAllByRole('heading');
     // jsdom has no layout, so axe cannot compute colour contrast; that is checked from the tokens below.
@@ -149,3 +150,13 @@ describe('LCARS frame (FR-047, EPIC-06)', () => {
     expect(screen.getByRole('main')).toHaveTextContent('r');
   });
 });
+
+describe('safe areas on Android 15 edge-to-edge (found on a device, 2026-12-11)', () => {
+  // Capacitor 8 injects --safe-area-inset-* because older Android WebViews report env() as 0.
+  const shell = css.match(/\.cl-shell\s*\{([^}]*)\}/)![1]!;
+  it.each(['top', 'right', 'bottom', 'left'])('the shell pads for the %s inset from either source', (side) => {
+    expect(shell).toContain(`env(safe-area-inset-${side}`);
+    expect(shell).toContain(`var(--safe-area-inset-${side}`);
+  });
+});
+

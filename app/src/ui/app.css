@@ -2,7 +2,13 @@
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  padding: env(safe-area-inset-top) 0.75rem env(safe-area-inset-bottom);
+  /* Android 15 draws edge-to-edge. Capacitor 8 injects --safe-area-inset-* because older
+     WebViews report env() as 0; take whichever is larger. */
+  padding:
+    max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))
+    calc(0.75rem + max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)))
+    max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))
+    calc(0.75rem + max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
 }
 .cl-header {
   display: flex;

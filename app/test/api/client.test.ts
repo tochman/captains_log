@@ -60,6 +60,26 @@ describe('API client defaults', () => {
   });
 });
 
+describe('audio upload on Android (found on a device, 2026-12-11)', () => {
+  // Capacitor's native HTTP bridge sends a File as raw bytes, but serialises a plain Blob as
+  // JSON ("{}") and decodes a Uint8Array as text. The recording must therefore go as a File.
+  it('sends the recording as a File with its bytes and type intact', async () => {
+    const spy = vi.fn(async () => json(202, { id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' }));
+    const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0xff, 0x00]);
+    await createApiClient('', spy).uploadAudio(ID, new Blob([bytes], { type: 'audio/webm;codecs=opus' }));
+    const body = (spy.mock.calls[0] as unknown as [string, RequestInit])[1].body;
+    expect(body).toBeInstanceOf(File);
+    expect((body as File).type).toBe('audio/webm;codecs=opus');
+    expect(new Uint8Array(await (body as File).arrayBuffer())).toEqual(bytes);
+  });
+
+  it('gives an untyped recording the octet-stream type', async () => {
+    const spy = vi.fn(async () => json(202, { id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' }));
+    await createApiClient('', spy).uploadAudio(ID, new Blob(['x']));
+    expect(((spy.mock.calls[0] as unknown as [string, RequestInit])[1].body as File).type).toBe('application/octet-stream');
+  });
+});
+
 describe('discard', () => {
   it('sends an explicit confirmation and accepts an empty 204', async () => {
     const spy = vi.fn(async () => new Response(null, { status: 204 }));

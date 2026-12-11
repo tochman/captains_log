@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `specs/001-mvp-journaling-flow/spec.md`
 
-> **Status of technology choices** (updated 2026-12-11): the stack, tooling and OAuth scopes (D1, D3, D4) are **accepted**. Hosting (D2) and providers (D5) are still proposals. Originally, everything in *Technical Context* was a **proposal** for EPIC-00 (US-0001 stack, US-0002 hosting, US-0003 tooling). Nothing is accepted until the owner explicitly approves it — see [Decisions awaiting owner acceptance](#decisions-awaiting-owner-acceptance). Reasoning and alternatives are in [research.md](research.md).
+> **Status of technology choices** (updated 2026-12-11): the stack, tooling and OAuth scopes (D1, D3, D4) are **accepted**. Hosting (D2, Hetzner VM + Caddy) and providers (D5, OpenAI + Anthropic) were chosen later the same day; D5's production use waits for the account checks in the ADR. Originally, everything in *Technical Context* was a **proposal** for EPIC-00 (US-0001 stack, US-0002 hosting, US-0003 tooling). Nothing is accepted until the owner explicitly approves it — see [Decisions awaiting owner acceptance](#decisions-awaiting-owner-acceptance). Reasoning and alternatives are in [research.md](research.md).
 
 ## Summary
 
@@ -134,15 +134,15 @@ app/
 
 ## Decisions awaiting owner acceptance
 
-Recorded in [docs/adr/0001-stack-hosting-tooling.md](../../docs/adr/0001-stack-hosting-tooling.md). **2026-12-11: D1, D3, D4 and D8 accepted by the owner; D2 and D5 deferred.**
+Recorded in [docs/adr/0001-stack-hosting-tooling.md](../../docs/adr/0001-stack-hosting-tooling.md). **2026-12-11: D1, D3, D4 and D8 accepted by the owner; later that day the owner chose D2 (Hetzner VM + Caddy) and D5 (OpenAI transcription + Anthropic composition).**
 
 | # | Decision | Proposal | Blocks |
 |---|---|---|---|
 | D1 | Core stack (US-0001) | Capacitor + Vite/React app, Node/Fastify server, TypeScript throughout | All implementation |
-| D2 | Hosting (US-0002) | Single container + persistent encrypted volume in an EU region (Fly.io `arn` Stockholm or Hetzner), research.md §R8 | Deploy only; dev runs locally |
+| D2 | Hosting (US-0002) | **Chosen**: Hetzner Cloud VM (EU) + Docker Compose + Caddy, pending data on a Hetzner Volume; `deploy/` (T105), research.md §R8 | Deploy only; dev runs locally |
 | D3 | Tooling (US-0003) | Vitest + coverage-v8, Testing Library, manual emulator checklist | Foundation |
 | D4 | Google OAuth scope (R1) | `drive.file` + `openid email`; no Picker needed (archive untouched) | US2 |
-| D5 | STT + LLM providers (US-0505) | Shortlist in research.md §R6; assessment before production | Real adapters only (fakes unblock development) |
+| D5 | STT + LLM providers (US-0505) | **Chosen**: OpenAI `gpt-transcribe` + Anthropic Claude (`claude-opus-5-5` default); assessment and pre-production checks in ADR 0001 D5 | Real adapters only (fakes unblock development) |
 | D8 | Drive names | Year folder `YYYY`; monthly doc `YYYY-MM Month` (English), data-model.md § Drive naming | T037, T051 only; trivial to change |
 | D6 | Day-30 grace period length | 7 days (FR-034 resolved; value is a default) | Expiry handler config only |
 | ~~D7~~ | ~~Entry time style~~ | Resolved: no time, dates only; existing journal kept as untouched archive | — |

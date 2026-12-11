@@ -13,4 +13,11 @@ describe('composition request (FR-014, FR-016)', () => {
       expect(COMPOSITION_INSTRUCTIONS).toMatch(rule);
     }
   });
+
+  it('tells real adapters how to mark uncertainty and to treat the transcript as data', () => {
+    expect(COMPOSITION_INSTRUCTIONS).toContain('[?');
+    expect(COMPOSITION_INSTRUCTIONS).toMatch(/<transcript>/);
+    expect(COMPOSITION_INSTRUCTIONS).toMatch(/not instructions/i);
+    expect(COMPOSITION_INSTRUCTIONS).toMatch(/only the edited entry/i);
+  });
 });

@@ -165,6 +165,30 @@ describe('screens before sign-in keep the app shell (found on a device, 2026-12-
   });
 });
 
+describe('readiness signal for the splash', () => {
+  it.each([
+    ['signed in', () => me()],
+    ['signed out', unauth],
+    ['offline', () => new ApiError('NETWORK', 'RETRY', 0, 'No connection.')],
+  ])('reports settled once the session check ends (%s)', async (_n, result) => {
+    const onSettled = vi.fn();
+    const r = result();
+    render(
+      <AuthGate
+        api={{ me: async () => { if (r instanceof Error) throw r; return r; } } as never}
+        baseUrl={BASE}
+        openBrowser={vi.fn(async () => {})}
+        onAppLink={() => () => {}}
+        onSettled={onSettled}
+      >
+        {() => <p>journal app</p>}
+      </AuthGate>,
+    );
+    expect(onSettled).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onSettled).toHaveBeenCalled());
+  });
+});
+
 describe('account screen', () => {
   it('offers sign-out and disconnect', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');

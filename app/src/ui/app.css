@@ -17,6 +17,7 @@
   padding: 0.75rem 0;
 }
 .cl-header h1 { font-size: 1.75rem; white-space: nowrap; }
+.cl-mark { color: var(--cl-mark); flex: none; display: block; }
 .cl-header__bar { height: 22px; background: var(--cl-frame); }
 .cl-main { display: grid; gap: 1rem; align-content: start; min-width: 0; }
 
@@ -84,3 +85,36 @@
 .cl-privacy { display: grid; gap: 1rem; margin: 0; }
 .cl-privacy dt { font-family: var(--cl-font-display); text-transform: uppercase; letter-spacing: 0.04em; }
 .cl-privacy dd { margin: 0.25rem 0 0; color: var(--cl-text-muted); }
+
+/* Startup splash (Thadeus style; at least 1.5 s, then until the session check settles, max 3 s) */
+.cl-splash {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; gap: 6px;
+  background: var(--cl-canvas);
+  padding: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 12px) 12px
+    max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), 12px);
+  transition: opacity 250ms ease-out;
+}
+.cl-splash.is-leaving { opacity: 0; pointer-events: none; }
+.cl-splash__top, .cl-splash__bottom { display: flex; gap: 6px; height: 22px; flex: none; }
+.cl-splash__top { height: 40px; align-items: flex-start; }
+.cl-splash__cap { width: 72px; height: 40px; background: var(--cl-frame); border-top-left-radius: 32px; flex: none; }
+.cl-splash__bar { flex: 4; height: 16px; background: var(--cl-frame); }
+.cl-splash__bar--dim { flex: 1; background: var(--cl-frame-dim); }
+.cl-splash__bottom .cl-splash__bar { height: 16px; }
+.cl-splash__bar--deep { background: var(--cl-frame-dim); }
+.cl-splash__bottom { padding-left: 78px; }
+.cl-splash__mid { flex: 1; display: flex; gap: 6px; min-height: 0; }
+.cl-splash__arm { width: 72px; display: flex; flex-direction: column; gap: 6px; flex: none; }
+.cl-splash__arm span { flex: 3; background: var(--cl-frame); }
+.cl-splash__arm span:nth-child(2) { flex: 0 0 32px; background: var(--cl-segment); }
+.cl-splash__arm span:nth-child(3) { flex: 2; background: var(--cl-frame-dim); border-bottom-left-radius: 32px; }
+.cl-splash__center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; min-width: 0; }
+.cl-splash__mark { width: min(180px, 50vw); height: auto; animation: cl-rise 400ms ease-out both; }
+.cl-splash__name {
+  font-family: var(--cl-font-display); font-size: clamp(1.75rem, 8vw, 3rem); font-weight: 700;
+  letter-spacing: 0.08em; color: var(--cl-text); white-space: nowrap; animation: cl-rise 400ms 100ms ease-out both;
+}
+.cl-splash__line { display: flex; gap: 6px; width: min(240px, 60vw); height: 5px; }
+.cl-splash__line span { flex: 1; background: var(--cl-segment); }
+.cl-splash__line span + span { flex: 0 0 32px; background: var(--cl-frame-dim); }
+@keyframes cl-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

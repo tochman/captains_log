@@ -1,6 +1,6 @@
 # ADR 0001: Core stack, hosting and tooling
 
-- **Status**: PROPOSED. Awaiting the owner's explicit acceptance (EPIC-00 US-0001, US-0002, US-0003; constitution: choices with privacy, security or cost impact are not silently accepted).
+- **Status**: PARTIALLY ACCEPTED. D1, D3 and D4 were accepted by the owner on 2026-12-11. D2 and D5 remain PROPOSED (EPIC-00 US-0001, US-0002, US-0003).
 - **Date**: 2026-12-11
 - **Context**: [spec 001](../../specs/001-mvp-journaling-flow/spec.md), [plan](../../specs/001-mvp-journaling-flow/plan.md), [research](../../specs/001-mvp-journaling-flow/research.md)
 
@@ -67,8 +67,8 @@ Each must be assessed for Swedish quality, no-training settings, retention and z
 
 | Decision | Accepted? | Date | Notes |
 |---|---|---|---|
-| D1 Stack | ☐ | | |
-| D2 Hosting | ☐ | | |
-| D3 Tooling | ☐ | | |
-| D4 OAuth scopes | ☐ | | |
-| D5 Providers | ☐ | | |
+| D1 Stack | ☑ | 2026-12-11 | Accepted by owner |
+| D2 Hosting | ☐ | | Deferred by owner; blocks T105 only |
+| D3 Tooling | ☑ | 2026-12-11 | Accepted by owner |
+| D4 OAuth scopes | ☑ | 2026-12-11 | Accepted by owner |
+| D5 Providers | ☐ | | Deferred by owner; blocks T104 only |

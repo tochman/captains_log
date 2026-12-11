@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `specs/001-mvp-journaling-flow/spec.md`
 
-> **Status of technology choices**: everything in *Technical Context* is a **proposal** for EPIC-00 (US-0001 stack, US-0002 hosting, US-0003 tooling). Nothing is accepted until the owner explicitly approves it — see [Decisions awaiting owner acceptance](#decisions-awaiting-owner-acceptance). Reasoning and alternatives are in [research.md](research.md).
+> **Status of technology choices** (updated 2026-12-11): the stack, tooling and OAuth scopes (D1, D3, D4) are **accepted**. Hosting (D2) and providers (D5) are still proposals. Originally, everything in *Technical Context* was a **proposal** for EPIC-00 (US-0001 stack, US-0002 hosting, US-0003 tooling). Nothing is accepted until the owner explicitly approves it — see [Decisions awaiting owner acceptance](#decisions-awaiting-owner-acceptance). Reasoning and alternatives are in [research.md](research.md).
 
 ## Summary
 
@@ -134,7 +134,7 @@ app/
 
 ## Decisions awaiting owner acceptance
 
-Recorded with alternatives and consequences in [docs/adr/0001-stack-hosting-tooling.md](../../docs/adr/0001-stack-hosting-tooling.md) (status PROPOSED).
+Recorded in [docs/adr/0001-stack-hosting-tooling.md](../../docs/adr/0001-stack-hosting-tooling.md). **2026-12-11: D1, D3, D4 and D8 accepted by the owner; D2 and D5 deferred.**
 
 | # | Decision | Proposal | Blocks |
 |---|---|---|---|

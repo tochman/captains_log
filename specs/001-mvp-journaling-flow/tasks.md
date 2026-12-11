@@ -24,7 +24,7 @@ description: "Task list for MVP Core Journaling Flow"
 
 ## Phase 0: Decision gate
 
-- [ ] T001 Record proposals D1–D5 from plan.md § Decisions awaiting owner acceptance as `PROPOSED` in docs/adr/0001-stack-hosting-tooling.md (alternatives, consequences, open questions, per US-0001/0002/0003), and get the owner's explicit acceptance of D1 (stack), D3 (tooling) and D4 (OAuth scope) before starting T002. D2 (hosting) and D5 (providers) may stay open; they block only T104 and T105
+- [x] T001 Record proposals D1–D5 from plan.md § Decisions awaiting owner acceptance as `PROPOSED` in docs/adr/0001-stack-hosting-tooling.md (alternatives, consequences, open questions, per US-0001/0002/0003), and get the owner's explicit acceptance of D1 (stack), D3 (tooling) and D4 (OAuth scope) before starting T002. D2 (hosting) and D5 (providers) may stay open; they block only T104 and T105
 
 ---
 

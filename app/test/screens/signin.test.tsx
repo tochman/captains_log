@@ -26,6 +26,7 @@ function setup(meResults: Array<ReturnType<typeof me> | Error>) {
     <AuthGate api={api as unknown as Parameters<typeof AuthGate>[0]["api"]} baseUrl={BASE} openBrowser={openBrowser} onAppLink={(cb) => ((linkHandler = cb), () => {})}>
       {(account) => (
         <div>
+          {account.notice}
           <p>journal app</p>
           <button onClick={account.signOut}>Sign out</button>
           <button onClick={account.disconnectGoogle}>Disconnect Google</button>
@@ -113,10 +114,85 @@ describe('sign-in gate (US2)', () => {
   });
 });
 
+describe('screens before sign-in keep the app shell (found on a device, 2026-12-11)', () => {
+  const inShell = () => {
+    // LCARS frame and the safe-area shell: the app title heading and a main landmark wrap the content.
+    expect(screen.getByRole('heading', { level: 1, name: "Captain's Log" })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('main').closest('.cl-shell')).not.toBeNull();
+  };
+
+  it('frames the connecting state', () => {
+    setup([me()]);
+    expect(screen.getByRole('status')).toHaveTextContent('Connecting');
+    inShell();
+  });
+
+  it('frames the offline state, with the alert inside the main area', async () => {
+    setup([new ApiError('NETWORK', 'RETRY', 0, 'No connection. Check your network and try again.')]);
+    const alert = await screen.findByRole('alert');
+    inShell();
+    expect(screen.getByRole('main')).toContainElement(alert);
+  });
+
+  it('frames the sign-in screen', async () => {
+    setup([unauth()]);
+    await screen.findByRole('button', { name: 'Sign in with Google' });
+    inShell();
+  });
+
+  it('once signed in, hands banners and alerts to the app shell instead of rendering them outside it', async () => {
+    let notice: unknown;
+    render(
+      <AuthGate
+        api={{ me: async () => me('NOT_CONNECTED') } as never}
+        baseUrl={BASE}
+        openBrowser={vi.fn(async () => {})}
+        onAppLink={() => () => {}}
+      >
+        {(account) => ((notice = account.notice), <p>journal app</p>)}
+      </AuthGate>,
+    );
+    await screen.findByText('journal app');
+    expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull();
+    expect(notice).toBeTruthy();
+  });
+
+  it('does not add a second frame once signed in (the app shell provides it)', async () => {
+    setup([me()]);
+    await screen.findByText('journal app');
+    expect(screen.queryByRole('main')).toBeNull();
+  });
+});
+
+describe('readiness signal for the splash', () => {
+  it.each([
+    ['signed in', () => me()],
+    ['signed out', unauth],
+    ['offline', () => new ApiError('NETWORK', 'RETRY', 0, 'No connection.')],
+  ])('reports settled once the session check ends (%s)', async (_n, result) => {
+    const onSettled = vi.fn();
+    const r = result();
+    render(
+      <AuthGate
+        api={{ me: async () => { if (r instanceof Error) throw r; return r; } } as never}
+        baseUrl={BASE}
+        openBrowser={vi.fn(async () => {})}
+        onAppLink={() => () => {}}
+        onSettled={onSettled}
+      >
+        {() => <p>journal app</p>}
+      </AuthGate>,
+    );
+    expect(onSettled).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onSettled).toHaveBeenCalled());
+  });
+});
+
 describe('account screen', () => {
   it('offers sign-out and disconnect', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0 };
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null };
     render(<AccountScreen account={account} />);
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await userEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }));

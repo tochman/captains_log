@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEBUG BUILDS ONLY: lets the app sign in against a local dev server reached through
+     adb reverse (see docs/testing.md, Testing on a device). Release builds
+     never contain this file: no cleartext HTTP and only the verified https App Link. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/network_security_config">
+        <activity android:name=".MainActivity">
+            <!-- OAuth return from the dev server. It is not a verified link, so allow it once on the
+                 device with the pm set-app-links-user-selection command in docs/testing.md. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" android:host="localhost" android:port="8787" android:path="/app/oauth-return" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

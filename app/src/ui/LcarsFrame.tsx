@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Mark } from './Mark';
 
 /**
  * LCARS framing shared by every screen (FR-047, EPIC-06; docs/*.png): an elbow joins the header
@@ -10,6 +11,7 @@ export function LcarsFrame({ title, children }: { title: string; children: React
     <>
       <header className="cl-header">
         <span className="cl-frame__elbow" aria-hidden="true" />
+        <Mark size={30} />
         <h1>{title}</h1>
         <span className="cl-header__bar cl-header__bar--long" aria-hidden="true" />
       </header>

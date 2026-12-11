@@ -106,3 +106,17 @@ describe('pending endpoints', () => {
     expect(await c.discardPreview(ID)).toEqual({ deletes: ['APPROVED'] });
   });
 });
+
+describe('flags', () => {
+  it('lists flags and acknowledges one', async () => {
+    const calls: [string, RequestInit | undefined][] = [];
+    const flag = { documentId: 'doc-1', flaggedAt: '2026-12-11T10:00:00.000Z', modifiedTime: null, modifiedByOwner: null, historyMayBeIncomplete: true };
+    const api = createApiClient('https://x.test', async (u, i) => {
+      calls.push([u, i]);
+      return u.endsWith('/api/flags') ? new Response(JSON.stringify([flag])) : new Response(null, { status: 204 });
+    });
+    expect(await api.flags()).toEqual([flag]);
+    await api.acknowledgeFlag('doc/1');
+    expect(calls[1]).toEqual(['https://x.test/api/flags/doc%2F1/acknowledge', expect.objectContaining({ method: 'POST' })]);
+  });
+});

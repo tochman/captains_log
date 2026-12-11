@@ -22,6 +22,8 @@ import { registerAuthRoutes } from './http/routes/auth';
 import { registerGoogleRoutes } from './http/routes/google';
 import { registerMeRoutes } from './http/routes/me';
 import { registerItemRoutes } from './http/routes/items';
+import { registerFlagRoutes } from './http/routes/flags';
+import { createRevisionTrust } from './journal/revision-trust';
 import { FAKE_CONSENT_PATH, registerFakeGoogleConsent } from './http/routes/dev-fake-google';
 
 // Composition root (wiring only; excluded from coverage, see docs/testing.md).
@@ -41,8 +43,11 @@ const journal =
     : createFakeJournalStore({ faults: config.faults }); // development: in memory, lost on restart
 const ensureRoot = () => ensureJournalRoot({ journal, connection, timezone: config.timezone, now });
 const sessions = createSessionStore(db, now);
+const pending = createPendingStore(db, now, { graceDays: config.pendingGraceDays });
+const trust = createRevisionTrust(db, now);
 const pipeline = createPipeline({
-  pending: createPendingStore(db, now, { graceDays: config.pendingGraceDays }),
+  pending,
+  trust,
   blobs: createBlobStore(db, vault, join(config.dataDir, 'blobs')),
   transcriber: createFakeTranscriber(config.faults),
   composer: createFakeComposer(config.faults),
@@ -63,6 +68,7 @@ const app = await buildApp({
     registerGoogleRoutes(a, { ...auth, connection, ensureRoot });
     registerMeRoutes(a, { db, connection });
     registerItemRoutes(a, pipeline);
+    registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id) });
     if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
   },
 });

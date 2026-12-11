@@ -44,5 +44,5 @@ Base path `/api`, JSON, HTTPS only (in production plain HTTP gets 308 to HTTPS, 
 | Method & path | Purpose |
 |---|---|
 | `GET /flags` | Unacknowledged `DocumentTrust` flags: `{documentId, flaggedAt, modifiedTime, modifiedByOwner, historyMayBeIncomplete:true}` |
-| `POST /flags/{documentId}/acknowledge` | "I've reviewed this": clears flag, trusts current revision (FR-041) |
+| `POST /flags/{documentId}/acknowledge` | "I've reviewed this": clears the flag, trusts the revision observed when it was flagged, and resumes entries paused with `DOCUMENT_FLAGGED` on that document. `204`; `404` if nothing is flagged (FR-041) |
 | `GET /privacy` | Static list of providers, data sent and purpose (FR-045) |

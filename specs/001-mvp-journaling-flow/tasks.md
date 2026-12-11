@@ -212,10 +212,10 @@ description: "Task list for MVP Core Journaling Flow"
 
 **Independent Test**: spec.md US5 (quickstart V10).
 
-- [ ] T093 [P] [US5] Write a failing revision-trust test in server/test/unit/journal/revision-trust.test.ts. Cover: a revision differing from `data-model.md` `Manifest.years[].months[].lastTrustedRevisionId` fetches metadata; a change by the owner updates trust and proceeds; a change by another account sets `DocumentTrust.flagged`, `DocumentTrust.flaggedAt`, `DocumentTrust.observedRevisionId`, `DocumentTrust.modifiedTime`, `DocumentTrust.modifiedByOwner` and the save fails with `DOCUMENT_FLAGGED`; `DocumentTrust.modifiedByOwner` = null is never treated as unchanged; acknowledging sets `DocumentTrust.acknowledgedAt`, clears the flag and trusts the observed revision (FR-040, FR-041)
-- [ ] T094 [P] [US5] Write failing app and route tests in server/test/integration/us5-flags.test.ts and app/test/screens/flags.test.tsx. Cover: `GET /flags` returns `historyMayBeIncomplete:true`; the wording is neutral (no "malicious", "attack" or "intruder"); "I've reviewed this" calls acknowledge
-- [ ] T095 [US5] Implement revision trust in server/src/journal/revision-trust.ts, keyed by `data-model.md` `DocumentTrust.documentId`, and call it from server/src/journal/save.ts before every write
-- [ ] T096 [US5] Implement the `GET /flags` and `POST /flags/{documentId}/acknowledge` routes in server/src/http/routes/flags.ts, and the Flags screen in app/src/screens/Flags.tsx
+- [x] T093 [P] [US5] Write a failing revision-trust test in server/test/unit/journal/revision-trust.test.ts. Cover: a revision differing from `data-model.md` `Manifest.years[].months[].lastTrustedRevisionId` fetches metadata; a change by the owner updates trust and proceeds; a change by another account sets `DocumentTrust.flagged`, `DocumentTrust.flaggedAt`, `DocumentTrust.observedRevisionId`, `DocumentTrust.modifiedTime`, `DocumentTrust.modifiedByOwner` and the save fails with `DOCUMENT_FLAGGED`; `DocumentTrust.modifiedByOwner` = null is never treated as unchanged; acknowledging sets `DocumentTrust.acknowledgedAt`, clears the flag and trusts the observed revision (FR-040, FR-041)
+- [x] T094 [P] [US5] Write failing app and route tests in server/test/integration/us5-flags.test.ts and app/test/screens/flags.test.tsx. Cover: `GET /flags` returns `historyMayBeIncomplete:true`; the wording is neutral (no "malicious", "attack" or "intruder"); "I've reviewed this" calls acknowledge
+- [x] T095 [US5] Implement revision trust in server/src/journal/revision-trust.ts, keyed by `data-model.md` `DocumentTrust.documentId`, and call it from server/src/journal/save.ts before every write
+- [x] T096 [US5] Implement the `GET /flags` and `POST /flags/{documentId}/acknowledge` routes in server/src/http/routes/flags.ts, and the Flags screen in app/src/screens/Flags.tsx (shown at the top of Pending, where the attention badge points)
 
 **Checkpoint**: quickstart V10 passes.
 

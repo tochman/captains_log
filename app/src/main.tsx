@@ -11,6 +11,7 @@ import { saveLocal, deleteLocal, listLocal, loadLocal } from './capture/local-au
 import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
 import { Pending as PendingScreen } from './screens/Pending';
+import { Flags } from './screens/Flags';
 import { Button } from './ui/Button';
 import { JournalFlow } from './screens/JournalFlow';
 import { AccountScreen, AuthGate } from './screens/SignIn';
@@ -32,7 +33,8 @@ const recorder = createRecorder({
 // Google blocks OAuth in WebViews, so it runs in Custom Tabs and returns through the App Link.
 // In a plain browser (local development) the same tab navigates and returns to /app/oauth-return.
 const native = Capacitor.isNativePlatform();
-const openBrowser = (url: string) => (native ? Browser.open({ url }) : Promise.resolve(location.assign(url)));
+const openBrowser = (url: string) =>
+  native ? Browser.open({ url }) : Promise.resolve(location.assign(url));
 const onAppLink = (cb: (url: string) => void) => {
   if (!native) {
     if (location.pathname === '/app/oauth-return') {
@@ -57,6 +59,7 @@ const Record = () => <JournalFlow api={api} recorder={recorder} local={local} />
 function Pending() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [localCount, setLocalCount] = useState(0);
+  const [reloads, setReloads] = useState(0); // an acknowledged flag resumes paused entries: reload the list
   useEffect(() => void listLocal().then((ids) => setLocalCount(ids.length)), [openId]);
   if (openId) {
     return (
@@ -67,23 +70,34 @@ function Pending() {
     );
   }
   return (
-    <PendingScreen
-      api={api}
-      onOpen={setOpenId}
-      localCount={localCount}
-      uploadLocal={async () => {
-        await uploadLocal();
-        setLocalCount((await listLocal()).length);
-      }}
-      syncReminders={(items) => syncReminders(items, LocalNotifications)}
-    />
+    <>
+      <Flags api={api} onChange={() => setReloads((n) => n + 1)} />
+      <PendingScreen
+        key={reloads}
+        api={api}
+        onOpen={setOpenId}
+        localCount={localCount}
+        uploadLocal={async () => {
+          await uploadLocal();
+          setLocalCount((await listLocal()).length);
+        }}
+        syncReminders={(items) => syncReminders(items, LocalNotifications)}
+      />
+    </>
   );
 }
 
 createRoot(document.getElementById('root')!).render(
   <AuthGate api={api} baseUrl={baseUrl} openBrowser={openBrowser} onAppLink={onAppLink}>
     {(account) => (
-      <App attention={account.attentionCount} screens={{ record: Record, pending: Pending, account: () => <AccountScreen account={account} /> }} />
+      <App
+        attention={account.attentionCount}
+        screens={{
+          record: Record,
+          pending: Pending,
+          account: () => <AccountScreen account={account} />,
+        }}
+      />
     )}
   </AuthGate>,
 );

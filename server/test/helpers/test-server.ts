@@ -13,6 +13,8 @@ import { registerItemRoutes } from '../../src/http/routes/items';
 import { registerAuthRoutes } from '../../src/http/routes/auth';
 import { registerGoogleRoutes } from '../../src/http/routes/google';
 import { registerMeRoutes } from '../../src/http/routes/me';
+import { registerFlagRoutes } from '../../src/http/routes/flags';
+import { createRevisionTrust } from '../../src/journal/revision-trust';
 import { createGoogleConnection, REQUIRED_SCOPES } from '../../src/auth/google-connection';
 import { ensureJournalRoot } from '../../src/journal/bootstrap';
 import { createFakeTranscriber } from '../../src/providers/fake/transcriber';
@@ -51,7 +53,9 @@ export async function buildTestServer(
   const transcriber = createFakeTranscriber(faults);
   const composer = createFakeComposer(faults);
   const blobs = createBlobStore(db, vault, join(dataDir, 'blobs'));
+  const trust = createRevisionTrust(db, clock.now);
   const pipeline = createPipeline({
+    trust,
     pending,
     blobs,
     transcriber,
@@ -72,10 +76,11 @@ export async function buildTestServer(
       registerGoogleRoutes(a, { ...auth, connection, ensureRoot: () => ensureJournalRoot(root) });
       registerMeRoutes(a, { db, connection });
       registerItemRoutes(a, pipeline);
+      registerFlagRoutes(a, { trust, journal, rootFolderId: () => ensureJournalRoot(root), pending, retry: (id) => pipeline.retry(id) });
     },
   });
   const ensureRoot = () => ensureJournalRoot(root);
   const rootFolderId = opts.connected ?? true ? await ensureRoot() : null;
   const { token } = sessions.create();
-  return { app, db, clock, journal, google, connection, pending, blobs, pipeline, sessions, rootFolderId: rootFolderId!, ensureRoot, transcriber, composer, dataDir, cookie: `cl_session=${token}` };
+  return { app, db, clock, trust, journal, google, connection, pending, blobs, pipeline, sessions, rootFolderId: rootFolderId!, ensureRoot, transcriber, composer, dataDir, cookie: `cl_session=${token}` };
 }

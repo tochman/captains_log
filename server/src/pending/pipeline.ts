@@ -43,6 +43,7 @@ export function createPipeline(deps: {
   composer: Composer;
   journal: JournalStore;
   rootFolderId: () => Promise<string>;
+  trust?: Pick<import('../journal/revision-trust').RevisionTrust, 'check'>;
   /** Owner.timezone: used for saveDate only when the manifest cannot be read at approval. */
   timezone: string;
   now: Clock;
@@ -84,7 +85,7 @@ export function createPipeline(deps: {
         const documentId = item.targetDocumentId ?? (await resolveTarget(deps.journal, rootFolderId, item.saveDate!)).documentId;
         pending.patch(item.id, { targetDocumentId: documentId });
         const text = dec.decode(blobs.get(item.id, 'APPROVED')!);
-        const { revisionId } = await saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id });
+        const { revisionId } = await saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust });
         pending.setStage(item.id, 'SAVED', { savedRevisionId: revisionId, lastFailure: null });
         blobs.prune(item.id, 'SAVED');
         return false;

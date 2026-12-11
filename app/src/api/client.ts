@@ -1,4 +1,13 @@
-import { DiscardPreview, ErrorBody, ItemStatus, Me, PendingListItem, ReviewPayload, type Action } from '@captains-log/shared';
+import {
+  DiscardPreview,
+  Flag,
+  ErrorBody,
+  ItemStatus,
+  Me,
+  PendingListItem,
+  ReviewPayload,
+  type Action,
+} from '@captains-log/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -19,7 +28,11 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
  * this fetch, so the HttpOnly session cookie lives in the native cookie store (research.md §R2).
  */
 export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) => fetch(u, i)) {
-  async function call<T>(path: string, parse: (v: unknown) => T, init: RequestInit = {}): Promise<T> {
+  async function call<T>(
+    path: string,
+    parse: (v: unknown) => T,
+    init: RequestInit = {},
+  ): Promise<T> {
     let res: Response;
     try {
       res = await fetchImpl(`${baseUrl}${path}`, { ...init, credentials: 'include' });
@@ -29,8 +42,19 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
     const body: unknown = await res.json().catch(() => undefined);
     if (!res.ok) {
       const err = ErrorBody.safeParse(body);
-      if (err.success) throw new ApiError(err.data.error.code, err.data.error.action, res.status, err.data.error.message);
-      throw new ApiError('INTERNAL', 'RETRY', res.status, 'Something went wrong. Please try again.');
+      if (err.success)
+        throw new ApiError(
+          err.data.error.code,
+          err.data.error.action,
+          res.status,
+          err.data.error.message,
+        );
+      throw new ApiError(
+        'INTERNAL',
+        'RETRY',
+        res.status,
+        'Something went wrong. Please try again.',
+      );
     }
     return parse(body);
   }
@@ -47,12 +71,25 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
     /** Exchanges the single-use App Link code; the server answers with the HttpOnly session cookie. */
     createSession: (code: string) => call('/api/auth/session', none, json('POST', { code })),
     signOut: () => call('/api/auth/signout', none, { method: 'POST' }),
-    startGoogleConnect: () => call('/api/google/connect/start', (v) => ({ url: String((v as { url: unknown }).url) }), { method: 'POST' }),
-    disconnectGoogle: () =>
-      call('/api/google/connection', (v) => ({ revokedAtGoogle: (v as { revokedAtGoogle?: boolean } | undefined)?.revokedAtGoogle ?? true }), {
-        method: 'DELETE',
+    startGoogleConnect: () =>
+      call('/api/google/connect/start', (v) => ({ url: String((v as { url: unknown }).url) }), {
+        method: 'POST',
       }),
+    disconnectGoogle: () =>
+      call(
+        '/api/google/connection',
+        (v) => ({
+          revokedAtGoogle:
+            (v as { revokedAtGoogle?: boolean } | undefined)?.revokedAtGoogle ?? true,
+        }),
+        {
+          method: 'DELETE',
+        },
+      ),
     listItems: () => call('/api/items', PendingListItem.array().parse),
+    flags: () => call('/api/flags', Flag.array().parse),
+    acknowledgeFlag: (documentId: string) =>
+      call(`/api/flags/${encodeURIComponent(documentId)}/acknowledge`, none, { method: 'POST' }),
     retry: (id: string) => call(`/api/items/${id}/retry`, ItemStatus.parse, { method: 'POST' }),
     discardPreview: (id: string) => call(`/api/items/${id}/discard-preview`, DiscardPreview.parse),
     getItem: (id: string) => call(`/api/items/${id}`, ItemStatus.parse),

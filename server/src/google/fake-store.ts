@@ -38,6 +38,7 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
     seedDocument(id: string, body: DocsBody): void;
     seedChild(parent: string, child: { id: string; name: string; kind: 'folder' | 'document' }): void;
     seedManifestRaw(rootId: string, text: string): void;
+    simulateExternalEdit(id: string): void;
     deleteManifest(rootId: string): void;
     writeCount(id: string): number;
     peekRevision(id: string): string;
@@ -48,6 +49,11 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
     seedChild(parent, child) {
       children.push({ parent, ...child });
       if (child.kind === 'document') store.seedDocument(child.id, bodyFromBlocks([]));
+    },
+    simulateExternalEdit(id) {
+      const d = get(id);
+      d.revision++;
+      d.lastModifiedByOwner = false;
     },
     seedManifestRaw: (rootId, text) => void manifests.set(rootId, text),
     deleteManifest: (rootId) => void manifests.delete(rootId),

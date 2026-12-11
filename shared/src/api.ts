@@ -103,6 +103,16 @@ export const PendingListItem = z.object({
 export type PendingListItem = z.infer<typeof PendingListItem>;
 
 export const BLOB_KINDS = ['AUDIO', 'TRANSCRIPT', 'COMPOSED', 'APPROVED'] as const;
+/** GET /flags (contracts/http-api.md § Flags & info). Metadata only. */
+export const Flag = z.object({
+  documentId: z.string(),
+  flaggedAt: z.string(),
+  modifiedTime: z.string().nullable(),
+  modifiedByOwner: z.boolean().nullable(),
+  historyMayBeIncomplete: z.literal(true),
+});
+export type Flag = z.infer<typeof Flag>;
+
 export const DiscardPreview = z.object({ deletes: z.array(z.enum(BLOB_KINDS)) });
 
 /** Plain, fixed, content-free text for each failure, shared by server and app (FR-043). */

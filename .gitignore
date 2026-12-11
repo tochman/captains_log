@@ -18,5 +18,3 @@ app/android/.gradle/
 app/android/local.properties
 # local Thadeus session data
 .thadeus/journal/
-# local Thadeus tokens — never commit
-.thadeus/tokens/

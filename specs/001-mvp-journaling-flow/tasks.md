@@ -200,7 +200,7 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T089 [US4] Add conflict re-plan to server/src/journal/save.ts
 - [x] T090 [US4] Implement manifest validation and reconcile in server/src/journal/manifest-reconcile.ts (invoked from bootstrap before every save; `JournalStore.listChildren` added)
 - [x] T091 [US4] Implement the real Drive v3/Docs v1 `JournalStore` in server/src/google/docs-store.ts
-- [ ] T092 [US4] Manual spike: against a scratch (non-journal) Google Doc, confirm that `InsertDateRequest` accepts `DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED`/`en`. Record the outcome in specs/001-mvp-journaling-flow/research.md §R5 and adjust T091 if needed
+- [x] T092 [US4] Manual spike: against a scratch (non-journal) Google Doc, confirm that `InsertDateRequest` accepts `DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED`/`en`. Record the outcome in specs/001-mvp-journaling-flow/research.md §R5 and adjust T091 if needed
 
 **Checkpoint**: quickstart V9 passes; the real adapter is verified against a scratch doc.
 

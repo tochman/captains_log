@@ -162,3 +162,27 @@ describe('Drive contract', () => {
     expect(await store.getRevisionMetadata('d1')).toEqual({ modifiedTime: undefined, modifiedByOwner: null });
   });
 });
+
+describe('T092 recorded Google response (real documents.get after insertRequests)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const recorded = require('../fixtures/google/t092-readback.json');
+  const plan092: InsertPlan = {
+    index: 1,
+    blocks: [{ kind: 'date', date: '2026-12-11', chip }, { kind: 'blank' }, { kind: 'text', text: 'Fictional T092 test entry.' }, { kind: 'blank' }],
+    operationRange: { name: 'cl-op-t092', fromBlock: 2, toBlock: 4 },
+  };
+
+  it('Google laid the blocks out exactly as planned and parses back as a chip marker', async () => {
+    const { blocksFromBody } = await import('../../src/journal/docs-model');
+    const { parseStructure } = await import('../../src/journal/structure');
+    expect(blocksFromBody(recorded.body)).toEqual([{ kind: 'date', date: '2026-12-11', chip }, { kind: 'blank' }, { kind: 'text', text: 'Fictional T092 test entry.' }, { kind: 'blank' }]);
+    expect(parseStructure(recorded.body).markers.map((m) => m.date)).toEqual(['2026-12-11']);
+  });
+
+  it('the named range Google stored is the one createNamedRange asked for, and reconcile sees it', async () => {
+    const asked = (insertRequests(plan092).at(-1) as { createNamedRange: { range: object } }).createNamedRange.range;
+    expect(recorded.namedRanges['cl-op-t092'].namedRanges[0].ranges[0]).toEqual(asked);
+    const { store } = mock([['GET', /documents\/d1\?/, 200, { revisionId: 'r', ...recorded }]]);
+    expect((await store.readDocument('d1')).namedRanges).toEqual(['cl-op-t092']);
+  });
+});

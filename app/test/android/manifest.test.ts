@@ -81,3 +81,24 @@ describe('Android XML is parseable by the resource merger', () => {
     for (const [, body] of readFileSync(f, 'utf8').matchAll(/<!--([\s\S]*?)-->/g)) expect(body).not.toContain('--');
   });
 });
+
+describe('release signing (D2): secrets stay outside the repository', () => {
+  const gradle = readFileSync(join(dir, '../build.gradle'), 'utf8');
+  const ignore = readFileSync(join(dir, '../../.gitignore'), 'utf8');
+
+  it('reads the keystore settings from a properties file outside the repository', () => {
+    expect(gradle).toContain('CAPTAINS_LOG_SIGNING');
+    expect(gradle).toContain('.config/captains-log/release-signing.properties');
+    expect(gradle).toMatch(/signingConfigs\s*\{[\s\S]*release\s*\{/);
+    expect(gradle).toMatch(/signingConfig\s*=?\s*signingConfigs\.release/);
+  });
+
+  it('holds no password or keystore path itself', () => {
+    expect(gradle).not.toMatch(/storePassword\s*=?\s*["']/);
+    expect(gradle).not.toMatch(/keyPassword\s*=?\s*["']/);
+  });
+
+  it.each(['*.jks', '*.keystore'])('ignores %s files', (p) => {
+    expect(ignore.split('\n')).toContain(p);
+  });
+});

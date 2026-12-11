@@ -26,6 +26,7 @@ import { registerMeRoutes } from './http/routes/me';
 import { registerItemRoutes } from './http/routes/items';
 import { registerFlagRoutes } from './http/routes/flags';
 import { registerPrivacyRoutes } from './http/routes/privacy';
+import { registerAssetLinksRoutes } from './http/routes/assetlinks';
 import { createRevisionTrust } from './journal/revision-trust';
 import { FAKE_CONSENT_PATH, registerFakeGoogleConsent } from './http/routes/dev-fake-google';
 
@@ -78,6 +79,7 @@ const app = await buildApp({
     registerMeRoutes(a, { db, connection });
     registerItemRoutes(a, pipeline);
     registerPrivacyRoutes(a, config.providers);
+    registerAssetLinksRoutes(a, config.androidCertSha256);
     registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id) });
     if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
   },

@@ -30,6 +30,12 @@ const schema = z.object({
   PUBLIC_URL: z.url().default('http://localhost:8787'),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  /** SHA-256 fingerprint(s) of the release signing certificate, comma-separated (App Links, D2). */
+  ANDROID_CERT_SHA256: z
+    .string()
+    .default('')
+    .transform((v) => v.split(',').map((f) => f.trim().toUpperCase()).filter(Boolean))
+    .refine((fs) => fs.every((f) => /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/.test(f)), 'must be SHA-256 fingerprints'),
 })
   .superRefine((e, ctx) => {
     const fail = (name: string) => ctx.addIssue({ code: 'custom', path: [name], message: 'required' });
@@ -41,6 +47,7 @@ const schema = z.object({
     if (e.PROVIDERS === 'fake') fail('PROVIDERS');
     if (!e.PUBLIC_URL.startsWith('https://')) fail('PUBLIC_URL');
     if (!e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');
+    if (e.ANDROID_CERT_SHA256.length === 0) fail('ANDROID_CERT_SHA256');
   });
 
 export type Config = ReturnType<typeof loadConfig>;
@@ -76,6 +83,7 @@ export function loadConfig(env: Record<string, string | undefined>) {
     faults: e.FAKE_FAIL.split(',').filter(Boolean),
     production: e.NODE_ENV === 'production',
     publicUrl: e.PUBLIC_URL.replace(/\/+$/, ''),
+    androidCertSha256: e.ANDROID_CERT_SHA256,
     google: e.GOOGLE_CLIENT_ID ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET! } : null,
   };
 }

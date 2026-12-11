@@ -111,3 +111,17 @@ Verified on the device:
 - the LCARS layout with all three navigation items visible.
 
 **Not yet done**: the TalkBack and reduced-motion pass (T099) and the rest of the manual checklist.
+
+### Branding: Auctum mark and splash (Galaxy A56, Android 16, 2026-12-11)
+
+The Auctum mark is the same geometry as the Thadeus app. It appears in four places:
+- the launcher icon (adaptive, with a themed-icon layer);
+- Android's launch screen;
+- the in-app splash (at least 1.5 s, then until the session check settles, at most 3 s);
+- the LCARS header.
+
+I filmed a cold start from the launcher with `adb shell screenrecord`. The sequence is the mark on the dark canvas, then the splash, then the app, with no white or black flash. Two defects showed up only on the device:
+- **The Android robot instead of the mark.** The Capacitor template's `drawable-v24/ic_launcher_foreground.xml` shadowed the new drawable.
+- **The splash was never visible.** The session check settled before the WebView painted.
+
+After changing launcher resources, uninstall and reinstall the app. One UI caches icons across `adb install -r`. Gradle may also need `clean` after a resource is removed.

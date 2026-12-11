@@ -53,12 +53,15 @@ export function AuthGate({
   baseUrl,
   openBrowser,
   onAppLink,
+  onSettled,
   children,
 }: {
   api: Api;
   baseUrl: string;
   openBrowser: (url: string) => Promise<void>;
   onAppLink: (cb: (url: string) => void) => () => void;
+  /** Called once the first session check has an answer (signed in, signed out or offline): the splash can go. */
+  onSettled?: () => void;
   children: (account: Account) => ReactNode;
 }) {
   const [me, setMe] = useState<Me | 'signed-out' | 'loading' | 'offline'>('loading');
@@ -99,6 +102,11 @@ export function AuthGate({
       });
     });
   }, [api, baseUrl, load, onAppLink, run]);
+
+  const settled = me !== 'loading';
+  useEffect(() => {
+    if (settled) onSettled?.();
+  }, [settled, onSettled]);
 
   const alert = error && (
     <p role="alert" className="cl-error">

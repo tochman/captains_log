@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 // Found on a real device (2026-12-11): without these, Android refuses the microphone without
 // ever prompting, so recording (US1) cannot work. jsdom tests cannot catch this.
@@ -24,5 +24,60 @@ describe('Android manifest', () => {
     expect(nsc).toMatch(/<base-config cleartextTrafficPermitted="false"/);
     expect(nsc.match(/<domain[ >]/g)).toHaveLength(1);
     expect(existsSync(join(dir, 'main/res/xml/network_security_config.xml'))).toBe(false);
+  });
+});
+
+describe('Android branding: Auctum mark icon and launch screen', () => {
+  const res = join(dir, 'main/res');
+  const read = (p: string) => readFileSync(join(res, p), 'utf8');
+  const mark = read('drawable/ic_launcher_foreground.xml');
+
+  it('draws the launcher foreground from the Auctum mark paths in amber', () => {
+    expect(mark).toContain('<vector');
+    expect(mark).toContain('M 492 502 L 444 580');
+    expect(mark).toContain('M 627 275 L 574 364');
+    expect(mark).toMatch(/fillColor="#FFFF9E40"/i);
+  });
+
+  it.each(['ic_launcher.xml', 'ic_launcher_round.xml'])('%s uses the mark on the dark canvas, with a themed-icon layer', (f) => {
+    const icon = read(`mipmap-anydpi-v26/${f}`);
+    expect(icon).toContain('android:drawable="@drawable/ic_launcher_foreground"');
+    expect(icon).toContain('<monochrome');
+    expect(read('values/ic_launcher_background.xml')).toMatch(/#0B0F14/i);
+  });
+
+  it('shows the mark on the dark canvas while the app starts (Android 12+ and older)', () => {
+    const styles = read('values/styles.xml');
+    const launch = styles.slice(styles.indexOf('AppTheme.NoActionBarLaunch'));
+    expect(launch).toContain('<item name="windowSplashScreenBackground">@color/ic_launcher_background</item>');
+    expect(launch).toContain('<item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>');
+    expect(launch).toContain('<item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>');
+    expect(launch).toContain('@drawable/launch_screen');
+    expect(read('drawable/launch_screen.xml')).toContain('@drawable/ic_launcher_foreground');
+  });
+
+  it('has no qualified copy of the icon drawables that would shadow the mark (found on a device)', () => {
+    // The Capacitor template's drawable-v24/ic_launcher_foreground.xml (the Android robot) wins over
+    // drawable/ on every supported version (minSdk 24): the launcher and the launch screen showed the robot.
+    const shadows = readdirSync(res).filter(
+      (d) => d.startsWith('drawable') && d !== 'drawable' && readdirSync(join(res, d)).some((f) => f.startsWith('ic_launcher')),
+    );
+    expect(shadows).toEqual([]);
+  });
+
+  it('no longer ships the default Capacitor splash images', () => {
+    expect(existsSync(join(res, 'drawable/splash.png'))).toBe(false);
+    expect(existsSync(join(res, 'drawable-port-xxhdpi/splash.png'))).toBe(false);
+  });
+});
+
+describe('Android XML is parseable by the resource merger', () => {
+  // XML forbids "--" inside comments and the Gradle merger fails on it. This happened twice on 2026-12-11.
+  const files = (d: string): string[] =>
+    readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(d, e.name)) : e.name.endsWith('.xml') ? [join(d, e.name)] : [],
+    );
+  it.each(files(dir).map((f) => [relative(dir, f), f]))('%s has no "--" inside a comment', (_name, f) => {
+    for (const [, body] of readFileSync(f, 'utf8').matchAll(/<!--([\s\S]*?)-->/g)) expect(body).not.toContain('--');
   });
 });

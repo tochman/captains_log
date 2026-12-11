@@ -125,14 +125,16 @@ app/
 ## Delivery order (input to /speckit-tasks)
 
 1. **Foundation**: workspaces, Vitest + coverage gates, config, redacting logger, crypto vault, SQLite schema.
-2. **US2 (P1) Sign-in & Google connection**: needs the decision on R1.
-3. **US1 (P1) Happy path**: capture → upload → fake STT/LLM → review → approve → save into the fake JournalStore.
+2. **US1 (P1) Happy path**: capture → upload → fake STT/LLM → review → approve → save into the fake JournalStore, behind a test owner session.
+3. **US2 (P1) Sign-in & Google connection**: can run in parallel with US1.
 4. **US3 (P1) Recovery**: failure categories, retry scheduler, reconciliation, retention/reminders, pending list.
 5. **US4 (P2) Real document structure**: parser hardening against fixtures, real Google adapter, manifest reconcile.
 6. **US5 (P2) Unexpected-change flags.**
 7. **US6 (P3) LCARS polish** and a11y audit. The tokens and base components land in step 1, so this step is refinement only.
 
 ## Decisions awaiting owner acceptance
+
+Recorded with alternatives and consequences in [docs/adr/0001-stack-hosting-tooling.md](../../docs/adr/0001-stack-hosting-tooling.md) (status PROPOSED).
 
 | # | Decision | Proposal | Blocks |
 |---|---|---|---|
@@ -141,6 +143,7 @@ app/
 | D3 | Tooling (US-0003) | Vitest + coverage-v8, Testing Library, manual emulator checklist | Foundation |
 | D4 | Google OAuth scope (R1) | `drive.file` + `openid email`; no Picker needed (archive untouched) | US2 |
 | D5 | STT + LLM providers (US-0505) | Shortlist in research.md §R6; assessment before production | Real adapters only (fakes unblock development) |
+| D8 | Drive names | Year folder `YYYY`; monthly doc `YYYY-MM Month` (English), data-model.md § Drive naming | T037, T051 only; trivial to change |
 | D6 | Day-30 grace period length | 7 days (FR-034 resolved; value is a default) | Expiry handler config only |
 | ~~D7~~ | ~~Entry time style~~ | Resolved: no time, dates only; existing journal kept as untouched archive | — |
 

@@ -7,7 +7,7 @@ Operational entities live in the server's SQLite file (and encrypted blob files)
 | Field | Type | Constraints |
 |---|---|---|
 | `Owner.googleSub` | string | Required; from config `OWNER_GOOGLE_SUB`; the only identity allowed to sign in (FR-002) |
-| `Owner.timezone` | IANA tz string | Required; default `Europe/Stockholm`; must be a valid IANA zone; mirrored in manifest |
+| `Owner.timezone` | IANA tz string | Required; default `Europe/Stockholm`; must be a valid IANA zone. Used **only** to seed `Manifest.timezone` at bootstrap. After that, `Manifest.timezone` is authoritative; a differing config value is logged as a content-free warning and ignored |
 
 ## Session
 
@@ -60,7 +60,9 @@ Disconnect: revoke at Google, then delete `refreshTokenEnc`, then set status `NO
 | `RetainedBlob.path` | string | Required; file in the protected volume; ciphertext only |
 | `RetainedBlob.sizeBytes` | integer | `AUDIO` ≤ 25 MB (≈10 min); text kinds ≤ 100 KB |
 
-Text validation: `APPROVED` text must be non-empty after trimming and ≤ 20 000 characters. An empty transcription moves the item to `TRANSCRIPTION_NEEDS_ACTION` with `lastFailure = EMPTY_TRANSCRIPT`.
+### Text validation
+
+`APPROVED` text must be non-empty after trimming and ≤ 20 000 characters. An empty transcription moves the item to `TRANSCRIPTION_NEEDS_ACTION` with `lastFailure = EMPTY_TRANSCRIPT`.
 
 ### Failure categories (`PendingItem.lastFailure`)
 
@@ -137,6 +139,17 @@ Schema: [contracts/manifest.schema.json](contracts/manifest.schema.json). Key fi
 Must never contain entry text, transcripts or audio (FR-030); the schema forbids extra properties.
 
 **Update rule** (FR-031): change in memory → validate against schema → write the whole file → re-read it and compare. Only one server process writes it (single-writer lock). The active-document pointer moves only after the new document has been created **and** read back successfully.
+
+## Drive naming
+
+| Item | Name | Notes |
+|---|---|---|
+| Root folder | `Captain's Log` | Created at bootstrap; tracked by `Manifest.rootFolderId` |
+| Year folder | `YYYY` (e.g. `2026`) | Tracked by `Manifest.years[].folderId` |
+| Monthly document | `YYYY-MM Month` (e.g. `2026-12 December`, English month name) | Tracked by `Manifest.years[].months[].documentId` |
+| Manifest | `captains-log-manifest.json` | In the root folder |
+
+Names are for humans. The app never looks anything up by name, so a rename by the owner is harmless.
 
 ## JournalDocument structure (in-memory, parsed per save)
 

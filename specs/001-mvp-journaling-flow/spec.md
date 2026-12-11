@@ -146,6 +146,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 - Date markers are duplicated or out of chronological order: hand-kept journals contain both (the owner's archive has 4 duplicates and 2 order reversals in 1,134 markers). Only the markers that decide the insertion point are checked: the newest marker, plus any marker for today. If those are duplicated or newer than today, the save stops and the owner is told the document needs attention. Disorder further down is left alone and does not block saving. *(Assumption — see Assumptions.)*
 - The transcription is empty or only silence: the owner is told nothing was heard and may discard or re-record; no empty entry is proposed.
 - The review text is edited to empty: save is not offered.
+- A recording reaches the 10-minute limit: recording stops automatically, the owner is told the limit was reached, and the captured recording can be submitted or discarded as normal.
 - Device notifications are turned off: the main screen states that reminders cannot reach the owner outside the app, with a way to turn them on.
 - Existing entries have no time and no clear separator: the app never needs to tell old entries apart to insert a new one; it only inserts directly below the date marker.
 - Two devices or sessions try to save at the same time: revision checks ensure the second write re-reads the document before inserting.
@@ -158,7 +159,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 - **FR-001**: The system MUST require the owner to be authenticated before exposing any journal function, and MUST reject unauthenticated requests to every protected function. [US-0501]
 - **FR-002**: The system MUST restrict access to a single configured owner; other identities MUST be refused. [US-0501]
-- **FR-003**: The owner MUST be able to sign out; signing out MUST end the session. Session credentials MUST NOT appear in URLs, logs or insecure client storage. [US-0501]
+- **FR-003**: The owner MUST be able to sign out; signing out MUST end the session. Session credentials MUST NOT appear in URLs, logs or insecure client storage. The only exception is the hand-over from the sign-in page back to the app: it MAY carry a single-use exchange code that expires within 60 seconds and is not itself a session credential. [US-0501, US-0502]
 - **FR-004**: The owner MUST be able to connect and disconnect a Google account via an authorization flow that returns to the app through a pre-registered, validated return path. [US-0301, US-0502]
 - **FR-005**: The system MUST request only the Google permissions needed to locate, create and edit journal documents and the manifest in the Captain's Log root folder. [US-0301, US-0502]
 - **FR-006**: Google client secrets and refresh tokens MUST be kept only on the server, in encrypted or managed secret storage, and MUST never be delivered to the app. [US-0301, US-0502]
@@ -186,7 +187,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 **Journal storage in Google Docs**
 
-- **FR-019**: The system MUST use a dedicated Captain's Log root folder, identified by its stable folder ID, containing one folder per year and one document per month. [US-0302]
+- **FR-019**: The system MUST use a dedicated Captain's Log root folder, identified by its stable folder ID, containing one folder per year and one document per month. Year folders MUST be named by the four-digit year (e.g. `2026`), and monthly documents `YYYY-MM Month` with the English month name (e.g. `2026-12 December`), so they sort chronologically in Drive. Names are for people only; the app MUST track folders and documents by ID. [US-0302]
 - **FR-020**: The system MUST determine the correct year folder and monthly document for the save date in the configured timezone, creating any missing folder or document exactly once. [US-0302]
 - **FR-021**: Before every write, the system MUST read the target document's current structure and revision, and MUST calculate the insertion point from that read. [US-0303, US-0304]
 - **FR-022**: Each approved entry MUST be inserted as a separate entry directly below today's date marker and before earlier entries for that day, as plain paragraphs with no time added. The save date is determined in the configured timezone (default Europe/Stockholm). If today's marker is missing, it MUST be created below the introduction and above the most recent existing marker. A duplicate date marker MUST NOT be created. [US-0303]
@@ -243,13 +244,13 @@ The app looks and feels like part of the Thadeus application family — dark nea
 - **Journal Root / Year Folder / Monthly Document**: The Drive structure, each identified by stable ID.
 - **Date Marker**: The heading or chip in a monthly document that starts a day's section.
 - **Manifest**: `captains-log-manifest.json` — metadata only: project ID, timezone/date settings, folders and documents with IDs, active document, last trusted revisions, structural conventions.
-- **Revision Record**: The last trusted revision of a document and, when flagged, the unexpected-change details awaiting owner review.
+- **Document Trust**: The last trusted revision of a document and, when flagged, the unexpected-change details awaiting owner review.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: From opening the app (already signed in) to seeing the review screen for a 1-minute dictation takes under 60 seconds in normal network conditions, excluding speaking time.
+- **SC-001**: From opening the app (already signed in) to seeing the review screen for a 1-minute dictation takes under 60 seconds on a connection of at least 10 Mbit/s (typical Wi-Fi or 4G), excluding speaking time.
 - **SC-002**: The owner can complete record → review → save in no more than 4 deliberate actions (start, stop, submit, save) when no correction is needed.
 - **SC-003**: In fault-injection tests covering every stage and failure category, 100% of items are either saved exactly once or remain recoverable; zero entries are duplicated and zero are lost.
 - **SC-004**: In tests against the synthetic document fixtures, 100% of saves either land at the correct position or stop safely; zero changes occur outside the inserted range.
@@ -261,7 +262,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 ## Assumptions
 
-- Out of scope here, specified separately later: voice commands (supplementary update, find, edit, delete — EPIC-04), weekly text backup (US-0306), stack/hosting/tooling selection (EPIC-00), app distribution (US-0603), standalone browser and iOS clients.
+- Out of scope here, specified separately later: voice commands (supplementary update, find, edit, delete — EPIC-04, planned spec 002), weekly text backup (US-0306, planned spec 003). Both are MVP under the constitution, so the MVP is not complete until those specs are delivered too. Also out of scope: stack/hosting/tooling selection (EPIC-00), app distribution (US-0603), standalone browser and iOS clients.
 - The app requires connectivity for transcription, composition and saving; offline recording beyond retaining a captured recording for retry is not in scope. [US-0603]
 - The save date is the date on which the owner approves the entry, in the configured timezone; a retried save keeps the date and target document computed at approval time.
 - Duplicated or out-of-order date markers count as ambiguous (FR-026) only where they decide the insertion point (see Edge Cases).

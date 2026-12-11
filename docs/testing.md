@@ -37,3 +37,11 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 ## Manual device checks
 
 See the emulator checklist in `specs/001-mvp-journaling-flow/quickstart.md`. Results are recorded below.
+
+## Layout and accessibility checks (US6, T097)
+
+Automated (`app/test/ui/screens-a11y.test.tsx`): axe on every screen inside the app shell (colour contrast is excluded there because jsdom has no layout), WCAG AA contrast computed from the colour tokens for every foreground/background pair in use, visible focus, motion switched off under `prefers-reduced-motion`, no CSS width above 320 px, and the decorative LCARS frame hidden from assistive tech.
+
+Measured once in Chrome on 2026-12-11 (a temporary preview page rendering each screen with fake data inside 320 px and 412 px iframes): Record, Pending (with a flag) and Account all had `scrollWidth` equal to the viewport width, so nothing scrolled sideways. This is not part of `npm test`.
+
+**Not yet done (T099)**: the TalkBack and reduced-motion pass on an Android emulator or device, per quickstart.md § Manual emulator checklist.

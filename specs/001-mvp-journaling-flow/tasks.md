@@ -227,8 +227,8 @@ description: "Task list for MVP Core Journaling Flow"
 
 **Independent Test**: spec.md US6 (quickstart manual checklist item 6).
 
-- [ ] T097 [P] [US6] Write failing responsive and a11y tests in app/test/ui/screens-a11y.test.tsx. Every screen at 320 px and 412 px width has no horizontal overflow, passes vitest-axe contrast and labels, has visible focus, and has no animation under `prefers-reduced-motion` (FR-048, SC-008)
-- [ ] T098 [US6] Apply the LCARS framing (segmented bars, rounded elbows, panel hierarchy) to all screens against the design references in docs/*.png, in app/src/ui/LcarsFrame.tsx and the app/src/screens/*.tsx files
+- [x] T097 [P] [US6] Write failing responsive and a11y tests in app/test/ui/screens-a11y.test.tsx. Every screen at 320 px and 412 px width has no horizontal overflow, passes vitest-axe contrast and labels, has visible focus, and has no animation under `prefers-reduced-motion` (FR-048, SC-008)
+- [x] T098 [US6] Apply the LCARS framing (segmented bars, rounded elbows, panel hierarchy) to all screens against the design references in docs/*.png, in app/src/ui/LcarsFrame.tsx and the app/src/screens/*.tsx files
 - [ ] T099 [US6] Manual TalkBack and reduced-motion pass on the emulator per quickstart.md § Manual emulator checklist; record the results in docs/testing.md
 
 ---

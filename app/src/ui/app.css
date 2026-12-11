@@ -11,9 +11,26 @@
   padding: 0.75rem 0;
 }
 .cl-header h1 { font-size: 1.75rem; white-space: nowrap; }
-.cl-header__bar { height: 22px; width: 2.5rem; background: var(--cl-frame); border-radius: 4px; }
-.cl-header__bar--long { flex: 1; border-radius: 0 999px 999px 0; }
+.cl-header__bar { height: 22px; background: var(--cl-frame); }
 .cl-main { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+
+/* LCARS frame (US6): elbow → segmented rail beside the content */
+.cl-frame { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 0.75rem; align-items: stretch; }
+.cl-frame__elbow {
+  flex: 0 0 2.75rem;
+  align-self: stretch;
+  min-height: 44px;
+  margin-bottom: -0.75rem; /* runs down into the rail */
+  background: var(--cl-frame);
+  border-top-left-radius: var(--cl-elbow);
+  clip-path: polygon(0 0, 100% 0, 100% 22px, 14px 22px, 14px 100%, 0 100%);
+}
+.cl-frame__rail { display: flex; flex-direction: column; gap: 4px; padding-bottom: 0.25rem; }
+.cl-frame__segment { flex: 1 1 0; min-height: 24px; background: var(--cl-frame); border-radius: 3px; }
+.cl-frame__segment:first-child { border-top-left-radius: 0; border-top-right-radius: 0; }
+.cl-frame__segment--accent { flex: 0 0 48px; background: var(--cl-segment); }
+.cl-frame__segment--dim { background: var(--cl-frame-dim); }
+.cl-header__bar--long { flex: 1; border-radius: 0 999px 999px 0; }
 .cl-nav {
   display: grid;
   grid-auto-flow: column;

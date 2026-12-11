@@ -50,33 +50,33 @@ description: "Task list for MVP Core Journaling Flow"
 
 ### Tests first
 
-- [ ] T009 [P] Write failing tests for config validation in server/test/unit/config.test.ts. Cover: rejects missing secrets, rejects invalid IANA zone for `data-model.md` `Owner.timezone`, requires `data-model.md` `Owner.googleSub`, defaults `PENDING_GRACE_DAYS` to 7; after bootstrap `Manifest.timezone` wins over a differing config value
-- [ ] T010 [P] Write failing tests for the redacting logger in server/test/unit/log.test.ts. Log request/response objects containing a synthetic marker string (in body, headers and error) and assert the marker never appears in the captured output (FR-043)
-- [ ] T011 [P] Write failing tests for the blob vault in server/test/unit/crypto/vault.test.ts. Cover: round trip; decrypting with another operation ID as additional authenticated data fails; tampered ciphertext fails; a fresh IV per write (research.md §R10)
-- [ ] T012 [P] Write failing tests for the SQLite schema in server/test/unit/db.test.ts. CHECK constraints must reject values outside the enums for `data-model.md` `PendingItem.stage`, `PendingItem.lastFailure`, `RetainedBlob.kind`, `GoogleConnection.status`, and reject a second blob with the same (`RetainedBlob.pendingItemId`, `RetainedBlob.kind`)
-- [ ] T013 [P] Write failing tests for sessions in server/test/unit/auth/sessions.test.ts. Cover: idle and absolute expiry from `data-model.md` `Session.lastSeenAt` and `Session.absoluteExpiresAt`; only `Session.idHash` is stored; revoke on sign-out
-- [ ] T014 [P] Write failing tests for the shared API schemas in shared/test/api.test.ts. Cover: error shape and codes per contracts/http-api.md § Error shape; approve text validation per data-model.md § Text validation
-- [ ] T015 [P] Write failing tests for the in-memory journal store fake in server/test/unit/google/fake-store.test.ts. Cover: a revision ID per write; `requiredRevisionId` mismatch raises RevisionConflict; named ranges persist; injectable faults `docs:lost-confirmation` and `docs:changed-by-other`; `ensureFolder` and `ensureMonthlyDocument` never duplicate (contracts/provider-ports.md § JournalStore)
-- [ ] T016 Write a failing integration test in server/test/integration/auth-guard.test.ts. Enumerate every registered route and assert that all non-`/api/auth/*` routes return `401 UNAUTHENTICATED` without a session cookie (FR-001, SC-006)
+- [x] T009 [P] Write failing tests for config validation in server/test/unit/config.test.ts. Cover: rejects missing secrets, rejects invalid IANA zone for `data-model.md` `Owner.timezone`, requires `data-model.md` `Owner.googleSub`, defaults `PENDING_GRACE_DAYS` to 7; after bootstrap `Manifest.timezone` wins over a differing config value
+- [x] T010 [P] Write failing tests for the redacting logger in server/test/unit/log.test.ts. Log request/response objects containing a synthetic marker string (in body, headers and error) and assert the marker never appears in the captured output (FR-043)
+- [x] T011 [P] Write failing tests for the blob vault in server/test/unit/crypto/vault.test.ts. Cover: round trip; decrypting with another operation ID as additional authenticated data fails; tampered ciphertext fails; a fresh IV per write (research.md §R10)
+- [x] T012 [P] Write failing tests for the SQLite schema in server/test/unit/db.test.ts. CHECK constraints must reject values outside the enums for `data-model.md` `PendingItem.stage`, `PendingItem.lastFailure`, `RetainedBlob.kind`, `GoogleConnection.status`, and reject a second blob with the same (`RetainedBlob.pendingItemId`, `RetainedBlob.kind`)
+- [x] T013 [P] Write failing tests for sessions in server/test/unit/auth/sessions.test.ts. Cover: idle and absolute expiry from `data-model.md` `Session.lastSeenAt` and `Session.absoluteExpiresAt`; only `Session.idHash` is stored; revoke on sign-out
+- [x] T014 [P] Write failing tests for the shared API schemas in shared/test/api.test.ts. Cover: error shape and codes per contracts/http-api.md § Error shape; approve text validation per data-model.md § Text validation
+- [x] T015 [P] Write failing tests for the in-memory journal store fake in server/test/unit/google/fake-store.test.ts. Cover: a revision ID per write; `requiredRevisionId` mismatch raises RevisionConflict; named ranges persist; injectable faults `docs:lost-confirmation` and `docs:changed-by-other`; `ensureFolder` and `ensureMonthlyDocument` never duplicate (contracts/provider-ports.md § JournalStore)
+- [x] T016 Write a failing integration test in server/test/integration/auth-guard.test.ts. Enumerate every registered route and assert that all non-`/api/auth/*` routes return `401 UNAUTHENTICATED` without a session cookie (FR-001, SC-006)
 
 ### Implementation
 
-- [ ] T017 [P] Implement env config with zod in server/src/config.ts
-- [ ] T018 [P] Implement the pino logger with redaction and no body serialisation in server/src/log.ts
-- [ ] T019 [P] Implement the AES-256-GCM blob vault in server/src/crypto/vault.ts
-- [ ] T020 [P] Implement an injectable clock in server/src/clock.ts and a fake clock in server/test/helpers/fake-clock.ts
-- [ ] T021 Implement the SQLite schema and open/migrate in server/src/db.ts. Tables for all entities in data-model.md: `data-model.md` `PendingItem.*`, `RetainedBlob.*`, `Session.*`, `GoogleConnection.*`, `DocumentTrust.*`
-- [ ] T022 Implement the session store and owner-session guard in server/src/auth/sessions.ts, server/src/http/guard.ts. Fields: `data-model.md` `Session.idHash`, `Session.createdAt`, `Session.lastSeenAt`, `Session.absoluteExpiresAt`
-- [ ] T023 Implement the shared zod schemas and types in shared/src/api.ts
-- [ ] T024 Implement the Fastify app factory, error mapper (plain-language messages, never echoing payloads) and the guard registration in server/src/http/app.ts, server/src/http/errors.ts. Add a test helper that creates an owner session in server/test/helpers/owner-session.ts
-- [ ] T025 [P] Define the ports `Transcriber`, `Composer`, `ProviderFailure` in server/src/processing/ports.ts and `JournalStore`, `InsertPlan` in server/src/journal/store.ts, per contracts/provider-ports.md
-- [ ] T026 [P] Implement the fake transcriber and composer with `FAKE_FAIL` injection (`stt:transient:N`, `stt:quota`, `llm:transient:N`) in server/src/providers/fake/transcriber.ts, server/src/providers/fake/composer.ts
-- [ ] T027 Implement the in-memory journal store fake in server/src/google/fake-store.ts
-- [ ] T028 [P] Create synthetic Docs JSON fixtures mirroring the real journal's shape: chips alone in `NORMAL_TEXT` with `DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED`/`en`, timestamps at `T12:00:00Z`, blank-paragraph layout (research.md §R5). Use fictional text only, in server/test/fixtures/docs/: two-days.json, empty.json, duplicate-newest-marker.json, old-disorder.json, future-newest-marker.json, chip-with-text.json, typed-dates-sv-en.json, ambiguous-numeric-date.json, with-introduction.json
-- [ ] T029 [P] Write failing a11y and token tests for the base LCARS components in app/test/ui/components.test.tsx: Panel, Button (touch target ≥ 48 dp, visible focus), StatusBadge (text + icon, never colour only), using vitest-axe
-- [ ] T030 Implement design tokens (near-black canvas, slate panel hierarchy, steel-blue accents, condensed display type, reduced-motion media query) and the base components in app/src/ui/tokens.css, app/src/ui/Panel.tsx, app/src/ui/Button.tsx, app/src/ui/StatusBadge.tsx (FR-047, FR-048)
-- [ ] T031 [P] Implement the typed API client over shared schemas using Capacitor native HTTP (cookies kept in the native store) in app/src/api/client.ts, with its test in app/test/api/client.test.ts written first
-- [ ] T032 Implement the app shell with screen routing and a signed-out redirect in app/src/App.tsx, app/src/main.tsx
+- [x] T017 [P] Implement env config with zod in server/src/config.ts
+- [x] T018 [P] Implement the pino logger with redaction and no body serialisation in server/src/log.ts
+- [x] T019 [P] Implement the AES-256-GCM blob vault in server/src/crypto/vault.ts
+- [x] T020 [P] Implement an injectable clock in server/src/clock.ts and a fake clock in server/test/helpers/fake-clock.ts
+- [x] T021 Implement the SQLite schema and open/migrate in server/src/db.ts. Tables for all entities in data-model.md: `data-model.md` `PendingItem.*`, `RetainedBlob.*`, `Session.*`, `GoogleConnection.*`, `DocumentTrust.*`
+- [x] T022 Implement the session store and owner-session guard in server/src/auth/sessions.ts, server/src/http/guard.ts. Fields: `data-model.md` `Session.idHash`, `Session.createdAt`, `Session.lastSeenAt`, `Session.absoluteExpiresAt`
+- [x] T023 Implement the shared zod schemas and types in shared/src/api.ts
+- [x] T024 Implement the Fastify app factory, error mapper (plain-language messages, never echoing payloads) and the guard registration in server/src/http/app.ts, server/src/http/errors.ts. Add a test helper that builds the app with an owner session in server/test/helpers/test-app.ts
+- [x] T025 [P] Define the ports `Transcriber`, `Composer`, `ProviderFailure` in server/src/processing/ports.ts and `JournalStore`, `InsertPlan` in server/src/journal/store.ts, per contracts/provider-ports.md
+- [x] T026 [P] Implement the fake transcriber and composer with `FAKE_FAIL` injection (`stt:transient:N`, `stt:quota`, `llm:transient:N`) in server/src/providers/fake/transcriber.ts, server/src/providers/fake/composer.ts
+- [x] T027 Implement the in-memory journal store fake in server/src/google/fake-store.ts
+- [x] T028 [P] Create synthetic Docs JSON fixtures mirroring the real journal's shape: chips alone in `NORMAL_TEXT` with `DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED`/`en`, timestamps at `T12:00:00Z`, blank-paragraph layout (research.md §R5). Use fictional text only, in server/test/fixtures/docs/: two-days.json, empty.json, duplicate-newest-marker.json, old-disorder.json, future-newest-marker.json, chip-with-text.json, typed-dates-sv-en.json, ambiguous-numeric-date.json, with-introduction.json
+- [x] T029 [P] Write failing a11y and token tests for the base LCARS components in app/test/ui/components.test.tsx: Panel, Button (touch target ≥ 48 dp, visible focus), StatusBadge (text + icon, never colour only), using vitest-axe
+- [x] T030 Implement design tokens (near-black canvas, slate panel hierarchy, steel-blue accents, condensed display type, reduced-motion media query) and the base components in app/src/ui/tokens.css, app/src/ui/Panel.tsx, app/src/ui/Button.tsx, app/src/ui/StatusBadge.tsx (FR-047, FR-048)
+- [x] T031 [P] Implement the typed API client over shared schemas using Capacitor native HTTP (cookies kept in the native store) in app/src/api/client.ts, with its test in app/test/api/client.test.ts written first
+- [x] T032 Implement the app shell with screen routing and a signed-out redirect in app/src/App.tsx, app/src/main.tsx
 
 **Checkpoint**: guard test T016 passes; fakes and fixtures are ready; coverage is ≥85%.
 

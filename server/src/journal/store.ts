@@ -1,0 +1,29 @@
+import type { Block, DocsBody } from './docs-model';
+
+/**
+ * What to insert, computed by the pure insertion planner and applied in one atomic batch.
+ * `operationRange` marks the inserted entry (blocks [fromBlock, toBlock)) with the named range
+ * `cl-op-<operationId>` used for reconciliation (research.md §R4).
+ */
+export interface InsertPlan {
+  index: number;
+  blocks: Block[];
+  operationRange: { name: string; fromBlock: number; toBlock: number };
+}
+
+export interface ReadDocument {
+  revisionId: string;
+  body: DocsBody;
+  namedRanges: string[];
+}
+
+/** Port over Google Drive + Docs (contracts/provider-ports.md § JournalStore). Errors: ProviderError | RevisionConflict. */
+export interface JournalStore {
+  readDocument(documentId: string): Promise<ReadDocument>;
+  applyInsert(documentId: string, requiredRevisionId: string, plan: InsertPlan): Promise<{ revisionId: string }>;
+  getRevisionMetadata(documentId: string): Promise<{ modifiedTime?: string; modifiedByOwner: boolean | null }>;
+  ensureFolder(parentId: string, name: string): Promise<{ id: string; created: boolean }>;
+  ensureMonthlyDocument(yearFolderId: string, title: string): Promise<{ id: string; created: boolean }>;
+  readManifest(rootFolderId: string): Promise<unknown | null>;
+  writeManifest(rootFolderId: string, manifest: unknown): Promise<void>;
+}

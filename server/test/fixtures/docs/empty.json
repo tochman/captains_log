@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "endIndex": 1,
+      "sectionBreak": {}
+    },
+    {
+      "endIndex": 2,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 1,
+            "endIndex": 2
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 1
+    }
+  ]
+}

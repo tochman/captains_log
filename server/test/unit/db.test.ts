@@ -1,0 +1,41 @@
+import { describe, it, expect } from 'vitest';
+import { openDb } from '../../src/db';
+
+const now = '2026-12-11T10:00:00.000Z';
+function insertItem(db: ReturnType<typeof openDb>, stage: string, lastFailure: string | null = null) {
+  db.prepare(
+    `INSERT INTO pending_items (id, stage, created_at, stage_changed_at, remind_at, notice_at, delete_at, last_failure)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(crypto.randomUUID(), stage, now, now, now, now, now, lastFailure);
+}
+
+describe('schema', () => {
+  it('accepts valid enums', () => {
+    const db = openDb(':memory:');
+    expect(() => insertItem(db, 'AWAITING_TRANSCRIPTION', 'TRANSIENT')).not.toThrow();
+  });
+
+  it('rejects unknown PendingItem.stage and lastFailure values', () => {
+    const db = openDb(':memory:');
+    expect(() => insertItem(db, 'SOMETHING')).toThrow(/CHECK/);
+    expect(() => insertItem(db, 'SAVED', 'OOPS')).toThrow(/CHECK/);
+  });
+
+  it('rejects unknown RetainedBlob.kind and duplicate (pendingItemId, kind)', () => {
+    const db = openDb(':memory:');
+    const id = crypto.randomUUID();
+    db.prepare(
+      `INSERT INTO pending_items (id, stage, created_at, stage_changed_at, remind_at, notice_at, delete_at) VALUES (?, 'AWAITING_TRANSCRIPTION', ?, ?, ?, ?, ?)`,
+    ).run(id, now, now, now, now, now);
+    const ins = db.prepare('INSERT INTO retained_blobs (pending_item_id, kind, path, size_bytes) VALUES (?, ?, ?, ?)');
+    expect(() => ins.run(id, 'VIDEO', 'p', 1)).toThrow(/CHECK/);
+    ins.run(id, 'AUDIO', 'p1', 1);
+    expect(() => ins.run(id, 'AUDIO', 'p2', 1)).toThrow(/UNIQUE/);
+  });
+
+  it('rejects unknown GoogleConnection.status', () => {
+    const db = openDb(':memory:');
+    expect(() => db.prepare("UPDATE google_connection SET status = 'MAYBE'").run()).toThrow(/CHECK/);
+    expect(db.prepare('SELECT status FROM google_connection').get()).toEqual({ status: 'NOT_CONNECTED' });
+  });
+});

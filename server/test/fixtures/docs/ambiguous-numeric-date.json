@@ -1,0 +1,98 @@
+{
+  "content": [
+    {
+      "endIndex": 1,
+      "sectionBreak": {}
+    },
+    {
+      "endIndex": 12,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "03/12/2026\n"
+            },
+            "startIndex": 1,
+            "endIndex": 12
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 1
+    },
+    {
+      "endIndex": 13,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 12,
+            "endIndex": 13
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 12
+    },
+    {
+      "endIndex": 44,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "Fictional: which day was this?\n"
+            },
+            "startIndex": 13,
+            "endIndex": 44
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 13
+    },
+    {
+      "endIndex": 45,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 44,
+            "endIndex": 45
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 44
+    },
+    {
+      "endIndex": 46,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 45,
+            "endIndex": 46
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 45
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createApiClient, ApiError } from '../../src/api/client';
+
+const ID = '11111111-1111-4111-8111-111111111111';
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+describe('API client', () => {
+  it('sends credentials and parses typed responses', async () => {
+    const fetchImpl = vi.fn(async () => json(200, { id: ID, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE' }));
+    const api = createApiClient('https://example.test', fetchImpl);
+    expect((await api.getItem(ID)).stage).toBe('READY_FOR_REVIEW');
+    expect(fetchImpl).toHaveBeenCalledWith(`https://example.test/api/items/${ID}`, expect.objectContaining({ credentials: 'include' }));
+  });
+
+  it('uploads audio with PUT and the right content type', async () => {
+    const fetchImpl = vi.fn(async () => json(202, { id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' }));
+    const api = createApiClient('', fetchImpl);
+    await api.uploadAudio(ID, new Blob(['x'], { type: 'audio/webm' }));
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/api/items/${ID}/audio`);
+    expect(init.method).toBe('PUT');
+    expect(new Headers(init.headers).get('content-type')).toBe('audio/webm');
+  });
+
+  it('posts approval text and fetches review payloads', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, { id: ID, transcript: 't', composed: 'c', uncertainSpans: [] }))
+      .mockResolvedValueOnce(json(202, { id: ID, stage: 'AWAITING_SAVE', lastFailure: null, action: 'NONE' }));
+    const api = createApiClient('', fetchImpl);
+    expect((await api.getReview(ID)).composed).toBe('c');
+    await api.approve(ID, 'final text');
+    expect(fetchImpl.mock.calls[1]![1]).toMatchObject({ method: 'POST', body: JSON.stringify({ text: 'final text' }) });
+  });
+
+  it('turns error bodies into ApiError with code and action', async () => {
+    const api = createApiClient('', async () =>
+      json(401, { error: { code: 'UNAUTHENTICATED', message: 'Please sign in to continue.', action: 'SIGN_IN' } }),
+    );
+    await expect(api.getItem(ID)).rejects.toMatchObject({ code: 'UNAUTHENTICATED', action: 'SIGN_IN', status: 401 });
+  });
+
+  it('falls back to a generic error for malformed or network failures', async () => {
+    const bad = createApiClient('', async () => new Response('<html>', { status: 502 }));
+    await expect(bad.getItem(ID)).rejects.toBeInstanceOf(ApiError);
+    const offline = createApiClient('', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(offline.getItem(ID)).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+});
+
+describe('API client defaults', () => {
+  it('uses global fetch and a generic content type for untyped audio', async () => {
+    const spy = vi.fn(async () => json(202, { id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' }));
+    vi.stubGlobal('fetch', spy);
+    await createApiClient('').uploadAudio(ID, new Blob(['x']));
+    expect(new Headers((spy.mock.calls[0] as unknown as [string, RequestInit])[1].headers).get('content-type')).toBe('application/octet-stream');
+    vi.unstubAllGlobals();
+  });
+});

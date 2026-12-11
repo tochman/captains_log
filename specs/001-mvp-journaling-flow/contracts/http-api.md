@@ -8,7 +8,7 @@ Base path `/api`, JSON, HTTPS only. Every endpoint except `/auth/*` requires a v
 { "error": { "code": "AUTH_REVOKED", "message": "Google access was revoked.", "action": "RECONNECT_GOOGLE" } }
 ```
 
-- `code`: `UNAUTHENTICATED` | `FORBIDDEN` | `VALIDATION` | `NOT_FOUND` | `CONFLICT` | `PAYLOAD_TOO_LARGE`, plus the failure categories in [data-model.md](../data-model.md#failure-categories-pendingitemlastfailure).
+- `code`: `UNAUTHENTICATED` | `FORBIDDEN` | `VALIDATION` | `NOT_FOUND` | `CONFLICT` | `PAYLOAD_TOO_LARGE` | `INTERNAL`, plus the failure categories in [data-model.md](../data-model.md#failure-categories-pendingitemlastfailure).
 - `message` is plain language and **never** contains journal text, tokens or provider error bodies (FR-043).
 
 ## Auth & Google

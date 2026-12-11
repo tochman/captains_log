@@ -1,0 +1,37 @@
+import { useState, type ComponentType } from 'react';
+import './ui/tokens.css';
+import './ui/app.css';
+
+export type ScreenName = 'record' | 'pending';
+const LABELS: Record<ScreenName, string> = { record: 'Record', pending: 'Pending' };
+
+/** Minimal shell: LCARS header + bottom navigation. Record is always the first screen (FR-008). */
+export function App({ screens }: { screens: Record<ScreenName, ComponentType> }) {
+  const [current, setCurrent] = useState<ScreenName>('record');
+  const Screen = screens[current];
+  return (
+    <div className="cl-shell">
+      <header className="cl-header">
+        <span className="cl-header__bar" aria-hidden="true" />
+        <h1>Captain&apos;s Log</h1>
+        <span className="cl-header__bar cl-header__bar--long" aria-hidden="true" />
+      </header>
+      <main className="cl-main">
+        <Screen />
+      </main>
+      <nav className="cl-nav" aria-label="Main">
+        {(Object.keys(LABELS) as ScreenName[]).map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="cl-nav__item"
+            aria-current={current === name ? 'page' : undefined}
+            onClick={() => setCurrent(name)}
+          >
+            {LABELS[name]}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

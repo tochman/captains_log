@@ -6,14 +6,14 @@ Core code depends only on these interfaces. Vendor adapters live in `server/src/
 
 ```ts
 transcribe(input: { operationId: string; audio: Uint8Array; mimeType: string; languageHint: "sv" | "en" | "auto" })
-  : Promise<{ text: string } | ProviderFailure>
+  : Promise<{ text: string }>   // throws ProviderError on failure
 ```
 
 ## Composer
 
 ```ts
 compose(input: { operationId: string; transcript: string; locale: string })
-  : Promise<{ text: string; uncertainSpans: Array<{ start: number; end: number }> } | ProviderFailure>
+  : Promise<{ text: string; uncertainSpans: Array<{ start: number; end: number }> }>   // throws ProviderError
 ```
 
 Behavioural contract (FR-014, tested with fake + synthetic evaluation set):
@@ -21,11 +21,9 @@ Behavioural contract (FR-014, tested with fake + synthetic evaluation set):
 - Uncertain passages are kept close to the source and listed in `uncertainSpans`, never replaced with invented wording.
 - Input is only the transcript; no other journal content (FR-016).
 
-## ProviderFailure
+## ProviderError
 
-```ts
-{ kind: "TRANSIENT" | "QUOTA_EXHAUSTED" | "AUTH_REVOKED" | "UNKNOWN"; retryAfterMs?: number }
-```
+Adapters throw `ProviderError` (`server/src/errors.ts`) with `kind` ∈ `TRANSIENT` | `QUOTA_EXHAUSTED` | `AUTH_REVOKED` | `PERMISSION_DENIED` | `UNKNOWN` and an optional `retryAfterMs`. The journal store additionally throws `RevisionConflict`.
 
 Adapters map vendor errors to these kinds and **must not** include vendor response bodies (which may echo content) in errors or logs.
 

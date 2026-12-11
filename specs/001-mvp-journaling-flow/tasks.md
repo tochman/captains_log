@@ -1,0 +1,273 @@
+---
+description: "Task list for MVP Core Journaling Flow"
+---
+
+# Tasks: MVP Core Journaling Flow
+
+**Input**: Design documents from `specs/001-mvp-journaling-flow/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md)
+
+**Tests**: REQUIRED. Constitution Principle I (Test-First) is non-negotiable. In every phase, the test task(s) MUST be written and shown failing before the implementation tasks that follow them. Coverage gate: ≥85% on statements, branches, functions and lines (Principle II).
+
+**Organization**: grouped by user story (spec.md US1–US6) so each story can be built and verified on its own.
+
+**Field citations**: constrained fields are cited as `data-model.md` `Entity.field`. data-model.md is canonical; tasks do not restate its constraints.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on incomplete tasks)
+- **[Story]**: US1–US6 from spec.md
+- Paths follow plan.md § Project Structure (`shared/`, `server/`, `app/`)
+
+---
+
+## Phase 0: Decision gate
+
+- [ ] T001 Record proposals D1–D5 from plan.md § Decisions awaiting owner acceptance as `PROPOSED` in docs/adr/0001-stack-hosting-tooling.md (alternatives, consequences, open questions, per US-0001/0002/0003), and get the owner's explicit acceptance of D1 (stack), D3 (tooling) and D4 (OAuth scope) before starting T002. D2 (hosting) and D5 (providers) may stay open; they block only T104 and T105
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: Workspaces, tooling and coverage gate.
+
+- [ ] T002 Create root package.json with npm workspaces `shared`, `server`, `app`; add .nvmrc (Node 22) and extend .gitignore (node_modules, coverage, dist, server data dir, app/android build output)
+- [ ] T003 [P] Initialise shared workspace: shared/package.json, shared/tsconfig.json, shared/src/index.ts
+- [ ] T004 [P] Initialise server workspace with Fastify 5, zod, better-sqlite3, googleapis and TypeScript: server/package.json, server/tsconfig.json
+- [ ] T005 [P] Initialise app workspace with Vite + React 19 + TypeScript and Capacitor 7 (`@capacitor/app`, `@capacitor/filesystem`, `@capacitor/browser`, `@capacitor/local-notifications`); add the Android platform: app/package.json, app/vite.config.ts, app/capacitor.config.ts, app/android/
+- [ ] T006 Configure Vitest with `@vitest/coverage-v8` and thresholds `{statements:85, branches:85, functions:85, lines:85}` in shared/vitest.config.ts, server/vitest.config.ts and app/vitest.config.ts (jsdom + Testing Library + vitest-axe). Exclude only `app/android/**` and `server/src/main.ts`, each with a justification comment (Principle II)
+- [ ] T007 [P] Configure ESLint, Prettier and the root scripts `test`, `coverage`, `lint`, `typecheck` in package.json
+- [ ] T008 [P] Document the test and coverage commands, environment variables (`PROVIDERS`, `JOURNAL_STORE`, `FAKE_FAIL`, `PENDING_GRACE_DAYS`) and fake-only test policy in docs/testing.md
+
+**Checkpoint**: `npm test` and `npm run coverage` run (no tests yet), and the gate is configured.
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Infrastructure every story needs. **No story work starts before this phase is complete.**
+
+### Tests first
+
+- [ ] T009 [P] Write failing tests for config validation in server/test/unit/config.test.ts. Cover: rejects missing secrets, rejects invalid IANA zone for `data-model.md` `Owner.timezone`, requires `data-model.md` `Owner.googleSub`, defaults `PENDING_GRACE_DAYS` to 7
+- [ ] T010 [P] Write failing tests for the redacting logger in server/test/unit/log.test.ts. Log request/response objects containing a synthetic marker string (in body, headers and error) and assert the marker never appears in the captured output (FR-043)
+- [ ] T011 [P] Write failing tests for the blob vault in server/test/unit/crypto/vault.test.ts. Cover: round trip; decrypting with another operation ID as additional authenticated data fails; tampered ciphertext fails; a fresh IV per write (research.md §R10)
+- [ ] T012 [P] Write failing tests for the SQLite schema in server/test/unit/db.test.ts. CHECK constraints must reject values outside the enums for `data-model.md` `PendingItem.stage`, `PendingItem.lastFailure`, `RetainedBlob.kind`, `GoogleConnection.status`, and reject a second blob with the same (`RetainedBlob.pendingItemId`, `RetainedBlob.kind`)
+- [ ] T013 [P] Write failing tests for sessions in server/test/unit/auth/sessions.test.ts. Cover: idle and absolute expiry from `data-model.md` `Session.lastSeenAt` and `Session.absoluteExpiresAt`; only `Session.idHash` is stored; revoke on sign-out
+- [ ] T014 [P] Write failing tests for the shared API schemas in shared/test/api.test.ts. Cover: error shape and codes per contracts/http-api.md § Error shape; approve text validation for `data-model.md` `RetainedBlob.kind` = `APPROVED`
+- [ ] T015 [P] Write failing tests for the in-memory journal store fake in server/test/unit/google/fake-store.test.ts. Cover: a revision ID per write; `requiredRevisionId` mismatch raises RevisionConflict; named ranges persist; injectable faults `docs:lost-confirmation` and `docs:changed-by-other`; `ensureFolder` and `ensureMonthlyDocument` never duplicate (contracts/provider-ports.md § JournalStore)
+- [ ] T016 Write a failing integration test in server/test/integration/auth-guard.test.ts. Enumerate every registered route and assert that all non-`/api/auth/*` routes return `401 UNAUTHENTICATED` without a session cookie (FR-001, SC-006)
+
+### Implementation
+
+- [ ] T017 [P] Implement env config with zod in server/src/config.ts
+- [ ] T018 [P] Implement the pino logger with redaction and no body serialisation in server/src/log.ts
+- [ ] T019 [P] Implement the AES-256-GCM blob vault in server/src/crypto/vault.ts
+- [ ] T020 [P] Implement an injectable clock in server/src/clock.ts and a fake clock in server/test/helpers/fake-clock.ts
+- [ ] T021 Implement the SQLite schema and open/migrate in server/src/db.ts. Tables for all entities in data-model.md: `data-model.md` `PendingItem.*`, `RetainedBlob.*`, `Session.*`, `GoogleConnection.*`, `DocumentTrust.*`
+- [ ] T022 Implement the session store and owner-session guard in server/src/auth/sessions.ts, server/src/http/guard.ts. Fields: `data-model.md` `Session.idHash`, `Session.createdAt`, `Session.lastSeenAt`, `Session.absoluteExpiresAt`
+- [ ] T023 Implement the shared zod schemas and types in shared/src/api.ts
+- [ ] T024 Implement the Fastify app factory, error mapper (plain-language messages, never echoing payloads) and the guard registration in server/src/http/app.ts, server/src/http/errors.ts. Add a test helper that creates an owner session in server/test/helpers/owner-session.ts
+- [ ] T025 [P] Define the ports `Transcriber`, `Composer`, `ProviderFailure` in server/src/processing/ports.ts and `JournalStore`, `InsertPlan` in server/src/journal/store.ts, per contracts/provider-ports.md
+- [ ] T026 [P] Implement the fake transcriber and composer with `FAKE_FAIL` injection (`stt:transient:N`, `stt:quota`, `llm:transient:N`) in server/src/providers/fake/transcriber.ts, server/src/providers/fake/composer.ts
+- [ ] T027 Implement the in-memory journal store fake in server/src/google/fake-store.ts
+- [ ] T028 [P] Create synthetic Docs JSON fixtures mirroring the real journal's shape: chips alone in `NORMAL_TEXT` with `DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED`/`en`, timestamps at `T12:00:00Z`, blank-paragraph layout (research.md §R5). Use fictional text only, in server/test/fixtures/docs/: two-days.json, empty.json, duplicate-newest-marker.json, old-disorder.json, future-newest-marker.json, chip-with-text.json, typed-dates-sv-en.json, ambiguous-numeric-date.json, with-introduction.json
+- [ ] T029 [P] Write failing a11y and token tests for the base LCARS components in app/test/ui/components.test.tsx: Panel, Button (touch target ≥ 48 dp, visible focus), StatusBadge (text + icon, never colour only), using vitest-axe
+- [ ] T030 Implement design tokens (near-black canvas, slate panel hierarchy, steel-blue accents, condensed display type, reduced-motion media query) and the base components in app/src/ui/tokens.css, app/src/ui/Panel.tsx, app/src/ui/Button.tsx, app/src/ui/StatusBadge.tsx (FR-047, FR-048)
+- [ ] T031 [P] Implement the typed API client over shared schemas using Capacitor native HTTP (cookies kept in the native store) in app/src/api/client.ts, with its test in app/test/api/client.test.ts written first
+- [ ] T032 Implement the app shell with screen routing and a signed-out redirect in app/src/App.tsx, app/src/main.tsx
+
+**Checkpoint**: guard test T016 passes; fakes and fixtures are ready; coverage is ≥85%.
+
+---
+
+## Phase 3: User Story 1 — Record, review and save a journal entry (P1) 🎯 MVP
+
+**Goal**: dictate → transcribe → compose → review → approve → entry saved under today's date in the right monthly doc, newest first, no time.
+
+**Independent Test**: spec.md US1. Uses fake STT, fake LLM and the fake journal store (quickstart V1, V2).
+
+### Tests first
+
+- [ ] T033 [P] [US1] Write a failing state-machine test in server/test/unit/pending/state-machine.test.ts. Cover happy-path transitions for `data-model.md` `PendingItem.stage`. Approve is allowed only from `READY_FOR_REVIEW`; illegal transitions throw; `PendingItem.stageChangedAt` updates
+- [ ] T034 [P] [US1] Write a failing blob-lifecycle test in server/test/unit/pending/blobs.test.ts. Retained kinds per stage follow data-model.md § Retained material by stage (FR-037). Size limits for `data-model.md` `RetainedBlob.sizeBytes`; ciphertext-only files at `RetainedBlob.path`
+- [ ] T035 [P] [US1] Write a failing structure-parser test (chip markers) in server/test/unit/journal/structure.test.ts. On two-days.json and with-introduction.json: markers found from `DateElement` timestamps; content before the first marker is the introduction (FR-024)
+- [ ] T036 [P] [US1] Write a failing insertion-planner test in server/test/unit/journal/insertion-planner.test.ts. Cover: today's marker exists → insert directly below it, before earlier entries; no marker → new chip (`data-model.md` `Manifest.conventions.markerChip`) below the introduction and above the newest marker; empty doc; each paragraph followed by a blank paragraph; no time text; named range `cl-op-<id>` covers the entry; the plan leaves all other indexes untouched (FR-022, FR-023)
+- [ ] T037 [P] [US1] Write a failing target-resolution test in server/test/unit/journal/target.test.ts. Cover: `data-model.md` `PendingItem.saveDate` computed in `Owner.timezone` at approval (23:58/00:03 boundary); year folder and monthly doc created exactly once; `PendingItem.targetDocumentId` fixed at approval
+- [ ] T038 [P] [US1] Write a failing manifest test in server/test/unit/journal/manifest.test.ts. Cover: create on first use with `data-model.md` `Manifest.schemaVersion`, `Manifest.projectId`, `Manifest.rootFolderId`, `Manifest.timezone`, `Manifest.dateLocales`, `Manifest.conventions.newMarkerForm`, `Manifest.conventions.markerChip`; append `Manifest.years[].months[].documentId`; `Manifest.activeDocumentId` moves only after the new doc is read back; extra properties and content fields are rejected (FR-029, FR-030)
+- [ ] T039 [P] [US1] Write a failing composition test in server/test/unit/processing/composition.test.ts. The request built for the Composer contains only the transcript and fixed instructions (FR-016). The instructions state the FR-014 voice rules. `uncertainSpans` are passed through to review
+- [ ] T040 [US1] Write a failing integration test for the happy path in server/test/integration/us1-happy-path.test.ts. Cover: `PUT /api/items/{id}/audio` → poll → `GET /review` → `POST /approve` → `SAVED` only after the fake store confirms. The entry is placed correctly and the rest of the doc is byte-identical. Audio is deleted after transcription; the approved blob is deleted after save. Repeating PUT and approve with the same `data-model.md` `PendingItem.id` creates nothing new (contracts/http-api.md § Pending items)
+- [ ] T041 [P] [US1] Write a failing recorder test in app/test/capture/recorder.test.ts with MediaRecorder and Capacitor mocked. Cover: mic permission requested on the first record press only; denied/revoked gives an explanation and a settings action; `appStateChange` to background during recording leaves the recording not captured (FR-009, FR-010)
+- [ ] T042 [P] [US1] Write a failing local-audio test in app/test/capture/local-audio.test.ts. Cover: app-private Directory.Data only; the app generates `data-model.md` `PendingItem.id` (UUID v4) when recording stops; the file is deleted on server receipt or discard (FR-012)
+- [ ] T043 [P] [US1] Write failing screen tests in app/test/screens/record-review.test.tsx. Cover: the record control is visible on open without navigation; the recording state is shown in text and colour; stopped → discard or submit; submit and save ignore double taps; review shows editable composed text beside the original transcript with uncertain spans highlighted; save is disabled when the text is empty; status reads "Saving" until confirmed, then "Saved" (FR-008, FR-011, FR-017, FR-018, FR-028, FR-046)
+
+### Implementation
+
+- [ ] T044 [US1] Implement the pending-item store in server/src/pending/store.ts. Fields: `data-model.md` `PendingItem.id`, `PendingItem.stage`, `PendingItem.createdAt`, `PendingItem.stageChangedAt`, `PendingItem.approvedAt`, `PendingItem.saveDate`, `PendingItem.targetDocumentId`, `PendingItem.savedRevisionId`
+- [ ] T045 [US1] Implement the retained-blob store over the vault in server/src/pending/blobs.ts. Fields: `data-model.md` `RetainedBlob.pendingItemId`, `RetainedBlob.kind`, `RetainedBlob.path`, `RetainedBlob.sizeBytes`
+- [ ] T046 [US1] Implement the state machine in server/src/pending/state-machine.ts
+- [ ] T047 [P] [US1] Implement the composition prompt and request builder in server/src/processing/composition.ts
+- [ ] T048 [P] [US1] Implement the chip-marker structure parser in server/src/journal/structure.ts
+- [ ] T049 [P] [US1] Implement the insertion planner (single atomic batch: optional `insertDate` marker, paragraphs, named range) in server/src/journal/insertion-planner.ts
+- [ ] T050 [US1] Implement the manifest model, zod schema mirroring contracts/manifest.schema.json, and the write-then-read-back update in server/src/journal/manifest.ts
+- [ ] T051 [US1] Implement target resolution (`ensureFolder`, `ensureMonthlyDocument`, manifest append) in server/src/journal/target.ts
+- [ ] T052 [US1] Implement the save service in server/src/journal/save.ts. Steps: read → plan → `applyInsert` with `requiredRevisionId` → on confirm, set `data-model.md` `PendingItem.savedRevisionId` and `Manifest.years[].months[].lastTrustedRevisionId`, then delete the approved blob (FR-021, FR-028)
+- [ ] T053 [US1] Implement the processing pipeline (transcribe → compose → ready for review → after approval save) in server/src/pending/pipeline.ts
+- [ ] T054 [US1] Implement the routes `PUT /items/{id}/audio`, `GET /items/{id}`, `GET /items/{id}/review`, `POST /items/{id}/approve` in server/src/http/routes/items.ts
+- [ ] T055 [P] [US1] Implement the recorder wrapper (MediaRecorder + lifecycle interruption) in app/src/capture/recorder.ts
+- [ ] T056 [P] [US1] Implement local pending audio storage in app/src/capture/local-audio.ts
+- [ ] T057 [US1] Implement the Record, Processing and Review screens in app/src/screens/Record.tsx, app/src/screens/Processing.tsx, app/src/screens/Review.tsx
+
+**Checkpoint**: quickstart V1 and V2 pass with fakes; US1 is demonstrable end to end.
+
+---
+
+## Phase 4: User Story 2 — Sign in and connect Google securely (P1)
+
+**Goal**: owner-only sign-in; a separate least-privilege Google connection; no secrets on the client.
+
+**Independent Test**: spec.md US2 (quickstart V3, V4).
+
+### Tests first
+
+- [ ] T058 [P] [US2] Write a failing owner sign-in test in server/test/integration/us2-signin.test.ts with a fake Google OIDC server. Cover: state and PKCE validated; `sub` ≠ `data-model.md` `Owner.googleSub` → FORBIDDEN; the App Link code is single-use and expires after 60 s; the session cookie is HttpOnly, Secure, SameSite=Strict; sign-out revokes (FR-001…FR-003)
+- [ ] T059 [P] [US2] Write a failing Google-connection test in server/test/integration/us2-google-connect.test.ts. Cover: callback stores `data-model.md` `GoogleConnection.refreshTokenEnc` encrypted; `GoogleConnection.grantedScopes` must equal `drive.file`; `GoogleConnection.status` and `GoogleConnection.connectedAt` update; disconnect revokes and deletes the token; `GET /api/me` never contains a token; an expired or revoked token gives `AUTH_REVOKED` with action `RECONNECT_GOOGLE` (FR-004…FR-007)
+- [ ] T060 [P] [US2] Write a failing first-connection setup test in server/test/integration/us2-root-setup.test.ts. Cover: first connection creates the `Captain's Log` root folder and the manifest once; reconnecting reuses the existing root by its ID from the manifest (research.md §R1)
+- [ ] T061 [P] [US2] Write failing app tests in app/test/screens/signin.test.tsx and app/test/auth/app-link.test.ts. Cover: sign-in opens Custom Tabs; the App Link return exchanges the code; a missing or revoked Google connection shows a reconnect prompt
+
+### Implementation
+
+- [ ] T062 [US2] Implement shared OAuth helpers (state, PKCE, redirect allow-list) in server/src/auth/oauth.ts
+- [ ] T063 [US2] Implement owner sign-in and the code exchange in server/src/auth/signin.ts, and routes in server/src/http/routes/auth.ts
+- [ ] T064 [US2] Implement the Google connection token vault and connect/disconnect in server/src/auth/google-connection.ts, and routes in server/src/http/routes/google.ts. Fields: `data-model.md` `GoogleConnection.status`, `GoogleConnection.refreshTokenEnc`, `GoogleConnection.grantedScopes`, `GoogleConnection.connectedAt`
+- [ ] T065 [US2] Implement root folder and manifest bootstrap on first connection in server/src/journal/bootstrap.ts
+- [ ] T066 [US2] Implement `GET /api/me` (owner, google status, attentionCount) in server/src/http/routes/me.ts
+- [ ] T067 [P] [US2] Implement the SignIn screen and App Link handler in app/src/screens/SignIn.tsx, app/src/auth/app-link.ts. Add the verified App Link intent filter in app/android/app/src/main/AndroidManifest.xml
+
+**Checkpoint**: T016 still passes with all new routes; US1 now runs behind real sign-in.
+
+---
+
+## Phase 5: User Story 3 — Never lose an entry when something fails (P1)
+
+**Goal**: every failure is recoverable, bounded, visible and duplicate-free. Retention is 23/30/37 days with device notifications.
+
+**Independent Test**: spec.md US3 (quickstart V5–V8).
+
+### Tests first
+
+- [ ] T068 [P] [US3] Write a failing failure-classification test in server/test/unit/pending/failures.test.ts. Each `ProviderFailure` kind and store error maps to `data-model.md` `PendingItem.lastFailure` and its action; messages contain no provider body
+- [ ] T069 [P] [US3] Write a failing retry-policy test in server/test/unit/pending/retry-policy.test.ts with the fake clock. Cover: only `TRANSIENT` auto-retries, with backoff 1/2/5/10/20/30 min; `data-model.md` `PendingItem.attemptCount` stops at 6 then gives `RETRIES_EXHAUSTED`; `PendingItem.nextAttemptAt` is set only for scheduled retries; `PendingItem.attemptLeaseUntil` prevents overlapping attempts (FR-035)
+- [ ] T070 [P] [US3] Write a failing reconciliation test in server/test/unit/journal/reconcile.test.ts. With `docs:lost-confirmation`, a retry finds `cl-op-<id>` and marks SAVED without a second insert (FR-036, quickstart V6)
+- [ ] T071 [P] [US3] Write a failing retention test in server/test/unit/pending/retention.test.ts with the fake clock. Cover: `data-model.md` `PendingItem.remindAt`, `PendingItem.noticeAt`, `PendingItem.deleteAt` (grace from config); `PendingItem.reminderShownAt` and `PendingItem.noticeShownAt` recorded; at deleteAt the item becomes `EXPIRED` and its blobs are deleted; the tombstone is purged after 30 days; an upload with a tombstoned ID gets 409 (FR-034, SC-009)
+- [ ] T072 [P] [US3] Write a failing durability test in server/test/integration/us3-restart.test.ts. Close and reopen the server over the same data dir mid-`AWAITING_SAVE` and mid-`AWAITING_TRANSCRIPTION`; each item resumes and saves exactly once (quickstart V7)
+- [ ] T073 [P] [US3] Write a failing integration test for list, retry and discard in server/test/integration/us3-recovery.test.ts. Cover: `GET /items` contains no content; retry only from allowed stages; `GET /discard-preview` lists blob kinds; `DELETE` without `confirm:true` → 400, with it → blobs gone (FR-038, FR-039); `FAKE_FAIL=stt:transient:2` → two automatic retries then READY_FOR_REVIEW (V5); quota and revoked failures are not auto-retried
+- [ ] T074 [P] [US3] Write failing app tests in app/test/screens/pending.test.tsx, app/test/capture/upload-retry.test.ts and app/test/notifications/reminders.test.ts. Cover: a failed upload keeps the audio and retries without re-recording; the attention indicator does not displace the record control or show content; the pending list shows stage and action only; notifications are scheduled at remindAt and noticeAt and cancelled when resolved; notification text is content-free; when permission is denied, a "reminders are off" banner appears
+
+### Implementation
+
+- [ ] T075 [US3] Implement failure classification in server/src/pending/failures.ts
+- [ ] T076 [US3] Implement the retry policy with leases in server/src/pending/retry-policy.ts. Fields: `data-model.md` `PendingItem.attemptCount`, `PendingItem.nextAttemptAt`, `PendingItem.attemptLeaseUntil`, `PendingItem.lastFailure`
+- [ ] T077 [US3] Implement save reconciliation (named-range lookup before retry) in server/src/journal/reconcile.ts
+- [ ] T078 [US3] Implement retention and expiry in server/src/pending/retention.ts. Fields: `data-model.md` `PendingItem.remindAt`, `PendingItem.noticeAt`, `PendingItem.deleteAt`, `PendingItem.reminderShownAt`, `PendingItem.noticeShownAt`
+- [ ] T079 [US3] Implement the 60 s in-process scheduler (due retries, retention, restart resume) in server/src/pending/scheduler.ts, with a `ponytail:` single-instance note
+- [ ] T080 [US3] Implement the routes `GET /items`, `POST /items/{id}/retry`, `GET /items/{id}/discard-preview`, `DELETE /items/{id}` in server/src/http/routes/items.ts
+- [ ] T081 [P] [US3] Implement upload retry in app/src/capture/upload.ts, and the Pending screen plus attention indicator in app/src/screens/Pending.tsx, app/src/ui/AttentionIndicator.tsx
+- [ ] T082 [P] [US3] Implement device reminder scheduling and the permission banner in app/src/notifications/reminders.ts
+
+**Checkpoint**: quickstart V5–V8 pass; zero lost or duplicated items under fault injection (SC-003).
+
+---
+
+## Phase 6: User Story 4 — Respect the existing journal document (P2)
+
+**Goal**: robust structure reading, a safe stop when unsure, the real Google adapter, and manifest reconcile.
+
+**Independent Test**: spec.md US4 (quickstart V9) against fixtures; the adapter is tested against mocked googleapis.
+
+### Tests first
+
+- [ ] T083 [P] [US4] Write a failing date-marker test in server/test/unit/journal/date-markers.test.ts. Cover: typed dates in sv-SE, en-GB and en-US per `data-model.md` `Manifest.dateLocales`; ISO dates; an ambiguous numeric date gives `STRUCTURE_AMBIGUOUS`; a chip sharing its paragraph with text is a marker only if the other text is punctuation or whitespace (research.md §R5)
+- [ ] T084 [P] [US4] Write a failing scoped-ambiguity test in server/test/unit/journal/structure-ambiguity.test.ts. duplicate-newest-marker.json and future-newest-marker.json → stop with the document unchanged; old-disorder.json → save succeeds (FR-026, spec Edge Cases)
+- [ ] T085 [P] [US4] Write a failing revision-conflict test in server/test/unit/journal/save-conflict.test.ts. A RevisionConflict re-reads and re-plans at most 3 times, then gives `SAVE_NEEDS_ACTION`; nothing is ever written at a stale index (FR-027)
+- [ ] T086 [P] [US4] Write a failing manifest-reconcile test in server/test/unit/journal/manifest-reconcile.test.ts. Cover: a missing, malformed or stale manifest is rebuilt from app-created IDs only; no duplicate folders or docs; an interrupted update leaves `data-model.md` `Manifest.activeDocumentId` on a verified document; when it cannot be reconciled, the save stops with an explanation (FR-031)
+- [ ] T087 [P] [US4] Write a failing adapter contract test in server/test/contract/docs-store.test.ts against mocked googleapis responses. Cover: `batchUpdate` sends `writeControl.requiredRevisionId`; `insertDate` uses the `markerChip` properties; `createNamedRange` is in the same batch; a 400 revision mismatch maps to RevisionConflict; 401/403/429 map to failure kinds; no response body reaches errors or logs
+
+### Implementation
+
+- [ ] T088 [P] [US4] Implement date-marker recognition in server/src/journal/date-markers.ts and extend server/src/journal/structure.ts with the scoped ambiguity check
+- [ ] T089 [US4] Add conflict re-plan to server/src/journal/save.ts
+- [ ] T090 [US4] Implement manifest validation and reconcile in server/src/journal/manifest-reconcile.ts
+- [ ] T091 [US4] Implement the real Drive v3/Docs v1 `JournalStore` in server/src/google/docs-store.ts
+- [ ] T092 [US4] Manual spike: against a scratch (non-journal) Google Doc, confirm that `InsertDateRequest` accepts `DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED`/`en`. Record the outcome in specs/001-mvp-journaling-flow/research.md §R5 and adjust T091 if needed
+
+**Checkpoint**: quickstart V9 passes; the real adapter is verified against a scratch doc.
+
+---
+
+## Phase 7: User Story 5 — Notice unexpected changes (P2)
+
+**Goal**: changes made by another account are flagged neutrally and pause writes until the owner acknowledges them.
+
+**Independent Test**: spec.md US5 (quickstart V10).
+
+- [ ] T093 [P] [US5] Write a failing revision-trust test in server/test/unit/journal/revision-trust.test.ts. Cover: a revision differing from `data-model.md` `Manifest.years[].months[].lastTrustedRevisionId` fetches metadata; a change by the owner updates trust and proceeds; a change by another account sets `DocumentTrust.flagged`, `DocumentTrust.flaggedAt`, `DocumentTrust.observedRevisionId`, `DocumentTrust.modifiedTime`, `DocumentTrust.modifiedByOwner` and the save fails with `DOCUMENT_FLAGGED`; `DocumentTrust.modifiedByOwner` = null is never treated as unchanged; acknowledging sets `DocumentTrust.acknowledgedAt`, clears the flag and trusts the observed revision (FR-040, FR-041)
+- [ ] T094 [P] [US5] Write failing app and route tests in server/test/integration/us5-flags.test.ts and app/test/screens/flags.test.tsx. Cover: `GET /flags` returns `historyMayBeIncomplete:true`; the wording is neutral (no "malicious", "attack" or "intruder"); "I've reviewed this" calls acknowledge
+- [ ] T095 [US5] Implement revision trust in server/src/journal/revision-trust.ts, keyed by `data-model.md` `DocumentTrust.documentId`, and call it from server/src/journal/save.ts before every write
+- [ ] T096 [US5] Implement the `GET /flags` and `POST /flags/{documentId}/acknowledge` routes in server/src/http/routes/flags.ts, and the Flags screen in app/src/screens/Flags.tsx
+
+**Checkpoint**: quickstart V10 passes.
+
+---
+
+## Phase 8: User Story 6 — Mobile-first Thadeus LCARS interface (P3)
+
+**Goal**: the full screen set is in the established Thadeus LCARS identity and accessible.
+
+**Independent Test**: spec.md US6 (quickstart manual checklist item 6).
+
+- [ ] T097 [P] [US6] Write failing responsive and a11y tests in app/test/ui/screens-a11y.test.tsx. Every screen at 320 px and 412 px width has no horizontal overflow, passes vitest-axe contrast and labels, has visible focus, and has no animation under `prefers-reduced-motion` (FR-048, SC-008)
+- [ ] T098 [US6] Apply the LCARS framing (segmented bars, rounded elbows, panel hierarchy) to all screens against the design references in docs/*.png, in app/src/ui/LcarsFrame.tsx and the app/src/screens/*.tsx files
+- [ ] T099 [US6] Manual TalkBack and reduced-motion pass on the emulator per quickstart.md § Manual emulator checklist; record the results in docs/testing.md
+
+---
+
+## Phase 9: Polish & Cross-Cutting
+
+- [ ] T100 [P] Write failing tests for `GET /api/privacy` and the Privacy screen in server/test/integration/privacy.test.ts and app/test/screens/privacy.test.tsx; implement in server/src/http/routes/privacy.ts, app/src/screens/Privacy.tsx. List each provider, the data sent and its purpose; make no unverified retention claims (FR-045)
+- [ ] T101 [P] Add a suite-wide log-leak check: a Vitest setup file captures all logger output and fails if any fixture marker string appears, in server/test/setup/log-leak.ts (SC-005)
+- [ ] T102 [P] Add content-free stage timing logs (durations only) and measure SC-001 manually with a 1-minute synthetic dictation; record the result in docs/testing.md
+- [ ] T103 [P] Build a synthetic (fictional) Swedish/English dictation set and a manual evaluation script for the real composer in server/test/eval/ (SC-007). It is not part of `npm test`
+- [ ] T104 Real STT and composer adapters in server/src/providers/<vendor>/ with contract tests against mocked HTTP. **Blocked on D5** (provider assessment, US-0505)
+- [ ] T105 Deployment config (container, volume, secrets, HTTPS) per accepted D2 in deploy/. **Blocked on D2**
+- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace
+- [ ] T107 Update docs: README development status, docs/FEATURES.md story statuses, and the plan/research if implementation diverged
+
+---
+
+## Dependencies & Execution Order
+
+- **Phase 0 → 1 → 2** are strictly sequential. Phase 2 blocks all stories.
+- **US1 (Phase 3)** depends only on Phase 2. This is the MVP slice.
+- **US2 (Phase 4)** depends on Phase 2. It can run in parallel with US1, since it touches different files apart from `routes/me.ts` and the app shell.
+- **US3 (Phase 5)** depends on US1 (pipeline, save, items routes).
+- **US4 (Phase 6)** depends on US1 (structure, planner, save). T091 also needs US2 (token for the real adapter).
+- **US5 (Phase 7)** depends on US1 (save) and US4 (real adapter for metadata).
+- **US6 (Phase 8)** depends on the screens existing (US1–US3, US5).
+- **Polish**: T104 is blocked on D5 and T105 on D2; the others can start after US3.
+
+## Parallel Examples
+
+- **Phase 2 tests**: T009–T015 together (separate files).
+- **US1 tests**: T033–T039 and T041–T043 together; T040 after T033–T039 exist.
+- **US1 implementation**: T047, T048, T049, T055 and T056 in parallel once their tests are red.
+- **US3 tests**: T068–T074 together.
+- **US4 tests**: T083–T087 together.
+
+## Implementation Strategy
+
+1. **MVP**: Phases 0–3 give a full record→save demo with fakes. Stop and validate quickstart V1/V2.
+2. **Usable by the owner**: add US2 (real sign-in), US3 (recovery), then US4 T091/T092 (real Google). At this point the owner can use it for real once D5 adapters (T104) exist.
+3. **Hardening**: US5, US6 and Polish.
+4. After each phase, run `npm run coverage`. A phase is not done below 85% on any metric (constitution Principle II).

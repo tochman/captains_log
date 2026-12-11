@@ -1,0 +1,48 @@
+# HTTP API Contract (app ↔ server)
+
+Base path `/api`, JSON, HTTPS only. Every endpoint except `/auth/*` requires a valid owner session cookie; requests without one get `401 UNAUTHENTICATED` (FR-001). Schemas live in `shared/src/api.ts` (zod) and are validated on both sides.
+
+## Error shape
+
+```json
+{ "error": { "code": "AUTH_REVOKED", "message": "Google access was revoked.", "action": "RECONNECT_GOOGLE" } }
+```
+
+- `code`: `UNAUTHENTICATED` | `FORBIDDEN` | `VALIDATION` | `NOT_FOUND` | `CONFLICT` | `PAYLOAD_TOO_LARGE`, plus the failure categories in [data-model.md](../data-model.md#failure-categories-pendingitemlastfailure).
+- `message` is plain language and **never** contains journal text, tokens or provider error bodies (FR-043).
+
+## Auth & Google
+
+| Method & path | Purpose | Notes |
+|---|---|---|
+| `GET /auth/signin/start` | 302 to Google sign-in (`openid email`) | Opened in Custom Tabs; `state` + PKCE |
+| `GET /auth/signin/callback` | Verifies state, checks `sub == OWNER_GOOGLE_SUB` | Non-owner → `FORBIDDEN` page; owner → 302 to App Link with single-use 60 s code |
+| `POST /auth/session` `{code}` | Exchange code for session cookie | Code single-use; response sets HttpOnly cookie |
+| `POST /auth/signout` | Revoke session | 204 |
+| `GET /me` | `{owner:true, google:{status}, attentionCount}` | `attentionCount` drives the main-screen indicator (FR-039) |
+| `GET /google/connect/start` | 302 to Google Drive grant (research.md §R1 scopes) | Incremental auth |
+| `GET /google/connect/callback` | Stores encrypted refresh token | 302 to App Link |
+| `DELETE /google/connection` | Revoke + delete token | 204 (FR-004) |
+
+## Pending items
+
+| Method & path | Request | Response | Notes |
+|---|---|---|---|
+| `PUT /items/{id}/audio` | audio body (`audio/webm` or `audio/mp4`), ≤ 25 MB | `202 {id, stage}` | Idempotent: same `id` again → same result, never a second item. Tombstoned `id` → `409 CONFLICT` |
+| `GET /items` | – | `[{id, stage, createdAt, lastFailure, action, remindDue, deleteAt}]` | **No content** (FR-039) |
+| `GET /items/{id}/review` | – | `{id, transcript, composed, uncertainSpans}` | Only in `READY_FOR_REVIEW`, else `409` |
+| `POST /items/{id}/approve` | `{text}` (1–20 000 chars, trimmed non-empty) | `202 {stage:"AWAITING_SAVE"}` | Only from `READY_FOR_REVIEW`; repeat → same result |
+| `POST /items/{id}/retry` | – | `202 {stage}` | Only from `*_NEEDS_ACTION` or `TRANSIENT`-scheduled; save retries reconcile first |
+| `DELETE /items/{id}` | `{confirm:true}` | `204` | Without `confirm:true` → `400`; response to `GET /items/{id}/discard-preview` lists the blob kinds to be deleted (FR-038) |
+| `GET /items/{id}/discard-preview` | – | `{deletes:["AUDIO"]}` | Kinds only, no content |
+| `GET /items/{id}` | – | `{id, stage, lastFailure, action}` | Poll target while processing |
+
+`SAVED` is reported only after Google confirms (FR-028).
+
+## Flags & info
+
+| Method & path | Purpose |
+|---|---|
+| `GET /flags` | Unacknowledged `DocumentTrust` flags: `{documentId, flaggedAt, modifiedTime, modifiedByOwner, historyMayBeIncomplete:true}` |
+| `POST /flags/{documentId}/acknowledge` | "I've reviewed this": clears flag, trusts current revision (FR-041) |
+| `GET /privacy` | Static list of providers, data sent and purpose (FR-045) |

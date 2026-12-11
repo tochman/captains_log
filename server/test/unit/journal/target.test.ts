@@ -18,7 +18,7 @@ describe('target resolution', () => {
 
   it('creates year folder 2026 and doc 2026-12 December exactly once and records them', async () => {
     const store = createFakeJournalStore();
-    const { rootFolderId } = await bootstrapJournal(store, { timezone: 'Europe/Stockholm', projectId: '55555555-5555-4555-8555-555555555555' });
+    const { rootFolderId } = await bootstrapJournal(store, { timezone: 'Europe/Stockholm' });
     const a = await resolveTarget(store, rootFolderId, '2026-12-11');
     const b = await resolveTarget(store, rootFolderId, '2026-12-28');
     expect(b.documentId).toBe(a.documentId);
@@ -31,7 +31,7 @@ describe('target resolution', () => {
 
   it('adds a new month and year without touching earlier ones', async () => {
     const store = createFakeJournalStore();
-    const { rootFolderId } = await bootstrapJournal(store, { timezone: 'Europe/Stockholm', projectId: '55555555-5555-4555-8555-555555555555' });
+    const { rootFolderId } = await bootstrapJournal(store, { timezone: 'Europe/Stockholm' });
     const dec = await resolveTarget(store, rootFolderId, '2026-12-31');
     const jan = await resolveTarget(store, rootFolderId, '2027-01-01');
     const m = await loadManifest(store, rootFolderId);
@@ -44,9 +44,9 @@ describe('target resolution', () => {
 describe('bootstrap', () => {
   it('reuses the root folder and existing manifest on a second run', async () => {
     const store = createFakeJournalStore();
-    const a = await bootstrapJournal(store, { timezone: 'Europe/Stockholm', projectId: '55555555-5555-4555-8555-555555555555' });
+    const a = await bootstrapJournal(store, { timezone: 'Europe/Stockholm' });
     const before = await loadManifest(store, a.rootFolderId);
-    const b = await bootstrapJournal(store, { timezone: 'Europe/London', projectId: '55555555-5555-4555-8555-555555555556', now: new Date('2027-01-01T00:00:00Z') });
+    const b = await bootstrapJournal(store, { timezone: 'Europe/London', now: new Date('2027-01-01T00:00:00Z') });
     expect(b.rootFolderId).toBe(a.rootFolderId);
     expect(await loadManifest(store, a.rootFolderId)).toEqual(before);
   });

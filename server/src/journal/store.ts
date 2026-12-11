@@ -24,6 +24,9 @@ export interface JournalStore {
   getRevisionMetadata(documentId: string): Promise<{ modifiedTime?: string; modifiedByOwner: boolean | null }>;
   ensureFolder(parentId: string, name: string): Promise<{ id: string; created: boolean }>;
   ensureMonthlyDocument(yearFolderId: string, title: string): Promise<{ id: string; created: boolean }>;
+  /** Files and folders directly inside a folder that this app can see (drive.file: its own). */
+  listChildren(folderId: string): Promise<{ id: string; name: string; kind: 'folder' | 'document' }[]>;
+  /** Parsed JSON, the raw text if it is not valid JSON, or null if there is no manifest. */
   readManifest(rootFolderId: string): Promise<unknown | null>;
   writeManifest(rootFolderId: string, manifest: unknown): Promise<void>;
 }

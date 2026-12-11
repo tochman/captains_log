@@ -8,7 +8,7 @@ describe('failure classification (data-model.md § Failure categories)', () => {
     for (const k of ['TRANSIENT', 'QUOTA_EXHAUSTED', 'AUTH_REVOKED', 'PERMISSION_DENIED', 'UNKNOWN'] as const) {
       expect(classify(new ProviderError(k))).toBe(k);
     }
-    expect(classify(new RevisionConflict())).toBe('TRANSIENT');
+    expect(classify(new RevisionConflict())).toBe('RETRIES_EXHAUSTED');
     expect(classify(new Error('SYNTHETIC body from provider'))).toBe('UNKNOWN');
     expect(classify('weird')).toBe('UNKNOWN');
   });

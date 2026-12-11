@@ -1,6 +1,6 @@
 import type { Block, Chip } from './docs-model';
 import type { InsertPlan } from './store';
-import type { Structure } from './structure';
+import { assertSafeToInsert, type Structure } from './structure';
 
 const BLANK: Block = { kind: 'blank' };
 
@@ -19,6 +19,7 @@ export function planInsert(
   s: Structure,
   input: { saveDate: string; text: string; operationId: string; chip: Chip },
 ): InsertPlan {
+  assertSafeToInsert(s, input.saveDate);
   const entry = entryBlocks(input.text);
   const name = `cl-op-${input.operationId}`;
   const top = s.markers[0];

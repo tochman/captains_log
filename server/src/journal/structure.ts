@@ -1,7 +1,11 @@
+import { ProviderError } from '../errors';
 import { paragraphs, type DocsBody, type Paragraph } from './docs-model';
+import { markerFor } from './date-markers';
 
 export interface Marker {
+  /** YYYY-MM-DD; empty when `ambiguous`. */
   date: string;
+  ambiguous?: true;
   startIndex: number;
   endIndex: number;
   /** Position in `paragraphs`. */
@@ -11,7 +15,7 @@ export interface Marker {
 export interface Structure {
   paragraphs: Paragraph[];
   introduction: Paragraph[];
-  /** Newest first, as found in the document. */
+  /** In document order (newest first by convention). */
   markers: Marker[];
   /** Start of the document's final (terminator) paragraph: the last valid insertion index. */
   endIndex: number;
@@ -21,7 +25,8 @@ export function parseStructure(body: DocsBody): Structure {
   const ps = paragraphs(body);
   const markers: Marker[] = [];
   ps.forEach((p, position) => {
-    if (p.block.kind === 'date') markers.push({ date: p.block.date, startIndex: p.startIndex, endIndex: p.endIndex, position });
+    const m = markerFor(p);
+    if (m) markers.push({ date: 'date' in m ? m.date : '', ...('ambiguous' in m ? { ambiguous: true as const } : {}), startIndex: p.startIndex, endIndex: p.endIndex, position });
   });
   const last = body.content.at(-1)!;
   return {
@@ -30,4 +35,22 @@ export function parseStructure(body: DocsBody): Structure {
     markers,
     endIndex: last.startIndex ?? 1,
   };
+}
+
+/**
+ * Scoped ambiguity check (research.md §R5): only the newest marker and markers for the save
+ * date matter. Hand-kept disorder further down is normal and ignored. Throws STRUCTURE_AMBIGUOUS
+ * rather than guess where to write (FR-026).
+ */
+export function assertSafeToInsert(s: Structure, saveDate: string) {
+  const top = s.markers[0];
+  if (!top) return;
+  const today = s.markers.filter((m) => m.date === saveDate);
+  const unsafe =
+    top.ambiguous ||
+    top.date > saveDate ||
+    s.markers.filter((m) => m.date === top.date).length > 1 ||
+    today.length > 1 ||
+    (today.length === 1 && today[0] !== top);
+  if (unsafe) throw new ProviderError('STRUCTURE_AMBIGUOUS');
 }

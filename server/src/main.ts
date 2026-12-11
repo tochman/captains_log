@@ -9,6 +9,7 @@ import { createGoogleConnection } from './auth/google-connection';
 import { createFakeGoogleOAuth } from './auth/fake-google-oauth';
 import { createGoogleOAuthClient } from './google/oauth-client';
 import { createFakeJournalStore } from './google/fake-store';
+import { createDocsStore } from './google/docs-store';
 import { createFakeTranscriber } from './providers/fake/transcriber';
 import { createFakeComposer } from './providers/fake/composer';
 import { createPendingStore } from './pending/store';
@@ -25,7 +26,6 @@ import { FAKE_CONSENT_PATH, registerFakeGoogleConsent } from './http/routes/dev-
 
 // Composition root (wiring only; excluded from coverage, see docs/testing.md).
 const config = loadConfig(process.env);
-if (config.journalStore === 'google') throw new Error('JOURNAL_STORE=google arrives with the real Docs adapter (T091)');
 
 const now = () => new Date();
 mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
@@ -34,8 +34,11 @@ const vault = createVault(config.blobKey);
 const logger = createLogger();
 const fakeGoogle = config.google ? null : createFakeGoogleOAuth(`${config.publicUrl}${FAKE_CONSENT_PATH}`);
 const oauth = config.google ? createGoogleOAuthClient({ ...config.google, now }) : fakeGoogle!.oauth;
-const journal = createFakeJournalStore({ faults: config.faults }); // ponytail: in memory until T091
 const connection = createGoogleConnection(db, vault, oauth, now);
+const journal =
+  config.journalStore === 'google'
+    ? createDocsStore({ accessToken: () => connection.accessToken() })
+    : createFakeJournalStore({ faults: config.faults }); // development: in memory, lost on restart
 const ensureRoot = () => ensureJournalRoot({ journal, connection, timezone: config.timezone, now });
 const sessions = createSessionStore(db, now);
 const pipeline = createPipeline({

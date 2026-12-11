@@ -15,9 +15,18 @@ interface Doc {
 export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
   const faults = new Set(opts.faults ?? []);
   const docs = new Map<string, Doc>();
-  const folders = new Map<string, string>(); // `${parent}/${name}` -> id
+  const children: { parent: string; name: string; id: string; kind: 'folder' | 'document' }[] = [];
   const manifests = new Map<string, string>();
   const externallyChanged = new Set<string>();
+
+  function ensure(parent: string, name: string, kind: 'folder' | 'document') {
+    const existing = children.find((c) => c.parent === parent && c.name === name && c.kind === kind);
+    if (existing) return { id: existing.id, created: false };
+    const id = `${kind === 'folder' ? 'folder' : 'doc'}-${randomUUID()}`;
+    children.push({ parent, name, id, kind });
+    if (kind === 'document') store.seedDocument(id, bodyFromBlocks([]));
+    return { id, created: true };
+  }
 
   const get = (id: string) => {
     const d = docs.get(id);
@@ -27,12 +36,21 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
 
   const store: JournalStore & {
     seedDocument(id: string, body: DocsBody): void;
+    seedChild(parent: string, child: { id: string; name: string; kind: 'folder' | 'document' }): void;
+    seedManifestRaw(rootId: string, text: string): void;
+    deleteManifest(rootId: string): void;
     writeCount(id: string): number;
     peekRevision(id: string): string;
   } = {
     seedDocument(id, body) {
       docs.set(id, { body, revision: 1, namedRanges: new Set(), lastModifiedByOwner: true, writes: 0 });
     },
+    seedChild(parent, child) {
+      children.push({ parent, ...child });
+      if (child.kind === 'document') store.seedDocument(child.id, bodyFromBlocks([]));
+    },
+    seedManifestRaw: (rootId, text) => void manifests.set(rootId, text),
+    deleteManifest: (rootId) => void manifests.delete(rootId),
     writeCount: (id) => get(id).writes,
     peekRevision: (id) => `rev-${get(id).revision}`,
 
@@ -67,27 +85,25 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
     },
 
     async ensureFolder(parentId, name) {
-      const key = `${parentId}/${name}`;
-      const existing = folders.get(key);
-      if (existing) return { id: existing, created: false };
-      const id = `folder-${randomUUID()}`;
-      folders.set(key, id);
-      return { id, created: true };
+      return ensure(parentId, name, 'folder');
     },
 
     async ensureMonthlyDocument(folderId, title) {
-      const key = `${folderId}/${title}`;
-      const existing = folders.get(key);
-      if (existing) return { id: existing, created: false };
-      const id = `doc-${randomUUID()}`;
-      folders.set(key, id);
-      store.seedDocument(id, bodyFromBlocks([]));
-      return { id, created: true };
+      return ensure(folderId, title, 'document');
+    },
+
+    async listChildren(folderId) {
+      return children.filter((c) => c.parent === folderId).map(({ id, name, kind }) => ({ id, name, kind }));
     },
 
     async readManifest(rootId) {
       const raw = manifests.get(rootId);
-      return raw === undefined ? null : JSON.parse(raw);
+      if (raw === undefined) return null;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return raw;
+      }
     },
 
     async writeManifest(rootId, manifest) {

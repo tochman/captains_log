@@ -59,3 +59,8 @@ describe('loadConfig — sign-in and transport (US2)', () => {
     expect(c).toMatchObject({ production: true, publicUrl: 'https://x.test' });
   });
 });
+
+it('the real journal store needs real Google credentials', () => {
+  expect(() => loadConfig({ ...base, JOURNAL_STORE: 'google' })).toThrow(/GOOGLE_CLIENT_ID/);
+  expect(loadConfig({ ...base, JOURNAL_STORE: 'google', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's' }).journalStore).toBe('google');
+});

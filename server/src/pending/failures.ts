@@ -4,7 +4,8 @@ import { ProviderError, RevisionConflict } from '../errors';
 /** data-model.md § Failure categories. Never inspects provider messages or bodies (FR-043). */
 export function classify(err: unknown): FailureKind {
   if (err instanceof ProviderError) return err.kind;
-  if (err instanceof RevisionConflict) return 'TRANSIENT'; // re-read and re-plan on the next attempt
+  // save.ts already re-read and re-planned 3 times; the document keeps changing, so ask the owner.
+  if (err instanceof RevisionConflict) return 'RETRIES_EXHAUSTED';
   return 'UNKNOWN';
 }
 

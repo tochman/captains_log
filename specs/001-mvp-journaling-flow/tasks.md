@@ -188,18 +188,18 @@ description: "Task list for MVP Core Journaling Flow"
 
 ### Tests first
 
-- [ ] T083 [P] [US4] Write a failing date-marker test in server/test/unit/journal/date-markers.test.ts. Cover: typed dates in sv-SE, en-GB and en-US per `data-model.md` `Manifest.dateLocales`; ISO dates; an ambiguous numeric date gives `STRUCTURE_AMBIGUOUS`; a chip sharing its paragraph with text is a marker only if the other text is punctuation or whitespace (research.md §R5)
-- [ ] T084 [P] [US4] Write a failing scoped-ambiguity test in server/test/unit/journal/structure-ambiguity.test.ts. duplicate-newest-marker.json and future-newest-marker.json → stop with the document unchanged; old-disorder.json → save succeeds (FR-026, spec Edge Cases)
-- [ ] T085 [P] [US4] Write a failing revision-conflict test in server/test/unit/journal/save-conflict.test.ts. A RevisionConflict re-reads and re-plans at most 3 times, then gives `SAVE_NEEDS_ACTION`; nothing is ever written at a stale index (FR-027)
-- [ ] T086 [P] [US4] Write a failing manifest-reconcile test in server/test/unit/journal/manifest-reconcile.test.ts. Cover: a missing, malformed or stale manifest is rebuilt from app-created IDs only; no duplicate folders or docs; an interrupted update leaves `data-model.md` `Manifest.activeDocumentId` on a verified document; when it cannot be reconciled, the save stops with an explanation (FR-031)
-- [ ] T087 [P] [US4] Write a failing adapter contract test in server/test/contract/docs-store.test.ts against mocked googleapis responses. Cover: `batchUpdate` sends `writeControl.requiredRevisionId`; `insertDate` uses the `markerChip` properties; `createNamedRange` is in the same batch; a 400 revision mismatch maps to RevisionConflict; 401/403/429 map to failure kinds; no response body reaches errors or logs
+- [x] T083 [P] [US4] Write a failing date-marker test in server/test/unit/journal/date-markers.test.ts. Cover: typed dates in sv-SE, en-GB and en-US per `data-model.md` `Manifest.dateLocales`; ISO dates; an ambiguous numeric date gives `STRUCTURE_AMBIGUOUS`; a chip sharing its paragraph with text is a marker only if the other text is punctuation or whitespace (research.md §R5)
+- [x] T084 [P] [US4] Write a failing scoped-ambiguity test in server/test/unit/journal/structure-ambiguity.test.ts. duplicate-newest-marker.json and future-newest-marker.json → stop with the document unchanged; old-disorder.json → save succeeds (FR-026, spec Edge Cases)
+- [x] T085 [P] [US4] Write a failing revision-conflict test in server/test/unit/journal/save-conflict.test.ts. A RevisionConflict re-reads and re-plans at most 3 times, then gives `SAVE_NEEDS_ACTION`; nothing is ever written at a stale index (FR-027)
+- [x] T086 [P] [US4] Write a failing manifest-reconcile test in server/test/unit/journal/manifest-reconcile.test.ts. Cover: a missing, malformed or stale manifest is rebuilt from app-created IDs only; no duplicate folders or docs; an interrupted update leaves `data-model.md` `Manifest.activeDocumentId` on a verified document; when it cannot be reconciled, the save stops with an explanation (FR-031)
+- [x] T087 [P] [US4] Write a failing adapter contract test in server/test/contract/docs-store.test.ts against mocked googleapis responses. Cover: `batchUpdate` sends `writeControl.requiredRevisionId`; `insertDate` uses the `markerChip` properties; `createNamedRange` is in the same batch; a 400 revision mismatch maps to RevisionConflict; 401/403/429 map to failure kinds; no response body reaches errors or logs
 
 ### Implementation
 
-- [ ] T088 [P] [US4] Implement date-marker recognition in server/src/journal/date-markers.ts and extend server/src/journal/structure.ts with the scoped ambiguity check
-- [ ] T089 [US4] Add conflict re-plan to server/src/journal/save.ts
-- [ ] T090 [US4] Implement manifest validation and reconcile in server/src/journal/manifest-reconcile.ts
-- [ ] T091 [US4] Implement the real Drive v3/Docs v1 `JournalStore` in server/src/google/docs-store.ts
+- [x] T088 [P] [US4] Implement date-marker recognition in server/src/journal/date-markers.ts and extend server/src/journal/structure.ts with the scoped ambiguity check (enforced by the insertion planner)
+- [x] T089 [US4] Add conflict re-plan to server/src/journal/save.ts
+- [x] T090 [US4] Implement manifest validation and reconcile in server/src/journal/manifest-reconcile.ts (invoked from bootstrap before every save; `JournalStore.listChildren` added)
+- [x] T091 [US4] Implement the real Drive v3/Docs v1 `JournalStore` in server/src/google/docs-store.ts
 - [ ] T092 [US4] Manual spike: against a scratch (non-journal) Google Doc, confirm that `InsertDateRequest` accepts `DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED`/`en`. Record the outcome in specs/001-mvp-journaling-flow/research.md §R5 and adjust T091 if needed
 
 **Checkpoint**: quickstart V9 passes; the real adapter is verified against a scratch doc.

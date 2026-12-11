@@ -28,6 +28,7 @@ const schema = z.object({
   .superRefine((e, ctx) => {
     const fail = (name: string) => ctx.addIssue({ code: 'custom', path: [name], message: 'required' });
     if (e.GOOGLE_CLIENT_ID && !e.GOOGLE_CLIENT_SECRET) fail('GOOGLE_CLIENT_SECRET');
+    if (e.JOURNAL_STORE === 'google' && !e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');
     if (e.NODE_ENV !== 'production') return;
     if (!e.PUBLIC_URL.startsWith('https://')) fail('PUBLIC_URL');
     if (!e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');

@@ -36,7 +36,9 @@ applyInsert(documentId, requiredRevisionId, plan: InsertPlan, operationId): Prom
 getRevisionMetadata(documentId): Promise<{ modifiedTime?: string; modifiedByOwner?: boolean | null }>
 ensureFolder(parentId, name): Promise<{ id: string; created: boolean }>   // lookup-then-create, never duplicates
 ensureMonthlyDocument(yearFolderId, title): Promise<{ id: string; created: boolean }>
-readManifest(rootFolderId) / writeManifest(rootFolderId, manifest)
+listChildren(folderId): Promise<Array<{ id; name; kind: "folder" | "document" }>>   // app-visible items only (drive.file); used by manifest reconcile
+readManifest(rootFolderId)   // parsed JSON, raw text if not JSON, or null if missing
+writeManifest(rootFolderId, manifest)
 ```
 
 `InsertPlan` is produced by the pure insertion planner from `DocsBody` and contains the date-marker request (if needed), the entry text requests, and the `cl-op-<operationId>` named range — applied in a single atomic batch.

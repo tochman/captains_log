@@ -1,0 +1,20 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.env*
+.DS_Store
+*.tmp
+*.swp
+.vscode/
+.idea/
+# server runtime data (SQLite + encrypted blobs) — never commit
+server/data/
+# Android build output (project files are committed)
+app/android/app/build/
+app/android/build/
+app/android/.gradle/
+app/android/local.properties
+# local Thadeus session data
+.thadeus/journal/

@@ -32,13 +32,13 @@ description: "Task list for MVP Core Journaling Flow"
 
 **Purpose**: Workspaces, tooling and coverage gate.
 
-- [ ] T002 Create root package.json with npm workspaces `shared`, `server`, `app`; add .nvmrc (Node 22) and extend .gitignore (node_modules, coverage, dist, server data dir, app/android build output)
-- [ ] T003 [P] Initialise shared workspace: shared/package.json, shared/tsconfig.json, shared/src/index.ts
-- [ ] T004 [P] Initialise server workspace with Fastify 5, zod, better-sqlite3, googleapis and TypeScript: server/package.json, server/tsconfig.json
-- [ ] T005 [P] Initialise app workspace with Vite + React 19 + TypeScript and Capacitor 7 (`@capacitor/app`, `@capacitor/filesystem`, `@capacitor/browser`, `@capacitor/local-notifications`); add the Android platform: app/package.json, app/vite.config.ts, app/capacitor.config.ts, app/android/
-- [ ] T006 Configure Vitest with `@vitest/coverage-v8` and thresholds `{statements:85, branches:85, functions:85, lines:85}` in shared/vitest.config.ts, server/vitest.config.ts and app/vitest.config.ts (jsdom + Testing Library + vitest-axe). Exclude only `app/android/**` and `server/src/main.ts`, each with a justification comment (Principle II)
-- [ ] T007 [P] Configure ESLint, Prettier and the root scripts `test`, `coverage`, `lint`, `typecheck` in package.json
-- [ ] T008 [P] Document the test and coverage commands, environment variables (`PROVIDERS`, `JOURNAL_STORE`, `FAKE_FAIL`, `PENDING_GRACE_DAYS`) and fake-only test policy in docs/testing.md
+- [x] T002 Create root package.json with npm workspaces `shared`, `server`, `app`; add .nvmrc (Node 22) and extend .gitignore (node_modules, coverage, dist, server data dir, app/android build output)
+- [x] T003 [P] Initialise shared workspace: shared/package.json, shared/tsconfig.json, shared/src/index.ts
+- [x] T004 [P] Initialise server workspace with Fastify 5, zod, better-sqlite3, googleapis and TypeScript: server/package.json, server/tsconfig.json
+- [x] T005 [P] Initialise app workspace with Vite + React 19 + TypeScript and Capacitor 7 (`@capacitor/app`, `@capacitor/filesystem`, `@capacitor/browser`, `@capacitor/local-notifications`); add the Android platform: app/package.json, app/vite.config.ts, app/capacitor.config.ts, app/android/
+- [x] T006 Configure Vitest with `@vitest/coverage-v8` and thresholds `{statements:85, branches:85, functions:85, lines:85}` in shared/vitest.config.ts, server/vitest.config.ts and app/vitest.config.ts (jsdom + Testing Library + vitest-axe). Exclude only `app/android/**` and `server/src/main.ts`, each with a justification comment (Principle II)
+- [x] T007 [P] Configure ESLint, Prettier and the root scripts `test`, `coverage`, `lint`, `typecheck` in package.json
+- [x] T008 [P] Document the test and coverage commands, environment variables (`PROVIDERS`, `JOURNAL_STORE`, `FAKE_FAIL`, `PENDING_GRACE_DAYS`) and fake-only test policy in docs/testing.md
 
 **Checkpoint**: `npm test` and `npm run coverage` run (no tests yet), and the gate is configured.
 

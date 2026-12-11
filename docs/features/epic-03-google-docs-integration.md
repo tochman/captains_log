@@ -51,7 +51,7 @@
   - [ ] If today's date marker does not exist, it is created at the top of the journal content, below the fixed introduction and before the most recent existing date marker.
   - [ ] If today's date marker already exists, the application reuses it and does not create a duplicate date marker.
   - [ ] A supplementary addition is not treated as a new entry: it is appended to the end of the explicitly selected existing entry. The target entry must be confirmed when it is not unambiguous; existing text must remain intact.
-  - [ ] The entry includes a timestamp using the user's configured timezone; the initial default is Europe/Stockholm.
+  - [ ] The entry carries no time; it is identified only by its date marker. The save date is determined in the user's configured timezone; the initial default is Europe/Stockholm. *(Changed 2026-12-11 by owner decision: "no time, just dates".)*
   - [ ] Existing entries and manually written content are not overwritten.
   - [ ] The implementation reads the current document structure before calculating Google Docs API insertion indexes.
   - [ ] The implementation detects a document revision conflict and retries safely or asks the user to retry; it must not silently write at a stale index.
@@ -136,10 +136,11 @@
 
 ## Outstanding Questions
 
-- [ ] Inspect a representative sample of the existing Google Docs document to confirm how date smart chips are represented in the Docs API response and how entries are separated (paragraphs, blank lines or other structure).
-- [ ] Confirm whether date markers are consistently inserted as Google Docs date smart chips or whether manually typed dates must also be supported.
+- [x] Inspect a representative sample of the existing Google Docs document to confirm how date smart chips are represented in the Docs API response and how entries are separated (paragraphs, blank lines or other structure). *Answered 2026-12-11: chips are `dateElement`s alone in normal paragraphs; blank paragraphs separate markers and entry paragraphs (specs/001-mvp-journaling-flow/research.md §R5).*
+- [x] Confirm whether date markers are consistently inserted as Google Docs date smart chips or whether manually typed dates must also be supported. *Answered: read both; the app writes chips.*
+- [x] Decide what happens to the existing journal, which is one document (2021–2026) rather than monthly documents. *Answered: kept untouched as an archive; new entries go to app-created monthly documents.*
 - [ ] Confirm the exact boundary of the fixed introduction if the document contains additional introductory text.
-- [ ] Define the safe behaviour if date markers are duplicated, out of chronological order, or cannot be parsed confidently.
+- [x] Define the safe behaviour if date markers are duplicated, out of chronological order, or cannot be parsed confidently. *Answered: only markers that decide the insertion point are checked; see spec 001 Edge Cases.*
 - [ ] Decide whether weekly backups include every monthly journal document or only the active month.
 - [ ] Decide where backup text files are stored in Google Drive and how long backup copies are retained.
 - [ ] Define the manifest's ownership and update strategy, including safe handling of concurrent or interrupted updates.

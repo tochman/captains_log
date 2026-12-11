@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { ItemStatus, PendingStage, ReviewPayload } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import type { Recorder, Recording, RecorderFailure } from '../capture/recorder';
+import type { Me } from '@captains-log/shared';
 import { Button } from '../ui/Button';
+import { Destination } from '../ui/Destination';
+import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
+import { ScreenTitle } from '../ui/ScreenTitle';
 import { StatusBadge, type StatusState } from '../ui/StatusBadge';
 
 type Api = Pick<ApiClient, 'uploadAudio' | 'getItem' | 'getReview' | 'approve' | 'discard'>;
@@ -55,6 +59,8 @@ export function JournalFlow({
   local,
   pollMs = 1500,
   resumeId,
+  googleStatus,
+  attentionCount = 0,
 }: {
   api: Api;
   recorder: Recorder;
@@ -62,10 +68,15 @@ export function JournalFlow({
   pollMs?: number;
   /** Continue an existing item (from Pending) instead of recording. */
   resumeId?: string;
+  /** For the status panel and the destination card; unknown when not given. */
+  googleStatus?: Me['google']['status'];
+  attentionCount?: number;
 }) {
   const [phase, setPhase] = useState<Phase>(resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' });
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const elapsed = useElapsed(phase.name === 'recording');
   const busy = useRef(false); // ignores double taps on submit / save (FR-011)
   const alive = useRef(true);
 
@@ -126,6 +137,7 @@ export function JournalFlow({
     }
     const review = await api.getReview(id);
     setDraft(review.composed);
+    setConfirmDiscard(false);
     setPhase({ name: 'review', review });
   }
 
@@ -153,69 +165,153 @@ export function JournalFlow({
     });
 
   const [state, label] = phase.name === 'idle' && phase.saved ? (['saved', 'Saved to your journal'] as const) : STATUS[phase.name];
+  const connected = googleStatus === 'CONNECTED';
+  const google = googleStatus === undefined ? null : connected ? 'Connected' : 'Not connected';
 
-  return (
-    <Panel title="Log entry">
-      <StatusBadge state={state} label={label} />
-      {error && (
-        <p role="alert" className="cl-error">
-          {error}
-        </p>
-      )}
+  const alert = error && (
+    <p role="alert" className="cl-error">
+      {error}
+    </p>
+  );
 
-      {phase.name === 'idle' && (
-        <Button variant="primary" className="cl-record" onClick={start}>
-          Tap to record
-        </Button>
-      )}
-
-      {phase.name === 'recording' && (
-        <Button variant="primary" className="cl-record cl-record--active" onClick={stop}>
-          Stop recording
-        </Button>
-      )}
-
-      {phase.name === 'stopped' && (
-        <>
-          {phase.note && <p>{phase.note}</p>}
-          <Button variant="primary" onClick={() => submit(phase.rec)}>
-            Submit for transcription
-          </Button>
-          <Button
-            onClick={() =>
-              guarded(async () => {
-                await local.deleteLocal(phase.rec.id);
-                setPhase({ name: 'idle' });
-              })
-            }
-          >
-            Discard recording
-          </Button>
-        </>
-      )}
-
-      {phase.name === 'review' && (
-        <div className="cl-review">
-          <label htmlFor="cl-draft">Journal draft (editable)</label>
+  if (phase.name === 'review') {
+    const id = phase.review.id;
+    return (
+      <>
+        <ScreenTitle title="Review entry" />
+        {alert}
+        <StatusBadge state={state} label={label} />
+        <Panel title="Transcript (original)" icon="mic">
+          <p className="cl-transcript">{phase.review.transcript}</p>
+        </Panel>
+        <Panel title={<label htmlFor="cl-draft">Journal draft (editable)</label>} icon="pencil" className="cl-review">
           <textarea id="cl-draft" rows={8} value={draft} onChange={(e) => setDraft(e.target.value)} />
           <Uncertain review={phase.review} />
-          <h3>Original transcription</h3>
-          <p className="cl-transcript">{phase.review.transcript}</p>
-          <Button variant="primary" disabled={!draft.trim()} onClick={() => approve(phase.review.id)}>
-            Approve and save
+        </Panel>
+        <div className="cl-actions">
+          <Button onClick={() => setConfirmDiscard(true)}>
+            <Icon name="trash" />
+            Discard
           </Button>
-          <Button
-            onClick={() =>
-              guarded(async () => {
-                await api.discard(phase.review.id);
-                setPhase({ name: 'idle' });
-              })
-            }
-          >
-            Discard entry
+          <Button variant="primary" disabled={!draft.trim()} onClick={() => approve(id)}>
+            <Icon name="check" />
+            Approve &amp; save
           </Button>
         </div>
-      )}
-    </Panel>
+        {confirmDiscard && (
+          <div role="group" aria-label="Confirm discard" className="cl-confirm">
+            <p>This permanently deletes the recording, the transcription and the draft.</p>
+            <Button
+              variant="primary"
+              onClick={() =>
+                guarded(async () => {
+                  await api.discard(id);
+                  setConfirmDiscard(false);
+                  setPhase({ name: 'idle' });
+                })
+              }
+            >
+              Delete permanently
+            </Button>
+            <Button onClick={() => setConfirmDiscard(false)}>Keep it</Button>
+          </div>
+        )}
+        <Destination title="Save to Google Docs" detail="Captain’s Log journal" status={googleStatus} />
+      </>
+    );
+  }
+
+  const recording = phase.name === 'recording';
+  return (
+    <>
+      <ScreenTitle title="Today" meta={today()} />
+      <section className="cl-stage" data-phase={phase.name} aria-label="Log entry">
+        <StatusBadge state={state} label={label} />
+        {phase.name === 'idle' && !phase.saved && <p className="cl-stage__hint">Capture thoughts, ideas, reflections and daily notes — just talk.</p>}
+        {recording && (
+          <div className="cl-stage__meter">
+            <span className="cl-wave" aria-hidden="true">
+              {Array.from({ length: 15 }, (_, i) => (
+                <span key={i} style={{ animationDelay: `${(i % 5) * 120}ms` }} />
+              ))}
+            </span>
+            <span role="timer" aria-label="Recording time" className="cl-timer">
+              {clock(elapsed)}
+            </span>
+          </div>
+        )}
+        {alert}
+
+        {phase.name === 'idle' && (
+          <button type="button" className="cl-record" onClick={start}>
+            <Icon name="mic" size={56} />
+            <span>Tap to record</span>
+          </button>
+        )}
+        {recording && (
+          <button type="button" className="cl-record cl-record--active" onClick={stop}>
+            <Icon name="stop" size={52} />
+            <span>Tap to stop</span>
+          </button>
+        )}
+        {phase.name === 'stopped' && (
+          <div className="cl-stage__choices">
+            {phase.note && <p>{phase.note}</p>}
+            <Button variant="primary" onClick={() => submit(phase.rec)}>
+              Submit for transcription
+            </Button>
+            <Button
+              onClick={() =>
+                guarded(async () => {
+                  await local.deleteLocal(phase.rec.id);
+                  setPhase({ name: 'idle' });
+                })
+              }
+            >
+              Discard recording
+            </Button>
+          </div>
+        )}
+        {(phase.name === 'processing' || phase.name === 'saving') && <span className="cl-working" aria-hidden="true" />}
+      </section>
+
+      <Panel title="Status" className="cl-status-panel">
+        <dl className="cl-status-list">
+          <div>
+            <dt>Voice capture</dt>
+            <dd>{recording ? 'Active' : phase.name === 'idle' ? 'Ready' : 'Busy'}</dd>
+          </div>
+          {google && (
+            <div>
+              <dt>Destination</dt>
+              <dd>
+                Google Docs <span data-ok={connected}>{google}</span>
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>Needs attention</dt>
+            <dd>{attentionCount}</dd>
+          </div>
+        </dl>
+      </Panel>
+    </>
   );
 }
+
+/** Seconds since `active` became true, updated each second; 0 when inactive. */
+function useElapsed(active: boolean) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!active) return setSeconds(0);
+    const startedAt = Date.now();
+    setSeconds(0);
+    const t = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  return seconds;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const clock = (s: number) => `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/,/g, '');

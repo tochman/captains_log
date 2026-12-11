@@ -1,51 +1,54 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
+import '@fontsource/antonio/600.css';
+import '@fontsource/antonio/700.css';
 import './ui/tokens.css';
 import './ui/app.css';
 import { LcarsFrame } from './ui/LcarsFrame';
+import { Icon, type IconName } from './ui/Icon';
 
-export type ScreenName = 'record' | 'pending' | 'account';
-const LABELS: Record<ScreenName, string> = {
-  record: 'Record',
-  pending: 'Pending',
-  account: 'Account',
+export type ScreenName = 'record' | 'journal' | 'settings';
+const ITEMS: Record<ScreenName, { label: string; icon: IconName }> = {
+  record: { label: 'Record', icon: 'mic' },
+  journal: { label: 'Journal', icon: 'journal' },
+  settings: { label: 'Settings', icon: 'settings' },
 };
 
-/** Minimal shell: LCARS header + bottom navigation. Record is always the first screen (FR-008). */
+/** Shell: LCARS header and frame, bottom navigation. Record is always the first screen (FR-008). */
 export function App({
   screens,
   attention = 0,
   notice,
+  owner = null,
 }: {
   screens: Record<ScreenName, ComponentType>;
   attention?: number;
   /** Account-level alerts and banners, shown inside the frame above every screen. */
   notice?: ReactNode;
+  /** The owner's Google display name, shown in the header. */
+  owner?: string | null;
 }) {
   const [current, setCurrent] = useState<ScreenName>('record');
   const Screen = screens[current];
   return (
     <div className="cl-shell">
-      <LcarsFrame title="Captain's Log">
+      <LcarsFrame title="Captain's Log" owner={owner}>
         {notice}
         <Screen />
       </LcarsFrame>
       <nav className="cl-nav" aria-label="Main">
-        {(Object.keys(LABELS) as ScreenName[]).map((name) => (
+        {(Object.keys(ITEMS) as ScreenName[]).map((name) => (
           <button
             key={name}
             type="button"
             className="cl-nav__item"
             aria-current={current === name ? 'page' : undefined}
             onClick={() => setCurrent(name)}
-            aria-label={
-              name === 'pending' && attention > 0
-                ? `Pending, ${attention} need attention`
-                : undefined
-            }
+            aria-label={name === 'journal' && attention > 0 ? `Journal, ${attention} need attention` : undefined}
           >
-            {LABELS[name]}
+            <Icon name={ITEMS[name].icon} size={26} />
+            <span>{ITEMS[name].label}</span>
             {/* Count only, never content; sits in the nav so the record control stays put (FR-039). */}
-            {name === 'pending' && attention > 0 && (
+            {name === 'journal' && attention > 0 && (
               <span className="cl-badge" aria-hidden="true">
                 {attention}
               </span>

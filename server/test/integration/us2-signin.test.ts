@@ -10,18 +10,18 @@ async function startSignin(s: S) {
 }
 
 /** Runs the browser part of sign-in and returns the App Link the server redirects to. */
-async function signinReturn(s: S, sub = OWNER_SUB) {
-  const query = s.google.consent(await startSignin(s), { sub });
+async function signinReturn(s: S, sub = OWNER_SUB, name?: string) {
+  const query = s.google.consent(await startSignin(s), { sub, name });
   return s.app.inject({ url: `/api/auth/signin/callback?${query}` });
 }
 
 const codeFrom = (location: string) => new URL(location).searchParams.get('code')!;
 
 describe('US2 owner sign-in (FR-001…FR-003)', () => {
-  it('asks Google only for openid email, with state and S256 PKCE', async () => {
+  it('asks Google only for openid email profile (the name shown in the header), with state and S256 PKCE', async () => {
     const s = await buildTestServer();
     const u = new URL(await startSignin(s));
-    expect(u.searchParams.get('scope')).toBe('openid email');
+    expect(u.searchParams.get('scope')).toBe('openid email profile');
     expect(u.searchParams.get('code_challenge_method')).toBe('S256');
     expect(u.searchParams.get('state')!.length).toBeGreaterThanOrEqual(32);
     expect(u.searchParams.get('redirect_uri')).toBe(`${PUBLIC_URL}/api/auth/signin/callback`);
@@ -55,6 +55,17 @@ describe('US2 owner sign-in (FR-001…FR-003)', () => {
     expect(out.statusCode).toBe(204);
     expect(String(out.headers['set-cookie'])).toMatch(/Max-Age=0.*Secure|Secure.*Max-Age=0/);
     expect((await s.app.inject({ url: '/api/me', headers: { cookie: session } })).statusCode).toBe(401);
+  });
+
+  it.each([
+    ['the Google display name', 'Fictional Owner', 'Fictional Owner'],
+    ['no name when Google sends none', undefined, null],
+  ])('GET /api/me returns %s for the session', async (_n, name, expected) => {
+    const s = await buildTestServer();
+    const code = codeFrom((await signinReturn(s, OWNER_SUB, name)).headers.location as string);
+    const ex = await s.app.inject({ method: 'POST', url: '/api/auth/session', payload: { code } });
+    const session = String(ex.headers['set-cookie']).split(';')[0]!;
+    expect((await s.app.inject({ url: '/api/me', headers: { cookie: session } })).json().name).toBe(expected);
   });
 
   it('the App Link code expires after 60 s', async () => {

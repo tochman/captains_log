@@ -14,7 +14,7 @@ const items = [
   { ...base, id: C, stage: 'SAVE_NEEDS_ACTION', lastFailure: 'AUTH_REVOKED', action: 'RECONNECT_GOOGLE' },
 ];
 
-function setup(over: Partial<{ remindersOn: boolean; localCount: number }> = {}) {
+function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleStatus: 'CONNECTED' | 'REVOKED' }> = {}) {
   const api = {
     listItems: vi.fn(async () => items),
     retry: vi.fn(async () => ({ id: A, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE' })),
@@ -31,6 +31,7 @@ function setup(over: Partial<{ remindersOn: boolean; localCount: number }> = {})
       localCount={over.localCount ?? 0}
       uploadLocal={uploadLocal}
       syncReminders={syncReminders}
+      googleStatus={over.googleStatus}
     />,
   );
   return { api, onOpen, uploadLocal, syncReminders };
@@ -53,10 +54,10 @@ describe('Pending screen (FR-038, FR-039)', () => {
   it('retries an item and continues one that is ready', async () => {
     const { api, onOpen } = setup();
     await screen.findByRole('list', { name: 'Pending entries' });
-    await userEvent.click(screen.getAllByRole('button', { name: 'Retry now' })[0]!);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]!);
     expect(api.retry).toHaveBeenCalledWith(A);
     expect(api.listItems).toHaveBeenCalledTimes(2);
-    await userEvent.click(screen.getByRole('button', { name: 'Continue review' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
     expect(onOpen).toHaveBeenCalledWith(B);
   });
 
@@ -91,16 +92,37 @@ describe('Pending screen (FR-038, FR-039)', () => {
   });
 });
 
+describe('Journal screen follows the UI drafts', () => {
+  it('is titled Journal and frames pending entries in the amber attention panel with a count', async () => {
+    setup();
+    expect(screen.getByRole('heading', { level: 2, name: 'Journal' })).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Pending entries' });
+    const panel = list.closest('section')!;
+    expect(panel).toHaveClass('lcars-panel--attention');
+    expect(panel).toHaveTextContent('3 items');
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent(/Voice note – \d{1,2} Dec, \d{2}:\d{2}/);
+  });
+
+  it.each([
+    ['CONNECTED', 'Connected'],
+    ['REVOKED', 'Not connected'],
+  ] as const)('shows the Google Docs destination (%s) in words', async (googleStatus, text) => {
+    setup({ googleStatus });
+    await screen.findByRole('list', { name: 'Pending entries' });
+    expect(screen.getByText('Google Docs').closest('.cl-destination')).toHaveTextContent(text);
+  });
+});
+
 describe('attention indicator (FR-039)', () => {
-  it('shows a count on Pending without displacing the record control or showing content', () => {
-    render(<App attention={2} screens={{ record: () => <button>Tap to record</button>, pending: () => <p>p</p>, account: () => <p>a</p> }} />);
+  it('shows a count on Journal without displacing the record control or showing content', () => {
+    render(<App attention={2} screens={{ record: () => <button>Tap to record</button>, journal: () => <p>p</p>, settings: () => <p>a</p> }} />);
     expect(screen.getByRole('button', { name: 'Tap to record' })).toBeInTheDocument();
-    const pending = screen.getByRole('button', { name: 'Pending, 2 need attention' });
-    expect(pending).toHaveTextContent('Pending2');
+    const journal = screen.getByRole('button', { name: 'Journal, 2 need attention' });
+    expect(journal).toHaveTextContent('Journal2');
   });
 
   it('shows no badge when nothing needs attention', () => {
-    render(<App attention={0} screens={{ record: () => null, pending: () => null, account: () => null }} />);
-    expect(screen.getByRole('button', { name: 'Pending' })).toBeInTheDocument();
+    render(<App attention={0} screens={{ record: () => null, journal: () => null, settings: () => null }} />);
+    expect(screen.getByRole('button', { name: 'Journal' })).toBeInTheDocument();
   });
 });

@@ -57,7 +57,7 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 
 ## D4. Google OAuth scopes
 
-**Proposal**: `openid email` for owner sign-in, and `drive.file` for the journal, granted separately (incremental authorization). All journal folders and documents are created by the app, so `drive.file` covers them. The existing journal document stays an untouched archive and needs no access.
+**Proposal**: `openid email` for owner sign-in (plus `profile` since 2026-12-11, for the owner's display name in the header; the name is kept only with the session), and `drive.file` for the journal, granted separately (incremental authorization). All journal folders and documents are created by the app, so `drive.file` covers them. The existing journal document stays an untouched archive and needs no access.
 
 **Alternatives**: `documents` (sensitive; grants every Doc in the account); `drive` (restricted; needs a yearly security assessment, and refresh tokens in Testing mode expire after 7 days).
 

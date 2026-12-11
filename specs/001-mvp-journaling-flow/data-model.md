@@ -17,6 +17,7 @@ Operational entities live in the server's SQLite file (and encrypted blob files)
 | `Session.createdAt` | timestamp | Required |
 | `Session.lastSeenAt` | timestamp | Required; idle expiry 30 days |
 | `Session.absoluteExpiresAt` | timestamp | Required; `createdAt + 90 days` |
+| `Session.displayName` | string, nullable | The owner's Google display name for the header (≤ 100 chars), from the ID token's `name` claim. Deleted with the session; never logged. Added 2026-12-11; older databases get the column on start. |
 
 ## GoogleConnection (singleton)
 

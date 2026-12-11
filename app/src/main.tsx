@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App as CapApp } from '@capacitor/app';
@@ -15,7 +15,7 @@ import { Flags } from './screens/Flags';
 import { Privacy } from './screens/Privacy';
 import { Button } from './ui/Button';
 import { JournalFlow } from './screens/JournalFlow';
-import { AccountScreen, AuthGate } from './screens/SignIn';
+import { AccountScreen, AuthGate, type Account } from './screens/SignIn';
 import { Splash } from './ui/Splash';
 
 // Composition root: real browser/Capacitor dependencies (not unit-tested; see vitest coverage exclude).
@@ -57,8 +57,26 @@ const local = { saveLocal, deleteLocal, listLocal, loadLocal };
 const uploadLocal = () => uploadLocalRecordings(api, local);
 void uploadLocal().catch(() => {}); // recordings kept after an interrupted upload (US3); listed on Pending if still here
 
-const Record = () => <JournalFlow api={api} recorder={recorder} local={local} />;
-function Pending() {
+// Account details reach the screens through context, so the screen components keep their identity
+// and a recording in progress is never remounted when /api/me refreshes.
+const AccountContext = createContext<Account | null>(null);
+const useAccount = () => useContext(AccountContext);
+
+function Record() {
+  const account = useAccount();
+  return <JournalFlow api={api} recorder={recorder} local={local} googleStatus={account?.googleStatus} attentionCount={account?.attentionCount} />;
+}
+function Settings() {
+  const account = useAccount();
+  return account ? (
+    <>
+      <AccountScreen account={account} />
+      <Privacy api={api} />
+    </>
+  ) : null;
+}
+function Journal() {
+  const account = useAccount();
   const [openId, setOpenId] = useState<string | null>(null);
   const [localCount, setLocalCount] = useState(0);
   const [reloads, setReloads] = useState(0); // an acknowledged flag resumes paused entries: reload the list
@@ -66,16 +84,16 @@ function Pending() {
   if (openId) {
     return (
       <>
-        <Button onClick={() => setOpenId(null)}>Back to Pending</Button>
-        <JournalFlow api={api} recorder={recorder} local={local} resumeId={openId} />
+        <Button onClick={() => setOpenId(null)}>Back to Journal</Button>
+        <JournalFlow api={api} recorder={recorder} local={local} resumeId={openId} googleStatus={account?.googleStatus} />
       </>
     );
   }
   return (
     <>
-      <Flags api={api} onChange={() => setReloads((n) => n + 1)} />
       <PendingScreen
         key={reloads}
+        googleStatus={account?.googleStatus}
         api={api}
         onOpen={setOpenId}
         localCount={localCount}
@@ -84,10 +102,14 @@ function Pending() {
           setLocalCount((await listLocal()).length);
         }}
         syncReminders={(items) => syncReminders(items, LocalNotifications)}
-      />
+      >
+        <Flags api={api} onChange={() => setReloads((n) => n + 1)} />
+      </PendingScreen>
     </>
   );
 }
+
+const SCREENS = { record: Record, journal: Journal, settings: Settings };
 
 // The splash covers the session check: at least 1.5 s, then until it settles (at most 3 s).
 function Root() {
@@ -97,20 +119,9 @@ function Root() {
     <>
       <AuthGate api={api} baseUrl={baseUrl} openBrowser={openBrowser} onAppLink={onAppLink} onSettled={settle}>
         {(account) => (
-          <App
-            attention={account.attentionCount}
-            notice={account.notice}
-            screens={{
-              record: Record,
-              pending: Pending,
-              account: () => (
-                <>
-                  <AccountScreen account={account} />
-                  <Privacy api={api} />
-                </>
-              ),
-            }}
-          />
+          <AccountContext.Provider value={account}>
+            <App attention={account.attentionCount} notice={account.notice} owner={account.name} screens={SCREENS} />
+          </AccountContext.Provider>
         )}
       </AuthGate>
       <Splash ready={ready} />

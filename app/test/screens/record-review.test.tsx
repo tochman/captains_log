@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { JournalFlow } from '../../src/screens/JournalFlow';
 import { ApiError } from '../../src/api/client';
@@ -33,9 +33,10 @@ function fakeApi(stages: string[] = ['READY_FOR_REVIEW', 'SAVED']) {
 
 const local = () => ({ saveLocal: vi.fn(async () => {}), deleteLocal: vi.fn(async () => {}) });
 
-function renderFlow(over: Partial<{ api: ReturnType<typeof fakeApi>; recorder: ReturnType<typeof fakeRecorder>; local: ReturnType<typeof local> }> = {}) {
+type Extra = { googleStatus?: 'CONNECTED' | 'NOT_CONNECTED' | 'EXPIRED' | 'REVOKED'; attentionCount?: number };
+function renderFlow(over: Partial<{ api: ReturnType<typeof fakeApi>; recorder: ReturnType<typeof fakeRecorder>; local: ReturnType<typeof local> }> = {}, extra: Extra = {}) {
   const deps = { api: fakeApi(), recorder: fakeRecorder(), local: local(), ...over };
-  render(<JournalFlow {...(deps as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} />);
+  render(<JournalFlow {...(deps as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} {...extra} />);
   return deps;
 }
 
@@ -46,13 +47,13 @@ describe('record → review → save screens', () => {
     await userEvent.click(record);
     expect(recorder.start).toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent('Recording');
-    expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tap to stop' })).toBeInTheDocument();
   });
 
   it('after stop the owner can discard without anything being sent', async () => {
     const { api, local: l } = renderFlow();
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     expect(screen.getByRole('status')).toHaveTextContent('Recording stopped');
     await userEvent.click(screen.getByRole('button', { name: 'Discard recording' }));
     expect(api.uploadAudio).not.toHaveBeenCalled();
@@ -63,7 +64,7 @@ describe('record → review → save screens', () => {
   it('submits once, reviews with the original transcript, saves, and says Saved only when confirmed', async () => {
     const { api, local: l } = renderFlow({ api: fakeApi(['AWAITING_COMPOSITION', 'READY_FOR_REVIEW', 'AWAITING_SAVE', 'SAVED']) });
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     const submit = screen.getByRole('button', { name: 'Submit for transcription' });
     await userEvent.dblClick(submit);
     expect(api.uploadAudio).toHaveBeenCalledOnce();
@@ -76,9 +77,9 @@ describe('record → review → save screens', () => {
     expect(screen.getByText('bridge', { selector: 'mark' })).toBeInTheDocument();
 
     await userEvent.clear(draft);
-    expect(screen.getByRole('button', { name: 'Approve and save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Approve & save' })).toBeDisabled();
     await userEvent.type(draft, 'I walked to the bridge.');
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Approve and save' }));
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Approve & save' }));
     expect(api.approve).toHaveBeenCalledOnce();
     expect(api.approve).toHaveBeenCalledWith(ID, 'I walked to the bridge.');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved to your journal'));
@@ -88,9 +89,16 @@ describe('record → review → save screens', () => {
   it('can discard at review', async () => {
     const { api } = renderFlow();
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard entry' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    expect(api.discard).not.toHaveBeenCalled(); // destructive: confirm first (CLAUDE.md §6, US-0604)
+    const confirm = screen.getByRole('group', { name: 'Confirm discard' });
+    expect(confirm).toHaveTextContent('permanently deletes the recording, the transcription and the draft');
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(screen.queryByRole('group', { name: 'Confirm discard' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     expect(api.discard).toHaveBeenCalledWith(ID);
     expect(screen.getByRole('button', { name: 'Tap to record' })).toBeInTheDocument();
   });
@@ -121,7 +129,7 @@ describe('record → review → save screens', () => {
     api.uploadAudio.mockRejectedValueOnce(new ApiError('NETWORK', 'RETRY', 0, 'No connection. Check your network and try again.'));
     const { local: l } = renderFlow({ api });
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No connection');
     expect(l.deleteLocal).not.toHaveBeenCalled();
@@ -133,7 +141,7 @@ describe('record → review → save screens', () => {
   it('shows a plain message when processing needs action', async () => {
     renderFlow({ api: fakeApi(['TRANSCRIPTION_NEEDS_ACTION']) });
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/kept safely/i);
   });
@@ -142,14 +150,14 @@ describe('record → review → save screens', () => {
 describe('record → review → save failure paths', () => {
   const toReview = async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
   };
 
   it('never says Saved when the save needs action', async () => {
     renderFlow({ api: fakeApi(['READY_FOR_REVIEW', 'SAVE_NEEDS_ACTION']) });
     await toReview();
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve and save' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve & save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/kept safely/i);
     expect(screen.getByRole('status')).not.toHaveTextContent('Saved');
   });
@@ -162,7 +170,7 @@ describe('record → review → save failure paths', () => {
     await screen.findByRole('textbox', { name: 'Journal draft (editable)' });
     expect(screen.queryByText(/Check these passages/)).toBeNull();
     api.approve.mockRejectedValueOnce(new Error('boom'));
-    await userEvent.click(screen.getByRole('button', { name: 'Approve and save' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve & save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
   });
 
@@ -184,5 +192,55 @@ describe('resuming an item from Pending', () => {
     render(<JournalFlow {...({ api, recorder: fakeRecorder(), local: local() } as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} resumeId={ID} />);
     expect(await screen.findByRole('textbox', { name: 'Journal draft (editable)' })).toHaveValue('I walked to the bridge');
     expect(api.uploadAudio).not.toHaveBeenCalled();
+  });
+});
+
+describe('record and review screens follow the UI drafts', () => {
+  it('titles the screen Today with the date, and Review entry during review', async () => {
+    renderFlow();
+    expect(screen.getByRole('heading', { level: 2, name: 'Today' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Review entry' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Transcript (original)' })).toHaveTextContent('i i walked to the ??bridge??');
+  });
+
+  it('counts the recording time while recording', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderFlow();
+      await user.click(screen.getByRole('button', { name: 'Tap to record' }));
+      expect(screen.getByRole('timer')).toHaveTextContent('00:00:00');
+      act(() => vi.advanceTimersByTime(36_000));
+      expect(screen.getByRole('timer')).toHaveTextContent('00:00:36');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('summarises voice capture, destination and attention in a status panel, in words', async () => {
+    renderFlow({}, { googleStatus: 'CONNECTED', attentionCount: 2 });
+    const panel = screen.getByRole('region', { name: 'Status' });
+    expect(panel).toHaveTextContent(/Voice capture\s*Ready/);
+    expect(panel).toHaveTextContent(/Destination\s*Google Docs\s*Connected/);
+    expect(panel).toHaveTextContent(/Needs attention\s*2/);
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Voice capture\s*Active/);
+  });
+
+  it('says plainly when Google is not connected', () => {
+    renderFlow({}, { googleStatus: 'NOT_CONNECTED' });
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Google Docs\s*Not connected/);
+  });
+
+  it('shows where the entry will be saved during review', async () => {
+    renderFlow({}, { googleStatus: 'CONNECTED' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
+    await screen.findByRole('heading', { level: 2, name: 'Review entry' });
+    expect(screen.getByText('Save to Google Docs').closest('.cl-destination')).toHaveTextContent('Connected');
   });
 });

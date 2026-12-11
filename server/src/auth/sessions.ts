@@ -10,19 +10,20 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 /** Session.idHash / createdAt / lastSeenAt / absoluteExpiresAt (data-model.md). */
 export function createSessionStore(db: Db, now: Clock) {
   return {
-    create() {
+    /** `displayName` is the owner's Google name, shown in the header; it lives and dies with the session. */
+    create(displayName: string | null = null) {
       const token = randomBytes(32).toString('base64url');
       const t = now();
       db.prepare(
-        'INSERT INTO sessions (id_hash, created_at, last_seen_at, absolute_expires_at) VALUES (?, ?, ?, ?)',
-      ).run(hash(token), t.toISOString(), t.toISOString(), new Date(t.getTime() + ABSOLUTE_MS).toISOString());
+        'INSERT INTO sessions (id_hash, created_at, last_seen_at, absolute_expires_at, display_name) VALUES (?, ?, ?, ?, ?)',
+      ).run(hash(token), t.toISOString(), t.toISOString(), new Date(t.getTime() + ABSOLUTE_MS).toISOString(), displayName);
       return { token };
     },
     verify(token: string | undefined) {
       if (!token) return null;
       const id = hash(token);
       const row = db.prepare('SELECT * FROM sessions WHERE id_hash = ?').get(id) as
-        | { last_seen_at: string; absolute_expires_at: string }
+        | { last_seen_at: string; absolute_expires_at: string; display_name: string | null }
         | undefined;
       if (!row) return null;
       const t = now().getTime();
@@ -31,7 +32,7 @@ export function createSessionStore(db: Db, now: Clock) {
         return null;
       }
       db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id_hash = ?').run(now().toISOString(), id);
-      return { idHash: id };
+      return { idHash: id, displayName: row.display_name };
     },
     revoke(token: string) {
       db.prepare('DELETE FROM sessions WHERE id_hash = ?').run(hash(token));

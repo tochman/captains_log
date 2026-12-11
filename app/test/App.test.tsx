@@ -1,30 +1,64 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../src/App';
 
+const screens = { record: () => <p>record screen</p>, journal: () => <p>journal screen</p>, settings: () => <p>settings screen</p> };
+
 describe('App shell', () => {
   it('shows the LCARS header and the record screen first', () => {
-    render(<App screens={{ record: () => <p>record screen</p>, pending: () => <p>pending screen</p>, account: () => <p>account screen</p> }} />);
+    render(<App screens={screens} />);
     expect(screen.getByRole('heading', { level: 1, name: "Captain's Log" })).toBeInTheDocument();
     expect(screen.getByText('record screen')).toBeInTheDocument();
   });
 
-  it('navigates between screens with labelled buttons and marks the current one', async () => {
-    render(<App screens={{ record: () => <p>record screen</p>, pending: () => <p>pending screen</p>, account: () => <p>account screen</p> }} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Pending' }));
-    expect(screen.getByText('pending screen')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pending' })).toHaveAttribute('aria-current', 'page');
+  it('navigates between Record, Journal and Settings and marks the current one (UI drafts)', async () => {
+    render(<App screens={screens} />);
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Record', 'Journal', 'Settings']);
+    await userEvent.click(screen.getByRole('button', { name: 'Journal' }));
+    expect(screen.getByText('journal screen')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Journal' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.getByText('settings screen')).toBeInTheDocument();
+  });
+
+  it('gives every navigation item a decorative icon', () => {
+    render(<App screens={screens} />);
+    for (const b of within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('button')) {
+      expect(b.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
+  it('counts entries needing attention on Journal, never their content', () => {
+    render(<App screens={screens} attention={2} />);
+    expect(screen.getByRole('button', { name: 'Journal, 2 need attention' })).toBeInTheDocument();
+  });
+
+  it('shows the owner name in the header when Google gave one, and the subtitle otherwise', () => {
+    const { rerender } = render(<App screens={screens} owner="Fictional Owner" />);
+    expect(within(screen.getByRole('banner')).getByText('Fictional Owner')).toBeInTheDocument();
+    rerender(<App screens={screens} owner={null} />);
+    expect(within(screen.getByRole('banner')).queryByText('Fictional Owner')).toBeNull();
+    expect(within(screen.getByRole('banner')).getByText('Personal journal · Voice first')).toBeInTheDocument();
   });
 });
 
 describe('app notices (found on a device, 2026-12-11)', () => {
   it('renders account notices inside the framed main area, above the screen', () => {
     const Screen = () => <p>screen body</p>;
-    render(<App notice={<p role="alert">Google is not connected</p>} screens={{ record: Screen, pending: Screen, account: Screen }} />);
+    render(<App notice={<p role="alert">Google is not connected</p>} screens={{ record: Screen, journal: Screen, settings: Screen }} />);
     const main = screen.getByRole('main');
     expect(main).toContainElement(screen.getByRole('alert'));
     expect(main.textContent!.indexOf('Google is not connected')).toBeLessThan(main.textContent!.indexOf('screen body'));
   });
 });
 
+describe('display typeface', () => {
+  it('bundles Antonio, the condensed Thadeus display face, with the app (no network font)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(__dirname, '../src/App.tsx'), 'utf8');
+    expect(src).toMatch(/import '@fontsource\/antonio\/(600|700)\.css'/);
+  });
+});

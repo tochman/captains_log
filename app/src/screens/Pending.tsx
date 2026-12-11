@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FAILURE_MESSAGES, type PendingListItem, type PendingStage } from '@captains-log/shared';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { FAILURE_MESSAGES, type Me, type PendingListItem, type PendingStage } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import { Button } from '../ui/Button';
+import { Destination } from '../ui/Destination';
+import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
+import { ScreenTitle } from '../ui/ScreenTitle';
 
 type Api = Pick<ApiClient, 'listItems' | 'retry' | 'discardPreview' | 'discard'>;
 
@@ -18,21 +21,32 @@ const STAGE_LABELS: Partial<Record<PendingStage, string>> = {
 const KIND_WORDS = { AUDIO: 'the recording', TRANSCRIPT: 'the transcription', COMPOSED: 'the draft', APPROVED: 'the approved text' } as const;
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+const noteTitle = (iso: string) => {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return `Voice note – ${day}, ${time}`;
+};
 const listWords = (w: string[]) => (w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : (w[0] ?? 'nothing'));
 
-/** Pending items: stage and next action only, never content (US3, FR-038, FR-039). */
+/** Journal screen: pending items (stage and next action only, never content; US3, FR-038, FR-039). */
 export function Pending({
   api,
   onOpen,
   localCount,
   uploadLocal,
   syncReminders,
+  googleStatus,
+  children,
 }: {
   api: Api;
   onOpen: (id: string) => void;
   localCount: number;
   uploadLocal: () => Promise<unknown>;
   syncReminders: (items: PendingListItem[]) => Promise<{ enabled: boolean }>;
+  googleStatus?: Me['google']['status'];
+  /** Shown under the title, above the pending panel (unexpected-change flags). */
+  children?: ReactNode;
 }) {
   const [items, setItems] = useState<PendingListItem[] | null>(null);
   const [remindersOn, setRemindersOn] = useState(true);
@@ -62,8 +76,11 @@ export function Pending({
     void load();
   }, [load]);
 
+  const count = items?.length ?? 0;
   return (
-    <Panel title="Pending">
+    <>
+      <ScreenTitle title="Journal" />
+      {children}
       {error && (
         <p role="alert" className="cl-error">
           {error}
@@ -75,42 +92,62 @@ export function Pending({
           {`Upload ${localCount} recording${localCount > 1 ? 's' : ''}`}
         </Button>
       )}
-      {items?.length === 0 && <p>Nothing is waiting.</p>}
-      {!!items?.length && (
-        <ul aria-label="Pending entries" className="cl-pending">
-          {items.map((item) => (
-            <li key={item.id} className="cl-pending__item">
-              <strong>{STAGE_LABELS[item.stage]}</strong>
-              {item.lastFailure && <p>{FAILURE_MESSAGES[item.lastFailure]}</p>}
-              {item.remindDue && <p>This entry will be deleted automatically on {date(item.deleteAt)} unless you finish or discard it.</p>}
-              {item.stage === 'READY_FOR_REVIEW' && <Button variant="primary" onClick={() => onOpen(item.id)}>Continue review</Button>}
-              {(item.action === 'RETRY' || item.action === 'RETRY_LATER') && (
-                <Button onClick={() => void guard(async () => (await api.retry(item.id), await load()))}>Retry now</Button>
-              )}
-              {item.action === 'RECONNECT_GOOGLE' && <p>Reconnect Google from the banner above, then retry.</p>}
-              <Button onClick={() => void guard(async () => setConfirming({ id: item.id, ...(await api.discardPreview(item.id)) }))}>Discard…</Button>
-              {confirming?.id === item.id && (
-                <div role="group" aria-label="Confirm discard" className="cl-confirm">
-                  <p>This permanently deletes {listWords(confirming.deletes.map((k) => KIND_WORDS[k as keyof typeof KIND_WORDS]))}.</p>
-                  <Button
-                    variant="primary"
-                    onClick={() =>
-                      void guard(async () => {
-                        await api.discard(item.id);
-                        setConfirming(null);
-                        await load();
-                      })
-                    }
-                  >
-                    Delete permanently
-                  </Button>
-                  <Button onClick={() => setConfirming(null)}>Keep it</Button>
+      <Panel title="Pending entries" icon="clock" tone={count ? 'attention' : undefined} className="cl-pending-panel">
+        {count > 0 && <span className="cl-panel-count">{count === 1 ? '1 item' : `${count} items`}</span>}
+        {items?.length === 0 && <p>Nothing is waiting.</p>}
+        {!!items?.length && (
+          <ul aria-label="Pending entries" className="cl-pending">
+            {items.map((item) => (
+              <li key={item.id} className="cl-pending__item">
+                <div className="cl-pending__head">
+                  <Icon name="mic" />
+                  <div>
+                    <strong>{noteTitle(item.createdAt)}</strong>
+                    <span>{STAGE_LABELS[item.stage]}</span>
+                  </div>
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
+                {item.lastFailure && <p>{FAILURE_MESSAGES[item.lastFailure]}</p>}
+                {item.remindDue && <p>This entry will be deleted automatically on {date(item.deleteAt)} unless you finish or discard it.</p>}
+                {item.action === 'RECONNECT_GOOGLE' && <p>Reconnect Google from the banner above, then retry.</p>}
+                <div className="cl-actions">
+                  {(item.action === 'RETRY' || item.action === 'RETRY_LATER') && (
+                    <Button onClick={() => void guard(async () => (await api.retry(item.id), await load()))}>
+                      <Icon name="retry" />
+                      Retry
+                    </Button>
+                  )}
+                  {item.stage === 'READY_FOR_REVIEW' && (
+                    <Button variant="primary" onClick={() => onOpen(item.id)}>
+                      <Icon name="pencil" />
+                      Review
+                    </Button>
+                  )}
+                  <Button onClick={() => void guard(async () => setConfirming({ id: item.id, ...(await api.discardPreview(item.id)) }))}>Discard…</Button>
+                </div>
+                {confirming?.id === item.id && (
+                  <div role="group" aria-label="Confirm discard" className="cl-confirm">
+                    <p>This permanently deletes {listWords(confirming.deletes.map((k) => KIND_WORDS[k as keyof typeof KIND_WORDS]))}.</p>
+                    <Button
+                      variant="primary"
+                      onClick={() =>
+                        void guard(async () => {
+                          await api.discard(item.id);
+                          setConfirming(null);
+                          await load();
+                        })
+                      }
+                    >
+                      Delete permanently
+                    </Button>
+                    <Button onClick={() => setConfirming(null)}>Keep it</Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <Destination title="Google Docs" detail="Captain’s Log journal" status={googleStatus} />
+    </>
   );
 }

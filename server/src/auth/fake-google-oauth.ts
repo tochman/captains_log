@@ -10,7 +10,7 @@ const s256 = (v: string) => createHash('sha256').update(v).digest('base64url');
  * config requires real Google credentials there.
  */
 export function createFakeGoogleOAuth(consentUrl = 'https://accounts.fake-google.test/o/oauth2/v2/auth') {
-  const codes = new Map<string, { challenge: string; redirectUri: string; sub: string; scopes: string[] }>();
+  const codes = new Map<string, { challenge: string; redirectUri: string; sub: string; name: string | null; scopes: string[] }>();
   const revoked = new Set<string>();
   const revokeCalls: string[] = [];
   const issued: string[] = [];
@@ -33,7 +33,7 @@ export function createFakeGoogleOAuth(consentUrl = 'https://accounts.fake-google
       const wantsDrive = c.scopes.some((s) => s.endsWith('/drive.file'));
       const refreshToken = wantsDrive ? `rt-${randomBytes(6).toString('hex')}` : null;
       if (refreshToken) issued.push(refreshToken);
-      return { sub: c.sub, scopes: c.scopes, refreshToken };
+      return { sub: c.sub, name: c.name, scopes: c.scopes, refreshToken };
     },
     async refreshAccessToken(rt) {
       if (revoked.has(rt)) throw new ProviderError('AUTH_REVOKED');
@@ -53,13 +53,14 @@ export function createFakeGoogleOAuth(consentUrl = 'https://accounts.fake-google
     revokeExternally: () => issued.forEach((t) => revoked.add(t)),
     failRevoke: () => (failRevoke = true),
     /** Simulate the owner consenting in Custom Tabs; returns the callback query Google would send. */
-    consent(authorizeUrl: string, o: { sub: string; scopes?: string[] }) {
+    consent(authorizeUrl: string, o: { sub: string; name?: string; scopes?: string[] }) {
       const u = new URL(authorizeUrl);
       const code = `code-${randomBytes(6).toString('hex')}`;
       codes.set(code, {
         challenge: u.searchParams.get('code_challenge')!,
         redirectUri: u.searchParams.get('redirect_uri')!,
         sub: o.sub,
+        name: o.name ?? null,
         scopes: o.scopes ?? u.searchParams.get('scope')!.split(' '),
       });
       return `code=${code}&state=${encodeURIComponent(u.searchParams.get('state')!)}`;

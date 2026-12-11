@@ -6,7 +6,8 @@ import { createFlowStore, pkcePair, type GoogleOAuth } from '../../auth/oauth';
 import { HttpError } from '../../errors';
 import { readCookie, SESSION_COOKIE } from '../app';
 
-const SIGNIN_SCOPES = ['openid', 'email'];
+// `profile` only for the display name in the header (owner decision, 2026-12-11).
+const SIGNIN_SCOPES = ['openid', 'email', 'profile'];
 const STATE_TTL_MS = 10 * 60_000;
 const APP_CODE_TTL_MS = 60_000; // FR-003: the only credential ever in a URL, single-use, 60 s
 const SESSION_MAX_AGE_S = 90 * 86_400;
@@ -35,7 +36,7 @@ export const appReturn = (publicUrl: string, query: string) => `${publicUrl}/app
 export function registerAuthRoutes(app: FastifyInstance, d: AuthDeps & { sessions: SessionStore }) {
   const redirectUri = `${d.publicUrl}/api/auth/signin/callback`;
   const states = createFlowStore<{ verifier: string }>(d.now, STATE_TTL_MS);
-  const appCodes = createFlowStore<true>(d.now, APP_CODE_TTL_MS);
+  const appCodes = createFlowStore<{ name: string | null }>(d.now, APP_CODE_TTL_MS);
 
   app.get('/api/auth/signin/start', async (_req, reply: FastifyReply) => {
     const { verifier, challenge } = pkcePair();
@@ -53,15 +54,16 @@ export function registerAuthRoutes(app: FastifyInstance, d: AuthDeps & { session
       throw badRequest();
     });
     if (identity.sub !== d.ownerSub) throw forbidden();
-    return reply.redirect(appReturn(d.publicUrl, `code=${appCodes.issue(true)}`));
+    return reply.redirect(appReturn(d.publicUrl, `code=${appCodes.issue({ name: identity.name })}`));
   });
 
   app.post('/api/auth/session', async (req, reply) => {
     const code = (req.body as { code?: unknown } | undefined)?.code;
-    if (typeof code !== 'string' || !appCodes.consume(code)) {
+    const flow = typeof code === 'string' ? appCodes.consume(code) : undefined;
+    if (!flow) {
       throw new HttpError(401, { error: { code: 'UNAUTHENTICATED', message: 'Sign-in expired. Please sign in again.', action: 'SIGN_IN' } });
     }
-    const { token } = d.sessions.create();
+    const { token } = d.sessions.create(flow.name);
     return reply.header('set-cookie', cookie(token, SESSION_MAX_AGE_S)).code(204).send();
   });
 

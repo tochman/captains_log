@@ -1,0 +1,123 @@
+import { randomUUID } from 'node:crypto';
+import { ProviderError, RevisionConflict } from '../errors';
+import { bodyFromBlocks, paragraphsFor, reindex, type DocsBody } from '../journal/docs-model';
+import type { InsertPlan, JournalStore } from '../journal/store';
+
+interface Doc {
+  body: DocsBody;
+  revision: number;
+  namedRanges: Set<string>;
+  lastModifiedByOwner: boolean;
+  writes: number;
+}
+
+/** In-memory stand-in for Drive + Docs. Faults: `docs:lost-confirmation`, `docs:changed-by-other`. */
+export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
+  const faults = new Set(opts.faults ?? []);
+  const docs = new Map<string, Doc>();
+  const children: { parent: string; name: string; id: string; kind: 'folder' | 'document' }[] = [];
+  const manifests = new Map<string, string>();
+  const externallyChanged = new Set<string>();
+
+  function ensure(parent: string, name: string, kind: 'folder' | 'document') {
+    const existing = children.find((c) => c.parent === parent && c.name === name && c.kind === kind);
+    if (existing) return { id: existing.id, created: false };
+    const id = `${kind === 'folder' ? 'folder' : 'doc'}-${randomUUID()}`;
+    children.push({ parent, name, id, kind });
+    if (kind === 'document') store.seedDocument(id, bodyFromBlocks([]));
+    return { id, created: true };
+  }
+
+  const get = (id: string) => {
+    const d = docs.get(id);
+    if (!d) throw new ProviderError('PERMISSION_DENIED');
+    return d;
+  };
+
+  const store: JournalStore & {
+    seedDocument(id: string, body: DocsBody): void;
+    seedChild(parent: string, child: { id: string; name: string; kind: 'folder' | 'document' }): void;
+    seedManifestRaw(rootId: string, text: string): void;
+    simulateExternalEdit(id: string): void;
+    deleteManifest(rootId: string): void;
+    writeCount(id: string): number;
+    peekRevision(id: string): string;
+  } = {
+    seedDocument(id, body) {
+      docs.set(id, { body, revision: 1, namedRanges: new Set(), lastModifiedByOwner: true, writes: 0 });
+    },
+    seedChild(parent, child) {
+      children.push({ parent, ...child });
+      if (child.kind === 'document') store.seedDocument(child.id, bodyFromBlocks([]));
+    },
+    simulateExternalEdit(id) {
+      const d = get(id);
+      d.revision++;
+      d.lastModifiedByOwner = false;
+    },
+    seedManifestRaw: (rootId, text) => void manifests.set(rootId, text),
+    deleteManifest: (rootId) => void manifests.delete(rootId),
+    writeCount: (id) => get(id).writes,
+    peekRevision: (id) => `rev-${get(id).revision}`,
+
+    async readDocument(id) {
+      const d = get(id);
+      // Another account edits the document once, after the app's first write to it (V10).
+      if (faults.has('docs:changed-by-other') && d.writes > 0 && !externallyChanged.has(id)) {
+        externallyChanged.add(id);
+        d.revision++;
+        d.lastModifiedByOwner = false;
+      }
+      return { revisionId: `rev-${d.revision}`, body: structuredClone(d.body), namedRanges: [...d.namedRanges] };
+    },
+
+    async applyInsert(id, requiredRevisionId, plan: InsertPlan) {
+      const d = get(id);
+      if (requiredRevisionId !== `rev-${d.revision}`) throw new RevisionConflict();
+      const at = d.body.content.findIndex((el) => el.paragraph && el.startIndex === plan.index);
+      if (at < 0) throw new Error(`insert index ${plan.index} is not a paragraph boundary`);
+      const content = [...d.body.content];
+      content.splice(at, 0, ...paragraphsFor(plan.blocks));
+      d.body = { content: reindex(content) };
+      d.namedRanges.add(plan.operationRange.name);
+      d.revision++;
+      d.writes++;
+      d.lastModifiedByOwner = true;
+      if (faults.delete('docs:lost-confirmation')) throw new ProviderError('TRANSIENT');
+      return { revisionId: `rev-${d.revision}` };
+    },
+
+    async getRevisionMetadata(id) {
+      return { modifiedTime: new Date().toISOString(), modifiedByOwner: get(id).lastModifiedByOwner };
+    },
+
+    async ensureFolder(parentId, name) {
+      return ensure(parentId, name, 'folder');
+    },
+
+    async ensureMonthlyDocument(folderId, title) {
+      return ensure(folderId, title, 'document');
+    },
+
+    async listChildren(folderId) {
+      return children.filter((c) => c.parent === folderId).map(({ id, name, kind }) => ({ id, name, kind }));
+    },
+
+    async readManifest(rootId) {
+      const raw = manifests.get(rootId);
+      if (raw === undefined) return null;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return raw;
+      }
+    },
+
+    async writeManifest(rootId, manifest) {
+      manifests.set(rootId, JSON.stringify(manifest, null, 2));
+    },
+  };
+  return store;
+}
+
+export type FakeJournalStore = ReturnType<typeof createFakeJournalStore>;

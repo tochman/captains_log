@@ -1,0 +1,314 @@
+{
+  "content": [
+    {
+      "endIndex": 1,
+      "sectionBreak": {}
+    },
+    {
+      "endIndex": 18,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "10 december 2026\n"
+            },
+            "startIndex": 1,
+            "endIndex": 18
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 1
+    },
+    {
+      "endIndex": 19,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 18,
+            "endIndex": 19
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 18
+    },
+    {
+      "endIndex": 52,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "Fictional: Swedish typed marker.\n"
+            },
+            "startIndex": 19,
+            "endIndex": 52
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 19
+    },
+    {
+      "endIndex": 53,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 52,
+            "endIndex": 53
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 52
+    },
+    {
+      "endIndex": 70,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "December 9, 2026\n"
+            },
+            "startIndex": 53,
+            "endIndex": 70
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 53
+    },
+    {
+      "endIndex": 71,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 70,
+            "endIndex": 71
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 70
+    },
+    {
+      "endIndex": 99,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "Fictional: US typed marker.\n"
+            },
+            "startIndex": 71,
+            "endIndex": 99
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 71
+    },
+    {
+      "endIndex": 100,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 99,
+            "endIndex": 100
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 99
+    },
+    {
+      "endIndex": 116,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "8 December 2026\n"
+            },
+            "startIndex": 100,
+            "endIndex": 116
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 100
+    },
+    {
+      "endIndex": 117,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 116,
+            "endIndex": 117
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 116
+    },
+    {
+      "endIndex": 150,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "Fictional: British typed marker.\n"
+            },
+            "startIndex": 117,
+            "endIndex": 150
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 117
+    },
+    {
+      "endIndex": 151,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 150,
+            "endIndex": 151
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 150
+    },
+    {
+      "endIndex": 162,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "2026-12-07\n"
+            },
+            "startIndex": 151,
+            "endIndex": 162
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 151
+    },
+    {
+      "endIndex": 163,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 162,
+            "endIndex": 163
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 162
+    },
+    {
+      "endIndex": 192,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "Fictional: ISO typed marker.\n"
+            },
+            "startIndex": 163,
+            "endIndex": 192
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 163
+    },
+    {
+      "endIndex": 193,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 192,
+            "endIndex": 193
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 192
+    },
+    {
+      "endIndex": 194,
+      "paragraph": {
+        "elements": [
+          {
+            "textRun": {
+              "content": "\n"
+            },
+            "startIndex": 193,
+            "endIndex": 194
+          }
+        ],
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        }
+      },
+      "startIndex": 193
+    }
+  ]
+}

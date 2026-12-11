@@ -8,11 +8,11 @@
 
 **Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
 
-**Status:** 📋 Planned
+**Status:** 🚧 In progress
 
 ## User Stories
 
-**US-0301: Connect a Google account** 📋 Planned
+**US-0301: Connect a Google account** 🚧 In progress
 - As a **journal user**, in order to **save entries in my own Google Drive**, I would like to **connect my Google account to the application securely**.
 - **Epic:** EPIC-03
 - **Priority:** High
@@ -26,7 +26,7 @@
   - [ ] The user can disconnect the Google account.
 - **Dependencies:** US-0501
 
-**US-0302: Organise the journal by year and month** 📋 Planned
+**US-0302: Organise the journal by year and month** 🚧 In progress
 - As a **journal user**, in order to **keep a long-running journal manageable**, I would like to **store journal documents in a year-based folder structure with one document per month**.
 - **Epic:** EPIC-03
 - **Priority:** High
@@ -40,7 +40,7 @@
   - [ ] Existing manually written journal content is preserved; the application does not replace or reformat the entire document.
 - **Dependencies:** US-0301
 
-**US-0303: Insert a new entry at the top of the current day's entries** 📋 Planned
+**US-0303: Insert a new entry at the top of the current day's entries** 🚧 In progress
 - As a **journal user**, in order to **keep the newest journal content at the top**, I would like to **have each approved entry inserted under today's date and before older entries**.
 - **Epic:** EPIC-03
 - **Priority:** High
@@ -58,7 +58,7 @@
   - [ ] The application confirms success only after Google Docs confirms the update.
 - **Dependencies:** US-0302, US-0203
 
-**US-0304: Preserve and work with an existing journal document structure** 📋 Planned
+**US-0304: Preserve and work with an existing journal document structure** 🚧 In progress
 - As a **journal user**, in order to **continue using my handwritten and previously maintained journal**, I would like to **have the application recognise the journal introduction and existing date headings without rebuilding the document**.
 - **Epic:** EPIC-03
 - **Priority:** High
@@ -76,7 +76,7 @@
   - [ ] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
 - **Dependencies:** US-0302, US-0303
 
-**US-0305: Recover safely when Google Docs cannot save an approved entry** 📋 Planned
+**US-0305: Recover safely when Google Docs cannot save an approved entry** 🚧 In progress
 - As a **journal user**, in order to **avoid losing an entry when Google Docs is temporarily unavailable**, I would like **the approved journal text to remain safely queued until Google confirms that it has been saved**.
 - **Epic:** EPIC-03
 - **Priority:** High
@@ -98,7 +98,7 @@
 - **Dependencies:** US-0303, US-0203, US-0503
 
 
-**US-0307: Maintain a journal metadata manifest in Google Drive** 📋 Planned
+**US-0307: Maintain a journal metadata manifest in Google Drive** 🚧 In progress
 - As a **journal user**, in order to **let Captain's Log reliably locate and manage my journal documents**, I would like **a separate metadata document in my Google Drive that describes the journal's organisation and identifies the currently active document**.
 - **Epic:** EPIC-03
 - **Priority:** High

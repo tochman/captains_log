@@ -8,11 +8,11 @@
 
 **Stories:** US-0101, US-0102, US-0103
 
-**Status:** 📋 Planned
+**Status:** 🚧 In progress
 
 ## User Stories
 
-**US-0101: Record a journal entry using push to talk** 📋 Planned
+**US-0101: Record a journal entry using push to talk** 🚧 In progress
 - As a **journal user**, in order to **capture thoughts without typing**, I would like to **record an entry by pressing a prominent voice control in the Android application**.
 - **Epic:** EPIC-01
 - **Priority:** High
@@ -27,7 +27,7 @@
   - [ ] The captured audio is sent to the application backend for transcription.
 - **Dependencies:** US-0601, US-0501
 
-**US-0102: Review the captured recording before processing** 📋 Planned
+**US-0102: Review the captured recording before processing** 🚧 In progress
 - As a **journal user**, in order to **avoid submitting an accidental recording**, I would like to **see that a recording has completed and be able to discard it or continue**.
 - **Epic:** EPIC-01
 - **Priority:** High
@@ -39,7 +39,7 @@
   - [ ] The interface prevents accidental duplicate submissions while a recording is being processed.
 - **Dependencies:** US-0101
 
-**US-0103: Handle recording and upload failures** 📋 Planned
+**US-0103: Handle recording and upload failures** 🚧 In progress
 - As a **journal user**, in order to **know whether my spoken entry has been captured**, I would like to **receive clear feedback when recording or upload fails**.
 - **Epic:** EPIC-01
 - **Priority:** High

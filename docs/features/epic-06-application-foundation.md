@@ -8,7 +8,7 @@
 
 **Stories:** US-0601, US-0602, US-0603, US-0604, US-0605
 
-**Status:** 📋 Planned
+**Status:** 🚧 In progress
 
 ## Accepted Platform Scope
 
@@ -18,7 +18,7 @@
 
 ## User Stories
 
-**US-0601: Provide the Android hybrid application** 📋 Planned
+**US-0601: Provide the Android hybrid application** 🚧 In progress
 - As a **journal user**, in order to **record entries from my Android phone**, I would like to **use a simple hybrid application designed for Android**.
 - **Epic:** EPIC-06
 - **Priority:** High
@@ -32,7 +32,7 @@
   - [ ] The selected hybrid approach keeps client and backend responsibilities clear and does not expose server-side credentials or tokens to the app.
 - **Dependencies:** None
 
-**US-0602: Keep the journal workflow simple** 📋 Planned
+**US-0602: Keep the journal workflow simple** 🚧 In progress
 - As a **journal user**, in order to **capture a thought quickly**, I would like to **complete the normal recording-to-save flow with as few steps as practical**.
 - **Epic:** EPIC-06
 - **Priority:** High
@@ -56,7 +56,7 @@
   - [ ] Installation and updates do not imply offline recording, transcription or journal editing unless separately specified.
 - **Dependencies:** US-0601
 
-**US-0604: View and recover pending journal entries** 📋 Planned
+**US-0604: View and recover pending journal entries** 🚧 In progress
 - As a **journal user**, in order to **continue an interrupted journal entry without starting over**, I would like **to see pending entries, understand what happened and resume or discard them**.
 - **Epic:** EPIC-06
 - **Priority:** High
@@ -74,7 +74,7 @@
 - **Dependencies:** US-0204, US-0305, US-0503, US-0601, US-0602
 
 
-**US-0605: Provide a mobile-first LCARS-inspired interface** 📋 Planned
+**US-0605: Provide a mobile-first LCARS-inspired interface** 🚧 In progress
 - As a **journal user**, in order to **enjoy a distinctive and engaging journal experience on my phone**, I would like **Captain's Log to use a responsive LCARS-inspired visual language designed around mobile use**.
 - **Epic:** EPIC-06
 - **Priority:** Medium

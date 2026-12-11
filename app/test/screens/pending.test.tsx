@@ -1,0 +1,106 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Pending } from '../../src/screens/Pending';
+import { App } from '../../src/App';
+
+const A = '11111111-1111-4111-8111-111111111111';
+const B = '22222222-2222-4222-8222-222222222222';
+const C = '33333333-3333-4333-8333-333333333333';
+const base = { createdAt: '2026-12-11T10:00:00.000Z', remindDue: null, remindAt: '2027-01-03T10:00:00.000Z', noticeAt: '2027-01-10T10:00:00.000Z', deleteAt: '2027-01-17T10:00:00.000Z' };
+const items = [
+  { ...base, id: A, stage: 'COMPOSITION_NEEDS_ACTION', lastFailure: 'RETRIES_EXHAUSTED', action: 'RETRY' },
+  { ...base, id: B, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE', remindDue: 'DELETE_NOTICE' },
+  { ...base, id: C, stage: 'SAVE_NEEDS_ACTION', lastFailure: 'AUTH_REVOKED', action: 'RECONNECT_GOOGLE' },
+];
+
+function setup(over: Partial<{ remindersOn: boolean; localCount: number }> = {}) {
+  const api = {
+    listItems: vi.fn(async () => items),
+    retry: vi.fn(async () => ({ id: A, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE' })),
+    discardPreview: vi.fn(async () => ({ deletes: ['AUDIO', 'TRANSCRIPT'] })),
+    discard: vi.fn(async () => {}),
+  };
+  const onOpen = vi.fn();
+  const uploadLocal = vi.fn(async () => ({ uploaded: 1, remaining: 0 }));
+  const syncReminders = vi.fn(async () => ({ enabled: over.remindersOn ?? true }));
+  render(
+    <Pending
+      api={api as unknown as Parameters<typeof Pending>[0]['api']}
+      onOpen={onOpen}
+      localCount={over.localCount ?? 0}
+      uploadLocal={uploadLocal}
+      syncReminders={syncReminders}
+    />,
+  );
+  return { api, onOpen, uploadLocal, syncReminders };
+}
+
+describe('Pending screen (FR-038, FR-039)', () => {
+  it('lists stage and next action only, and syncs reminders', async () => {
+    const { syncReminders } = setup();
+    const list = await screen.findByRole('list', { name: 'Pending entries' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('Composing');
+    expect(rows[0]).toHaveTextContent('Automatic retries did not succeed');
+    expect(rows[1]).toHaveTextContent('Ready for review');
+    expect(rows[1]).toHaveTextContent(/will be deleted automatically on/i);
+    expect(rows[2]).toHaveTextContent('Reconnect Google');
+    expect(syncReminders).toHaveBeenCalledWith(items);
+  });
+
+  it('retries an item and continues one that is ready', async () => {
+    const { api, onOpen } = setup();
+    await screen.findByRole('list', { name: 'Pending entries' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry now' })[0]!);
+    expect(api.retry).toHaveBeenCalledWith(A);
+    expect(api.listItems).toHaveBeenCalledTimes(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue review' }));
+    expect(onOpen).toHaveBeenCalledWith(B);
+  });
+
+  it('discard states what will be deleted and deletes only after confirmation', async () => {
+    const { api } = setup();
+    await screen.findByRole('list', { name: 'Pending entries' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Discard…' })[0]!);
+    const dialog = await screen.findByRole('group', { name: 'Confirm discard' });
+    expect(dialog).toHaveTextContent('the recording and the transcription');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep it' }));
+    expect(api.discard).not.toHaveBeenCalled();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Discard…' })[0]!);
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Confirm discard' })).getByRole('button', { name: 'Delete permanently' }));
+    expect(api.discard).toHaveBeenCalledWith(A);
+  });
+
+  it('shows the reminders-off banner and uploads recordings kept on the phone', async () => {
+    const { uploadLocal } = setup({ remindersOn: false, localCount: 2 });
+    expect(await screen.findByText(/reminders are off/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Upload 2 recordings' }));
+    expect(uploadLocal).toHaveBeenCalled();
+  });
+
+  it('shows a plain empty state and errors', async () => {
+    const api = { listItems: vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('x')), retry: vi.fn(), discardPreview: vi.fn(), discard: vi.fn() };
+    const props = { onOpen: vi.fn(), localCount: 0, uploadLocal: vi.fn(), syncReminders: vi.fn(async () => ({ enabled: true })) };
+    const { unmount } = render(<Pending api={api as unknown as Parameters<typeof Pending>[0]['api']} {...props} />);
+    expect(await screen.findByText('Nothing is waiting.')).toBeInTheDocument();
+    unmount();
+    render(<Pending api={api as unknown as Parameters<typeof Pending>[0]['api']} {...props} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+  });
+});
+
+describe('attention indicator (FR-039)', () => {
+  it('shows a count on Pending without displacing the record control or showing content', () => {
+    render(<App attention={2} screens={{ record: () => <button>Tap to record</button>, pending: () => <p>p</p>, account: () => <p>a</p> }} />);
+    expect(screen.getByRole('button', { name: 'Tap to record' })).toBeInTheDocument();
+    const pending = screen.getByRole('button', { name: 'Pending, 2 need attention' });
+    expect(pending).toHaveTextContent('Pending2');
+  });
+
+  it('shows no badge when nothing needs attention', () => {
+    render(<App attention={0} screens={{ record: () => null, pending: () => null, account: () => null }} />);
+    expect(screen.getByRole('button', { name: 'Pending' })).toBeInTheDocument();
+  });
+});

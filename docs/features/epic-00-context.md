@@ -8,11 +8,11 @@
 
 **Stories:** US-0001, US-0002, US-0003
 
-**Status:** 📋 Planned
+**Status:** 🚧 In progress
 
 ## User Stories
 
-**US-0001: Select and document the core application stack** 📋 Planned
+**US-0001: Select and document the core application stack** 🚧 In progress
 - As a **project maintainer**, in order to **build Captain's Log on a maintainable technical foundation**, I would like to **evaluate and select the core technologies for its Android hybrid application and backend**.
 - **Epic:** EPIC-00
 - **Priority:** High
@@ -42,7 +42,7 @@
   - [ ] Backup destination and retention policies remain open until decided; platform selection does not imply either policy.
 - **Dependencies:** US-0001
 
-**US-0003: Select development and test tooling** 📋 Planned
+**US-0003: Select development and test tooling** 🚧 In progress
 - As a **project contributor**, in order to **make changes safely and reproduce quality checks**, I would like **the development, test and coverage tooling to be selected to fit the accepted application stack**.
 - **Epic:** EPIC-00
 - **Priority:** High

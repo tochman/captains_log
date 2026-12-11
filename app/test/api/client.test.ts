@@ -1,0 +1,128 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createApiClient, ApiError } from '../../src/api/client';
+
+const ID = '11111111-1111-4111-8111-111111111111';
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+describe('API client', () => {
+  it('sends credentials and parses typed responses', async () => {
+    const fetchImpl = vi.fn(async () => json(200, { id: ID, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE' }));
+    const api = createApiClient('https://example.test', fetchImpl);
+    expect((await api.getItem(ID)).stage).toBe('READY_FOR_REVIEW');
+    expect(fetchImpl).toHaveBeenCalledWith(`https://example.test/api/items/${ID}`, expect.objectContaining({ credentials: 'include' }));
+  });
+
+  it('uploads audio with PUT and the right content type', async () => {
+    const fetchImpl = vi.fn(async () => json(202, { id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' }));
+    const api = createApiClient('', fetchImpl);
+    await api.uploadAudio(ID, new Blob(['x'], { type: 'audio/webm' }));
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/api/items/${ID}/audio`);
+    expect(init.method).toBe('PUT');
+    expect(new Headers(init.headers).get('content-type')).toBe('audio/webm');
+  });
+
+  it('posts approval text and fetches review payloads', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, { id: ID, transcript: 't', composed: 'c', uncertainSpans: [] }))
+      .mockResolvedValueOnce(json(202, { id: ID, stage: 'AWAITING_SAVE', lastFailure: null, action: 'NONE' }));
+    const api = createApiClient('', fetchImpl);
+    expect((await api.getReview(ID)).composed).toBe('c');
+    await api.approve(ID, 'final text');
+    expect(fetchImpl.mock.calls[1]![1]).toMatchObject({ method: 'POST', body: JSON.stringify({ text: 'final text' }) });
+  });
+
+  it('turns error bodies into ApiError with code and action', async () => {
+    const api = createApiClient('', async () =>
+      json(401, { error: { code: 'UNAUTHENTICATED', message: 'Please sign in to continue.', action: 'SIGN_IN' } }),
+    );
+    await expect(api.getItem(ID)).rejects.toMatchObject({ code: 'UNAUTHENTICATED', action: 'SIGN_IN', status: 401 });
+  });
+
+  it('falls back to a generic error for malformed or network failures', async () => {
+    const bad = createApiClient('', async () => new Response('<html>', { status: 502 }));
+    await expect(bad.getItem(ID)).rejects.toBeInstanceOf(ApiError);
+    const offline = createApiClient('', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(offline.getItem(ID)).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+});
+
+describe('API client defaults', () => {
+  it('uses global fetch and a generic content type for untyped audio', async () => {
+    const spy = vi.fn(async () => json(202, { id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' }));
+    vi.stubGlobal('fetch', spy);
+    await createApiClient('').uploadAudio(ID, new Blob(['x']));
+    expect(new Headers((spy.mock.calls[0] as unknown as [string, RequestInit])[1].headers).get('content-type')).toBe('application/octet-stream');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('discard', () => {
+  it('sends an explicit confirmation and accepts an empty 204', async () => {
+    const spy = vi.fn(async () => new Response(null, { status: 204 }));
+    await expect(createApiClient('', spy).discard(ID)).resolves.toBeUndefined();
+    const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/api/items/${ID}`);
+    expect(init.method).toBe('DELETE');
+    expect(JSON.parse(init.body as string)).toEqual({ confirm: true });
+  });
+});
+
+describe('auth endpoints', () => {
+  it('me, session exchange, sign-out and Google connect/disconnect', async () => {
+    const spy = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/api/me')) return json(200, { owner: true, google: { status: 'CONNECTED' }, attentionCount: 2 });
+      if (url.endsWith('/connect/start')) return json(200, { url: 'https://accounts.google.test/x' });
+      if (url.endsWith('/google/connection')) return json(200, { revokedAtGoogle: false });
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+      return new Response(null, { status: 204 });
+    });
+    const c = createApiClient('', spy);
+    expect((await c.me()).attentionCount).toBe(2);
+    await c.createSession('code-1');
+    expect(JSON.parse((spy.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)).toEqual({ code: 'code-1' });
+    await c.signOut();
+    expect(await c.startGoogleConnect()).toEqual({ url: 'https://accounts.google.test/x' });
+    expect(await c.disconnectGoogle()).toEqual({ revokedAtGoogle: false });
+    spy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await c.disconnectGoogle()).toEqual({ revokedAtGoogle: true });
+  });
+});
+
+describe('pending endpoints', () => {
+  it('lists items, retries and previews a discard', async () => {
+    const item = { id: ID, stage: 'SAVE_NEEDS_ACTION', createdAt: '2026-12-11T10:00:00.000Z', lastFailure: 'UNKNOWN', action: 'RETRY', remindDue: null, remindAt: '2027-01-03T10:00:00.000Z', noticeAt: '2027-01-10T10:00:00.000Z', deleteAt: '2027-01-17T10:00:00.000Z' };
+    const spy = vi.fn(async (url: string) => {
+      if (url.endsWith('/api/items')) return json(200, [item]);
+      if (url.endsWith('/retry')) return json(202, { id: ID, stage: 'AWAITING_SAVE', lastFailure: null, action: 'NONE' });
+      return json(200, { deletes: ['APPROVED'] });
+    });
+    const c = createApiClient('', spy);
+    expect(await c.listItems()).toEqual([item]);
+    expect((await c.retry(ID)).stage).toBe('AWAITING_SAVE');
+    expect(await c.discardPreview(ID)).toEqual({ deletes: ['APPROVED'] });
+  });
+});
+
+describe('flags', () => {
+  it('lists flags and acknowledges one', async () => {
+    const calls: [string, RequestInit | undefined][] = [];
+    const flag = { documentId: 'doc-1', flaggedAt: '2026-12-11T10:00:00.000Z', modifiedTime: null, modifiedByOwner: null, historyMayBeIncomplete: true };
+    const api = createApiClient('https://x.test', async (u, i) => {
+      calls.push([u, i]);
+      return u.endsWith('/api/flags') ? new Response(JSON.stringify([flag])) : new Response(null, { status: 204 });
+    });
+    expect(await api.flags()).toEqual([flag]);
+    await api.acknowledgeFlag('doc/1');
+    expect(calls[1]).toEqual(['https://x.test/api/flags/doc%2F1/acknowledge', expect.objectContaining({ method: 'POST' })]);
+  });
+});
+
+it('fetches the privacy information', async () => {
+  const info = { providers: [{ role: 'SIGN_IN', provider: 'Google sign-in', receives: 'x', purpose: 'y', retention: 'z' }] };
+  const api = createApiClient('https://x.test', async () => new Response(JSON.stringify(info)));
+  expect(await api.privacy()).toEqual(info);
+});

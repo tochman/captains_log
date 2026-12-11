@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Captain\'s Log</string>
+    <string name="title_activity_main">Captain\'s Log</string>
+    <string name="package_name">org.captainslog.app</string>
+    <string name="custom_url_scheme">org.captainslog.app</string>
+</resources>

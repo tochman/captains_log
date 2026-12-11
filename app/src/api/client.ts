@@ -1,0 +1,111 @@
+import {
+  DiscardPreview,
+  Flag,
+  PrivacyInfo,
+  ErrorBody,
+  ItemStatus,
+  Me,
+  PendingListItem,
+  ReviewPayload,
+  type Action,
+} from '@captains-log/shared';
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    readonly action: Action,
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+/**
+ * Typed client for contracts/http-api.md. On Android, Capacitor's native HTTP layer handles
+ * this fetch, so the HttpOnly session cookie lives in the native cookie store (research.md §R2).
+ */
+export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) => fetch(u, i)) {
+  async function call<T>(
+    path: string,
+    parse: (v: unknown) => T,
+    init: RequestInit = {},
+  ): Promise<T> {
+    let res: Response;
+    try {
+      res = await fetchImpl(`${baseUrl}${path}`, { ...init, credentials: 'include' });
+    } catch {
+      throw new ApiError('NETWORK', 'RETRY', 0, 'No connection. Check your network and try again.');
+    }
+    const body: unknown = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const err = ErrorBody.safeParse(body);
+      if (err.success)
+        throw new ApiError(
+          err.data.error.code,
+          err.data.error.action,
+          res.status,
+          err.data.error.message,
+        );
+      throw new ApiError(
+        'INTERNAL',
+        'RETRY',
+        res.status,
+        'Something went wrong. Please try again.',
+      );
+    }
+    return parse(body);
+  }
+
+  const json = (method: string, body?: unknown): RequestInit => ({
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const none = () => undefined;
+
+  return {
+    me: () => call('/api/me', Me.parse),
+    /** Exchanges the single-use App Link code; the server answers with the HttpOnly session cookie. */
+    createSession: (code: string) => call('/api/auth/session', none, json('POST', { code })),
+    signOut: () => call('/api/auth/signout', none, { method: 'POST' }),
+    startGoogleConnect: () =>
+      call('/api/google/connect/start', (v) => ({ url: String((v as { url: unknown }).url) }), {
+        method: 'POST',
+      }),
+    disconnectGoogle: () =>
+      call(
+        '/api/google/connection',
+        (v) => ({
+          revokedAtGoogle:
+            (v as { revokedAtGoogle?: boolean } | undefined)?.revokedAtGoogle ?? true,
+        }),
+        {
+          method: 'DELETE',
+        },
+      ),
+    listItems: () => call('/api/items', PendingListItem.array().parse),
+    privacy: () => call('/api/privacy', PrivacyInfo.parse),
+    flags: () => call('/api/flags', Flag.array().parse),
+    acknowledgeFlag: (documentId: string) =>
+      call(`/api/flags/${encodeURIComponent(documentId)}/acknowledge`, none, { method: 'POST' }),
+    retry: (id: string) => call(`/api/items/${id}/retry`, ItemStatus.parse, { method: 'POST' }),
+    discardPreview: (id: string) => call(`/api/items/${id}/discard-preview`, DiscardPreview.parse),
+    getItem: (id: string) => call(`/api/items/${id}`, ItemStatus.parse),
+    uploadAudio: (id: string, audio: Blob) =>
+      call(`/api/items/${id}/audio`, ItemStatus.parse, {
+        method: 'PUT',
+        headers: { 'content-type': audio.type || 'application/octet-stream' },
+        body: audio,
+      }),
+    getReview: (id: string) => call(`/api/items/${id}/review`, ReviewPayload.parse),
+    approve: (id: string, text: string) =>
+      call(`/api/items/${id}/approve`, ItemStatus.parse, json('POST', { text })),
+    discard: (id: string) => call(`/api/items/${id}`, none, json('DELETE', { confirm: true })),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;

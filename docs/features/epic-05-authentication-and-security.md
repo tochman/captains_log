@@ -8,11 +8,11 @@
 
 **Stories:** US-0501, US-0502, US-0503, US-0504, US-0505
 
-**Status:** 📋 Planned
+**Status:** 🚧 In progress
 
 ## User Stories
 
-**US-0501: Authenticate the journal owner** 📋 Planned
+**US-0501: Authenticate the journal owner** 🚧 In progress
 - As a **journal owner**, in order to **prevent other people from accessing my journal application**, I would like to **sign in before using the application**.
 - **Epic:** EPIC-05
 - **Priority:** High
@@ -26,7 +26,7 @@
   - [ ] The user can sign out.
 - **Dependencies:** US-0601
 
-**US-0502: Protect Google credentials and tokens** 📋 Planned
+**US-0502: Protect Google credentials and tokens** 🚧 In progress
 - As a **journal owner**, in order to **protect access to my Google Drive**, I would like to **have Google OAuth credentials handled securely by the backend**.
 - **Epic:** EPIC-05
 - **Priority:** High
@@ -39,7 +39,7 @@
   - [ ] Token revocation or expiry is handled without exposing credentials in logs.
 - **Dependencies:** US-0301, US-0501
 
-**US-0503: Protect journal content in transit and in application logs** 📋 Planned
+**US-0503: Protect journal content in transit and in application logs** 🚧 In progress
 - As a **journal owner**, in order to **keep personal journal content private**, I would like to **have the application protect journal text and audio during processing**.
 - **Epic:** EPIC-05
 - **Priority:** High
@@ -56,7 +56,7 @@
   - [ ] The application documents which external services receive audio or text for processing.
 - **Dependencies:** US-0101, US-0201
 
-**US-0504: Detect unexpected changes to journal documents** 📋 Planned
+**US-0504: Detect unexpected changes to journal documents** 🚧 In progress
 - As a **journal owner**, in order to **notice changes to my journal that I did not make**, I would like the application to **detect document changes and surface available information about who made them**.
 - **Epic:** EPIC-05
 - **Priority:** High
@@ -103,7 +103,7 @@ The following architecture direction was explicitly accepted during the requirem
 - Provider replacement must preserve the same privacy requirements: task-based data minimisation, no model training using journal content, secure transport and minimal retention.
 - This is an architectural direction for implementation; it does not mean a local model has been selected or that local processing is part of the initial MVP.
 
-**US-0505: Minimise and protect data shared with external AI services** 📋 Planned
+**US-0505: Minimise and protect data shared with external AI services** 🚧 In progress
 - As a **journal owner**, in order to **receive high-quality transcription and journal composition without unnecessary exposure of private information**, I would like **audio and journal text to be shared with external processing services only to the extent required for the requested task, under strict retention and no-training conditions**.
 - **Epic:** EPIC-05
 - **Priority:** High

@@ -1,0 +1,106 @@
+/* Captain's Log design tokens — Thadeus LCARS language adapted for phones (EPIC-06, FR-047).
+   Own tokens; the Thadeus desktop stylesheet is not copied (US-0605). */
+:root {
+  --cl-canvas: #0b0f14;
+  --cl-panel: #141b24;
+  --cl-panel-raised: #1b2531;
+  --cl-frame: #4a78a8; /* steel-blue structural bars */
+  --cl-frame-dim: #2f4a66;
+  --cl-accent: #5bc0f8; /* record ring, primary action */
+  --cl-segment: #e0a54a; /* amber LCARS segments */
+  --cl-text: #e6edf3;
+  --cl-text-muted: #9fb0c3;
+  --cl-ok: #6fd3a8;
+  --cl-warn: #f2c26b;
+  --cl-error: #ff8a80;
+  --cl-radius: 18px;
+  --cl-elbow: 28px;
+  --cl-font-display: 'Antonio', 'Oswald', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  --cl-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cl-canvas);
+  color: var(--cl-text);
+  font-family: var(--cl-font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1, h2, h3 {
+  font-family: var(--cl-font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cl-accent);
+  outline-offset: 3px;
+}
+
+.lcars-panel {
+  background: var(--cl-panel);
+  border-left: 10px solid var(--cl-frame);
+  border-top-left-radius: var(--cl-elbow);
+  border-radius: var(--cl-radius);
+  padding: 1rem;
+}
+
+.lcars-panel__title {
+  font-size: 1.25rem;
+  color: var(--cl-text);
+  border-bottom: 2px solid var(--cl-frame-dim);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.lcars-button {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0.5rem 1.25rem;
+  border-radius: 999px;
+  border: 2px solid var(--cl-frame);
+  background: var(--cl-panel-raised);
+  color: var(--cl-text);
+  font-family: var(--cl-font-display);
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.lcars-button--primary {
+  background: var(--cl-accent);
+  border-color: var(--cl-accent);
+  color: var(--cl-canvas);
+}
+
+.lcars-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lcars-status {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--cl-text-muted);
+}
+
+.lcars-status[data-state='saved'] { color: var(--cl-ok); }
+.lcars-status[data-state='error'] { color: var(--cl-error); }
+.lcars-status[data-state='attention'] { color: var(--cl-warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

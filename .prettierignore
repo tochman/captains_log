@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+app/android/
+.specify/
+.claude/
+.thadeus/
+specs/
+docs/
+package-lock.json
+*.md

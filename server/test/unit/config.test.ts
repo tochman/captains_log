@@ -55,8 +55,30 @@ describe('loadConfig — sign-in and transport (US2)', () => {
   it('production requires an https PUBLIC_URL and Google credentials', () => {
     expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'http://x.test' })).toThrow(/PUBLIC_URL/);
     expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test' })).toThrow(/GOOGLE_CLIENT_ID/);
-    const c = loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test/', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' });
+    const c = loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test/', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a', ANDROID_CERT_SHA256: FP });
     expect(c).toMatchObject({ production: true, publicUrl: 'https://x.test' });
+  });
+});
+
+const FP = 'AB:'.repeat(31) + 'AB';
+
+describe('Android signing certificate for App Links (D2)', () => {
+  it('defaults to none outside production', () => {
+    expect(loadConfig(base).androidCertSha256).toEqual([]);
+  });
+
+  it('accepts one or more SHA-256 fingerprints, normalised to upper case', () => {
+    const lower = 'cd:'.repeat(31) + 'cd';
+    expect(loadConfig({ ...base, ANDROID_CERT_SHA256: `${FP}, ${lower}` }).androidCertSha256).toEqual([FP, lower.toUpperCase()]);
+  });
+
+  it.each(['AB:CD', 'AB'.repeat(32), `${FP}:AB`, 'ZZ:'.repeat(31) + 'ZZ'])('rejects a malformed fingerprint (%s) without echoing it', (bad) => {
+    expect(() => loadConfig({ ...base, ANDROID_CERT_SHA256: bad })).toThrow('Invalid configuration: ANDROID_CERT_SHA256');
+  });
+
+  it('is required in production: without it the release app cannot receive the sign-in return', () => {
+    const prod = { ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' };
+    expect(() => loadConfig(prod)).toThrow(/ANDROID_CERT_SHA256/);
   });
 });
 
@@ -94,7 +116,7 @@ describe('loadConfig — transcription and composition providers (D5, T104)', ()
   });
 
   it('production refuses the fake providers', () => {
-    const prod = { ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's' };
+    const prod = { ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', ANDROID_CERT_SHA256: FP };
     expect(() => loadConfig(prod)).toThrow(/PROVIDERS/);
     expect(loadConfig({ ...prod, PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' }).providers).toBe('vendor');
   });

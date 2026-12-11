@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
 
+// Release signing (D2). The keystore and its passwords live outside the repository, in the file
+// named by CAPTAINS_LOG_SIGNING or ~/.config/captains-log/release-signing.properties, with
+// storeFile, storePassword, keyAlias and keyPassword. Without it, release builds stay unsigned.
+def signingFile = file(System.getenv('CAPTAINS_LOG_SIGNING') ?: "${System.getProperty('user.home')}/.config/captains-log/release-signing.properties")
+def signing = new Properties()
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
 android {
     namespace = "org.captainslog.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -18,8 +25,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (signing.storeFile) {
+                storeFile = file(signing.storeFile)
+                storePassword = signing.storePassword
+                keyAlias = signing.keyAlias
+                keyPassword = signing.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signing.storeFile) signingConfig = signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

@@ -34,7 +34,23 @@ The Volume and the env file are kept apart on purpose. A Volume snapshot holds o
    docker compose -f deploy/compose.yaml up -d --build
    ```
    Caddy gets a certificate on first start. Plain HTTP is redirected to HTTPS, and the server itself sends HSTS.
-8. **Check.** `curl -I https://<domain>/api/privacy` should return `401`, because it needs a session. Then sign in from the app.
+8. **Check.**
+   - `curl -I https://<domain>/api/privacy` should return `401`, because it needs a session.
+   - `curl https://<domain>/.well-known/assetlinks.json` should list `org.captainslog.app` and the release certificate's fingerprint.
+9. **Google Cloud.**
+   - Create an OAuth client of type *Web application*. Its redirect URIs are `https://<domain>/api/auth/signin/callback` and `https://<domain>/api/auth/google/callback`.
+   - Enable the Google Docs and Google Drive APIs.
+   - Add yourself as a test user on the consent screen.
+10. **The app.** Build the release APK against the domain, then install it:
+    ```sh
+    VITE_API_BASE_URL=https://<domain> npm run android -w app
+    (cd app/android && ./gradlew assembleRelease -PappLinkHost=<domain>)
+    adb install app/android/app/build/outputs/apk/release/app-release.apk
+    adb shell pm verify-app-links --re-verify org.captainslog.app
+    adb shell pm get-app-links org.captainslog.app   # <domain>: verified
+    ```
+    - Signing reads `~/.config/captains-log/release-signing.properties`: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. The keystore and its passwords never go in the repository.
+    - **Keep an offline copy of the keystore.** An installed app can only be updated with the same key. Without it, uninstall and reinstall, which loses only what is on the phone.
 
 ## Updating
 

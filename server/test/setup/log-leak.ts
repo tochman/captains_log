@@ -5,7 +5,15 @@ import { afterEach, expect } from 'vitest';
  * captured output must not contain fixture content or secrets. Markers are lower-case and matched
  * case-insensitively; every content fixture in this suite uses "fictional" or "hello" text.
  */
-const MARKERS = ['fictional', 'hello', 'rt-seeded', 'bearer ', 'cl_session=', 'refresh_token', 'at-fictional'];
+const MARKERS = [
+  'fictional',
+  'hello',
+  'rt-seeded',
+  'bearer ',
+  'cl_session=',
+  'refresh_token',
+  'at-fictional',
+];
 
 export const capturedLog: string[] = [];
 export const logSink = { write: (line: string) => void capturedLog.push(line) };

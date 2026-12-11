@@ -238,11 +238,11 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T100 [P] Write failing tests for `GET /api/privacy` and the Privacy screen in server/test/integration/privacy.test.ts and app/test/screens/privacy.test.tsx; implement in server/src/http/routes/privacy.ts, app/src/screens/Privacy.tsx. List each provider, the data sent and its purpose; make no unverified retention claims (FR-045)
 - [x] T101 [P] Add a suite-wide log-leak check: a Vitest setup file captures all logger output and fails if any fixture marker string appears, in server/test/setup/log-leak.ts (SC-005)
 - [ ] T102 [P] Add content-free stage timing logs (durations only) and measure SC-001 manually with a 1-minute synthetic dictation; record the result in docs/testing.md. *(Logs done: `event:"stage"` with `stage`, `code`, `durationMs`, `operationId`. The measurement waits for real providers, T104.)*
-- [ ] T103 [P] Build a synthetic (fictional) Swedish/English dictation set and a manual evaluation script for the real composer in server/test/eval/ (SC-007). It is not part of `npm test`
+- [x] T103 [P] Build a synthetic (fictional) Swedish/English dictation set and a manual evaluation script for the real composer in server/test/eval/ (SC-007). It is not part of `npm test`
 - [ ] T104 Real STT and composer adapters in server/src/providers/<vendor>/ with contract tests against mocked HTTP. **Blocked on D5** (provider assessment, US-0505)
 - [ ] T105 Deployment config (container, volume, secrets, HTTPS) per accepted D2 in deploy/. **Blocked on D2**
-- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace
-- [ ] T107 Update docs: README development status, docs/FEATURES.md story statuses, and the plan/research if implementation diverged
+- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done, see docs/testing.md; the manual emulator checklist is not done.)*
+- [x] T107 Update docs: README development status, docs/FEATURES.md story statuses, and the plan/research if implementation diverged
 
 ---
 

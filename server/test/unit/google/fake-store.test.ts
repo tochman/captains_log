@@ -51,13 +51,16 @@ describe('fake journal store', () => {
     expect(store.writeCount('doc1')).toBe(1);
   });
 
-  it('docs:changed-by-other bumps the revision as another account', async () => {
+  it('docs:changed-by-other: after the app has written once, another account edits the document', async () => {
     const store = createFakeJournalStore({ faults: ['docs:changed-by-other'] });
     store.seedDocument('doc1', seedBody());
-    const first = store.peekRevision('doc1');
-    const read = await store.readDocument('doc1');
-    expect(read.revisionId).not.toBe(first);
+    const before = await store.readDocument('doc1');
+    expect(before.revisionId).toBe(store.peekRevision('doc1')); // nothing trusted yet: no edit
+    const { revisionId } = await store.applyInsert('doc1', before.revisionId, { index: 1, blocks: [{ kind: 'blank' }], operationRange: { name: 'cl-op-x', fromBlock: 0, toBlock: 1 } });
+    expect((await store.readDocument('doc1')).revisionId).not.toBe(revisionId);
     expect(await store.getRevisionMetadata('doc1')).toMatchObject({ modifiedByOwner: false });
+    const again = await store.readDocument('doc1');
+    expect((await store.readDocument('doc1')).revisionId).toBe(again.revisionId); // once only
   });
 
   it('ensureFolder and ensureMonthlyDocument never duplicate', async () => {

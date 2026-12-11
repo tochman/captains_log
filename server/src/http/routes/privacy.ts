@@ -12,12 +12,14 @@ export const PRIVACY = {
       provider: 'Google sign-in',
       receives: 'Your Google account ID and email address.',
       purpose: 'Checking that you are the owner of this journal.',
-      retention: 'Google keeps sign-in records under your Google account’s terms. Captain’s Log keeps only your account ID.',
+      retention:
+        'Google keeps sign-in records under your Google account’s terms. Captain’s Log keeps only your account ID.',
     },
     {
       role: 'JOURNAL_STORAGE',
       provider: 'Google Drive and Google Docs',
-      receives: 'Entries you approve, the folder and document names, and the captains-log-manifest.json file (structure only, no entries).',
+      receives:
+        'Entries you approve, the folder and document names, and the captains-log-manifest.json file (structure only, no entries).',
       purpose: 'Keeping your journal in your own Google Drive.',
       retention: 'Kept in your Google Drive until you delete it.',
     },

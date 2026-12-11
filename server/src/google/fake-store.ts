@@ -62,7 +62,8 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
 
     async readDocument(id) {
       const d = get(id);
-      if (faults.has('docs:changed-by-other') && !externallyChanged.has(id)) {
+      // Another account edits the document once, after the app's first write to it (V10).
+      if (faults.has('docs:changed-by-other') && d.writes > 0 && !externallyChanged.has(id)) {
         externallyChanged.add(id);
         d.revision++;
         d.lastModifiedByOwner = false;

@@ -49,3 +49,10 @@ describe('US5 unexpected changes (quickstart V10)', () => {
     expect((await s.app.inject({ method: 'GET', url: '/api/flags' })).statusCode).toBe(401);
   });
 });
+
+it('V10 on the dev server: FAKE_FAIL=docs:changed-by-other flags the second save', async () => {
+  const s = await buildTestServer({ faults: ['docs:changed-by-other'] });
+  expect((await saveOne(s, A)).stage).toBe('SAVED');
+  expect(await saveOne(s, B)).toMatchObject({ stage: 'SAVE_NEEDS_ACTION', lastFailure: 'DOCUMENT_FLAGGED' });
+  expect((await s.app.inject({ method: 'GET', url: '/api/flags', headers: { cookie: s.cookie } })).json()).toHaveLength(1);
+});

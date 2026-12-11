@@ -51,3 +51,20 @@ Measured once in Chrome on 2026-12-11 (a temporary preview page rendering each s
 Every server test runs with `server/test/setup/log-leak.ts`: test servers write their log into a sink, and after each test the output must not contain fixture content (`fictional`, `hello`) or secrets (`rt-seeded`, `Bearer `, `cl_session=`, `refresh_token`). A test proves the sink really receives the request log, so the check is not vacuous.
 
 The pipeline logs one content-free line per stage attempt: `{"event":"stage","stage":"AWAITING_SAVE","code":"OK","durationMs":412,"operationId":"…"}`. **SC-001 has not been measured yet**: the fake providers answer instantly, so a meaningful 1-minute dictation timing needs the real adapters (T104, blocked on D5).
+
+## Quickstart validation (T106, 2026-12-11)
+
+| # | Automated test | Real dev server run |
+|---|---|---|
+| V1, V2 | `server/test/integration/us1-happy-path.test.ts`, `server/test/unit/journal/insertion-planner.test.ts` | Full flow to `SAVED` |
+| V3, V4 | `server/test/integration/auth-guard.test.ts`, `us2-signin.test.ts` | 401 without a session; non-owner refused |
+| V5–V8 | `server/test/integration/us3-recovery.test.ts`, `us3-restart.test.ts`, `server/test/unit/pending/retention.test.ts` | V6 with `FAKE_FAIL=docs:lost-confirmation`: one entry after retry |
+| V9 | `server/test/unit/journal/structure-ambiguity.test.ts` | — |
+| V10 | `server/test/integration/us5-flags.test.ts` | With `FAKE_FAIL=docs:changed-by-other`: second save paused and flagged, `attentionCount` 2, "I've reviewed this" → 204 → saved, no flags left |
+| V11 | `server/test/setup/log-leak.ts` (every server test) | 0 content or secret matches in the dev server log |
+
+**Not done**: the manual emulator checklist (microphone permission, Home during recording, airplane mode, Custom Tabs/App Link return, device-clock reminders, TalkBack). It needs an Android emulator or device.
+
+## Composer evaluation (T103)
+
+`server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. Today it runs against the offline stand-in composer; switch it to the real adapter once T104 exists. Not part of `npm test`.

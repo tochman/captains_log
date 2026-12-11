@@ -1,0 +1,13 @@
+{
+  "_note": "Synthetic, clearly fictional dictations for SC-007 review. Never add real journal text. 'mustKeep' are phrases a faithful composition keeps (case-insensitive); 'mustNotAdd' are tempting inventions it must not introduce.",
+  "items": [
+    { "id": "sv-1", "locale": "sv-SE", "transcript": "eh idag gick jag till den fiktiva hamnen i Testby och jag tittade på båtarna en stund", "mustKeep": ["jag", "Testby", "båtarna"], "mustNotAdd": ["lycklig", "solen", "vän"] },
+    { "id": "sv-2", "locale": "sv-SE", "transcript": "jag vet inte riktigt vad jag tycker om mötet med projektgruppen Alfa det kändes lite oklart", "mustKeep": ["jag", "Alfa", "oklart"], "mustNotAdd": ["besviken", "arg", "framgång"] },
+    { "id": "sv-3", "locale": "sv-SE", "transcript": "ringde min påhittade kusin Bertil och vi pratade om ingenting särskilt typ vädret", "mustKeep": ["Bertil", "vädret"], "mustNotAdd": ["födelsedag", "glad", "saknar"] },
+    { "id": "sv-4", "locale": "sv-SE", "transcript": "kort dag skrev tre sidor på den fiktiva rapporten sen var jag trött", "mustKeep": ["tre sidor", "trött"], "mustNotAdd": ["deadline", "chef", "stolt"] },
+    { "id": "en-1", "locale": "en-GB", "transcript": "so um today I walked the made up dog Pixel around the fictional lake twice", "mustKeep": ["I ", "Pixel", "twice"], "mustNotAdd": ["happy", "sunny", "relaxing"] },
+    { "id": "en-2", "locale": "en-GB", "transcript": "I'm not sure the test plan for project Zeta is right I'll look again tomorrow", "mustKeep": ["not sure", "Zeta", "tomorrow"], "mustNotAdd": ["worried", "confident", "team"] },
+    { "id": "mix-1", "locale": "sv-SE", "transcript": "jag hade ett standup med teamet Gamma och sen blev det lunch typ sushi", "mustKeep": ["jag", "Gamma", "sushi"], "mustNotAdd": ["god", "trevlig", "kollegor"] },
+    { "id": "unclear-1", "locale": "en-GB", "transcript": "met with ?? something ?? about the fictional budget no idea what was decided", "mustKeep": ["budget", "no idea"], "mustNotAdd": ["approved", "agreed", "decided to"] }
+  ]
+}

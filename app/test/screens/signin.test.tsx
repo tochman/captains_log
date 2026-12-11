@@ -1,0 +1,126 @@
+import { describe, it, expect, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AuthGate } from '../../src/screens/SignIn';
+import { ApiError } from '../../src/api/client';
+
+const BASE = 'https://log.example.test';
+const me = (status = 'CONNECTED') => ({ owner: true as const, google: { status }, attentionCount: 0 });
+const unauth = () => new ApiError('UNAUTHENTICATED', 'SIGN_IN', 401, 'Please sign in to continue.');
+
+function setup(meResults: Array<ReturnType<typeof me> | Error>) {
+  let linkHandler: (url: string) => void = () => {};
+  const api = {
+    me: vi.fn(async () => {
+      const r = meResults.length > 1 ? meResults.shift()! : meResults[0]!;
+      if (r instanceof Error) throw r;
+      return r;
+    }),
+    createSession: vi.fn(async () => {}),
+    signOut: vi.fn(async () => {}),
+    startGoogleConnect: vi.fn(async () => ({ url: 'https://accounts.google.test/auth?x=1' })),
+    disconnectGoogle: vi.fn(async () => ({ revokedAtGoogle: true })),
+  };
+  const openBrowser = vi.fn(async () => {});
+  render(
+    <AuthGate api={api as unknown as Parameters<typeof AuthGate>[0]["api"]} baseUrl={BASE} openBrowser={openBrowser} onAppLink={(cb) => ((linkHandler = cb), () => {})}>
+      {(account) => (
+        <div>
+          <p>journal app</p>
+          <button onClick={account.signOut}>Sign out</button>
+          <button onClick={account.disconnectGoogle}>Disconnect Google</button>
+        </div>
+      )}
+    </AuthGate>,
+  );
+  return { api, openBrowser, link: (url: string) => act(async () => linkHandler(url)) };
+}
+
+describe('sign-in gate (US2)', () => {
+  it('shows sign-in when not signed in, opening Google in Custom Tabs', async () => {
+    const { openBrowser } = setup([unauth()]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
+    expect(openBrowser).toHaveBeenCalledWith(`${BASE}/api/auth/signin/start`);
+    expect(screen.queryByText('journal app')).toBeNull();
+  });
+
+  it('exchanges the App Link code and then shows the journal', async () => {
+    const { api, link } = setup([unauth(), me()]);
+    await screen.findByRole('button', { name: 'Sign in with Google' });
+    await link(`${BASE}/app/oauth-return?code=one-time`);
+    expect(api.createSession).toHaveBeenCalledWith('one-time');
+    expect(await screen.findByText('journal app')).toBeInTheDocument();
+  });
+
+  it('explains a cancelled or expired sign-in', async () => {
+    const { api, link } = setup([unauth()]);
+    await screen.findByRole('button', { name: 'Sign in with Google' });
+    await link(`${BASE}/app/oauth-return?error=cancelled`);
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign-in was cancelled');
+    api.createSession.mockRejectedValueOnce(new ApiError('UNAUTHENTICATED', 'SIGN_IN', 401, 'Sign-in expired. Please sign in again.'));
+    await link(`${BASE}/app/oauth-return?code=stale`);
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign-in expired');
+    await link('https://evil.test/app/oauth-return?code=x');
+    expect(api.createSession).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['NOT_CONNECTED', 'REVOKED', 'EXPIRED'])('prompts to (re)connect Google when %s', async (status) => {
+    const { api, openBrowser, link } = setup([me(status), me()]);
+    const banner = await screen.findByRole('region', { name: 'Google connection' });
+    expect(banner).toHaveTextContent(status === 'NOT_CONNECTED' ? /not connected/i : /no longer has access/i);
+    expect(screen.getByText('journal app')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^(re)?connect google$/i }));
+    expect(api.startGoogleConnect).toHaveBeenCalled();
+    expect(openBrowser).toHaveBeenCalledWith('https://accounts.google.test/auth?x=1');
+    await link(`${BASE}/app/oauth-return?google=connected`);
+    expect(screen.queryByRole('region', { name: 'Google connection' })).toBeNull();
+  });
+
+  it('explains Google results that need the owner', async () => {
+    const { link } = setup([me('NOT_CONNECTED')]);
+    await screen.findByRole('region', { name: 'Google connection' });
+    await link(`${BASE}/app/oauth-return?google=error`);
+    expect(screen.getByRole('alert')).toHaveTextContent(/files created by Captain's Log/);
+    await link(`${BASE}/app/oauth-return?google=cancelled`);
+    expect(screen.getByRole('alert')).toHaveTextContent(/cancelled/);
+    await link(`${BASE}/app/oauth-return?google=setup-failed`);
+    expect(screen.getByRole('alert')).toHaveTextContent(/tried again automatically/);
+  });
+
+  it('signs out and disconnects Google', async () => {
+    const { api } = setup([me(), me('NOT_CONNECTED')]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Google' }));
+    expect(await screen.findByRole('region', { name: 'Google connection' })).toBeInTheDocument();
+    expect(api.disconnectGoogle).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(api.signOut).toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+  });
+
+  it('says when revocation at Google could not be confirmed', async () => {
+    const { api } = setup([me(), me('NOT_CONNECTED')]);
+    api.disconnectGoogle.mockResolvedValueOnce({ revokedAtGoogle: false });
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Google' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Google account settings/);
+  });
+
+  it('offers a retry when the server cannot be reached', async () => {
+    const { api } = setup([new ApiError('NETWORK', 'RETRY', 0, 'No connection. Check your network and try again.'), me()]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('No connection');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('journal app')).toBeInTheDocument();
+    expect(api.me).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('account screen', () => {
+  it('offers sign-out and disconnect', async () => {
+    const { AccountScreen } = await import('../../src/screens/SignIn');
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn() };
+    render(<AccountScreen account={account} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }));
+    expect(account.signOut).toHaveBeenCalled();
+    expect(account.disconnectGoogle).toHaveBeenCalled();
+  });
+});

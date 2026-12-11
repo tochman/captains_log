@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS google_connection (
   status TEXT NOT NULL CHECK (status IN ('NOT_CONNECTED', 'CONNECTED', 'EXPIRED', 'REVOKED')),
   refresh_token_enc BLOB,
   granted_scopes TEXT,
-  connected_at TEXT
+  connected_at TEXT,
+  root_folder_id TEXT
 );
 INSERT OR IGNORE INTO google_connection (id, status) VALUES (1, 'NOT_CONNECTED');
 CREATE TABLE IF NOT EXISTS document_trust (

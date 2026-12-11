@@ -70,3 +70,24 @@ describe('discard', () => {
     expect(JSON.parse(init.body as string)).toEqual({ confirm: true });
   });
 });
+
+describe('auth endpoints', () => {
+  it('me, session exchange, sign-out and Google connect/disconnect', async () => {
+    const spy = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/api/me')) return json(200, { owner: true, google: { status: 'CONNECTED' }, attentionCount: 2 });
+      if (url.endsWith('/connect/start')) return json(200, { url: 'https://accounts.google.test/x' });
+      if (url.endsWith('/google/connection')) return json(200, { revokedAtGoogle: false });
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+      return new Response(null, { status: 204 });
+    });
+    const c = createApiClient('', spy);
+    expect((await c.me()).attentionCount).toBe(2);
+    await c.createSession('code-1');
+    expect(JSON.parse((spy.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)).toEqual({ code: 'code-1' });
+    await c.signOut();
+    expect(await c.startGoogleConnect()).toEqual({ url: 'https://accounts.google.test/x' });
+    expect(await c.disconnectGoogle()).toEqual({ revokedAtGoogle: false });
+    spy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await c.disconnectGoogle()).toEqual({ revokedAtGoogle: true });
+  });
+});

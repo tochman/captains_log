@@ -27,13 +27,23 @@ const unauthenticated: ErrorBody = {
 export async function buildApp(deps: {
   sessions: SessionStore;
   logger: Logger;
+  /** Production: trust the TLS-terminating proxy, refuse plain HTTP, send HSTS (FR-042). */
+  production?: boolean;
+  publicUrl?: string;
   register?: (app: FastifyInstance) => void | Promise<void>;
 }) {
-  const app = Fastify({ loggerInstance: deps.logger, bodyLimit: 26 * 1024 * 1024 });
+  const app = Fastify({ loggerInstance: deps.logger, bodyLimit: 26 * 1024 * 1024, trustProxy: deps.production ?? false });
   app.decorate('registeredRoutes', []);
   app.addHook('onRoute', (r) => {
     for (const method of [r.method].flat()) if (method !== 'HEAD') app.registeredRoutes.push({ method, url: r.url });
   });
+
+  if (deps.production) {
+    app.addHook('onRequest', async (req, reply) => {
+      if (req.protocol !== 'https') return reply.redirect(`${deps.publicUrl}${req.url}`, 308);
+      reply.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
+    });
+  }
 
   // Owner-session guard on every /api route except the sign-in flow (FR-001).
   app.addHook('onRequest', async (req, reply) => {

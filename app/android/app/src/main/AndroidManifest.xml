@@ -22,6 +22,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Verified App Link for the OAuth return (research.md §R1). Host comes from the
+                 appLinkHost Gradle property until hosting (D2) is decided. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${appLinkHost}" android:path="/app/oauth-return" />
+            </intent-filter>
+
         </activity>
 
         <provider

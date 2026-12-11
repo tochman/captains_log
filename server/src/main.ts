@@ -1,0 +1,65 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadConfig } from './config';
+import { openDb } from './db';
+import { createVault } from './crypto/vault';
+import { createLogger } from './log';
+import { createSessionStore } from './auth/sessions';
+import { createGoogleConnection } from './auth/google-connection';
+import { createFakeGoogleOAuth } from './auth/fake-google-oauth';
+import { createGoogleOAuthClient } from './google/oauth-client';
+import { createFakeJournalStore } from './google/fake-store';
+import { createFakeTranscriber } from './providers/fake/transcriber';
+import { createFakeComposer } from './providers/fake/composer';
+import { createPendingStore } from './pending/store';
+import { createBlobStore } from './pending/blobs';
+import { createPipeline } from './pending/pipeline';
+import { ensureJournalRoot } from './journal/bootstrap';
+import { buildApp } from './http/app';
+import { registerAuthRoutes } from './http/routes/auth';
+import { registerGoogleRoutes } from './http/routes/google';
+import { registerMeRoutes } from './http/routes/me';
+import { registerItemRoutes } from './http/routes/items';
+import { FAKE_CONSENT_PATH, registerFakeGoogleConsent } from './http/routes/dev-fake-google';
+
+// Composition root (wiring only; excluded from coverage, see docs/testing.md).
+const config = loadConfig(process.env);
+if (config.journalStore === 'google') throw new Error('JOURNAL_STORE=google arrives with the real Docs adapter (T091)');
+
+const now = () => new Date();
+mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
+const db = openDb(join(config.dataDir, 'state.sqlite'));
+const vault = createVault(config.blobKey);
+const logger = createLogger();
+const fakeGoogle = config.google ? null : createFakeGoogleOAuth(`${config.publicUrl}${FAKE_CONSENT_PATH}`);
+const oauth = config.google ? createGoogleOAuthClient({ ...config.google, now }) : fakeGoogle!.oauth;
+const journal = createFakeJournalStore({ faults: config.faults }); // ponytail: in memory until T091
+const connection = createGoogleConnection(db, vault, oauth, now);
+const ensureRoot = () => ensureJournalRoot({ journal, connection, timezone: config.timezone, now });
+const sessions = createSessionStore(db, now);
+const pipeline = createPipeline({
+  pending: createPendingStore(db, now, { graceDays: config.pendingGraceDays }),
+  blobs: createBlobStore(db, vault, join(config.dataDir, 'blobs')),
+  transcriber: createFakeTranscriber(config.faults),
+  composer: createFakeComposer(config.faults),
+  journal,
+  rootFolderId: ensureRoot,
+  timezone: config.timezone,
+  now,
+});
+
+const app = await buildApp({
+  sessions,
+  logger,
+  production: config.production,
+  publicUrl: config.publicUrl,
+  register: (a) => {
+    const auth = { publicUrl: config.publicUrl, oauth, ownerSub: config.ownerGoogleSub, now };
+    registerAuthRoutes(a, { ...auth, sessions });
+    registerGoogleRoutes(a, { ...auth, connection, ensureRoot });
+    registerMeRoutes(a, { db, connection });
+    registerItemRoutes(a, pipeline);
+    if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
+  },
+});
+await app.listen({ host: process.env.HOST ?? '127.0.0.1', port: Number(process.env.PORT ?? 8787) });

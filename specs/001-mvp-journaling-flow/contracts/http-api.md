@@ -1,6 +1,6 @@
 # HTTP API Contract (app ↔ server)
 
-Base path `/api`, JSON, HTTPS only. Every endpoint except `/auth/*` requires a valid owner session cookie; requests without one get `401 UNAUTHENTICATED` (FR-001). Schemas live in `shared/src/api.ts` (zod) and are validated on both sides.
+Base path `/api`, JSON, HTTPS only (in production plain HTTP gets 308 to HTTPS, and responses carry HSTS). Every endpoint except `/auth/*` requires a valid owner session cookie; requests without one get `401 UNAUTHENTICATED` (FR-001). Schemas live in `shared/src/api.ts` (zod) and are validated on both sides.
 
 ## Error shape
 
@@ -16,13 +16,13 @@ Base path `/api`, JSON, HTTPS only. Every endpoint except `/auth/*` requires a v
 | Method & path | Purpose | Notes |
 |---|---|---|
 | `GET /auth/signin/start` | 302 to Google sign-in (`openid email`) | Opened in Custom Tabs; `state` + PKCE |
-| `GET /auth/signin/callback` | Verifies state, checks `sub == OWNER_GOOGLE_SUB` | Non-owner → `FORBIDDEN` page; owner → 302 to App Link with single-use 60 s code |
-| `POST /auth/session` `{code}` | Exchange code for session cookie | Code single-use; response sets HttpOnly cookie |
+| `GET /auth/signin/callback` | Verifies state, checks `sub == OWNER_GOOGLE_SUB` | Non-owner → `FORBIDDEN` page; owner → 302 to App Link with single-use 60 s code; cancelled at Google → App Link `?error=cancelled` |
+| `POST /auth/session` `{code}` | Exchange code for session cookie | Code single-use; 204 sets `cl_session` (HttpOnly, Secure, SameSite=Strict); invalid/expired → 401 |
 | `POST /auth/signout` | Revoke session | 204 |
 | `GET /me` | `{owner:true, google:{status}, attentionCount}` | `attentionCount` drives the main-screen indicator (FR-039) |
-| `GET /google/connect/start` | 302 to Google Drive grant (research.md §R1 scopes) | Incremental auth |
-| `GET /google/connect/callback` | Stores encrypted refresh token | 302 to App Link |
-| `DELETE /google/connection` | Revoke + delete token | 204 (FR-004) |
+| `POST /google/connect/start` | `{url}` of the Google Drive grant (research.md §R1 scopes) | Incremental auth. The signed-in app opens the URL in Custom Tabs, which has no session cookie, so the grant is bound to the session by a single-use `state` + PKCE |
+| `GET /auth/google/callback` | Checks state, `sub == OWNER_GOOGLE_SUB` and exact scopes; stores the encrypted refresh token; sets up the root folder and manifest on first use | 302 to App Link `?google=connected\|cancelled\|error\|setup-failed`. Wrong scopes → token revoked, `error` |
+| `DELETE /google/connection` | Revoke at Google, then delete the token | 204; or 200 `{revokedAtGoogle:false}` when Google could not confirm (the local token is deleted either way) (FR-004) |
 
 ## Pending items
 

@@ -26,8 +26,9 @@ Operational entities live in the server's SQLite file (and encrypted blob files)
 | `GoogleConnection.refreshTokenEnc` | bytes | Nullable; AES-256-GCM ciphertext; never returned by any API, never logged (FR-006) |
 | `GoogleConnection.grantedScopes` | string[] | Required when `CONNECTED`; must equal the configured minimum set (research.md §R1) |
 | `GoogleConnection.connectedAt` | timestamp | Nullable |
+| `GoogleConnection.rootFolderId` | string | Nullable; the app-created `Captain's Log` root folder, by Drive ID. Metadata, not a credential, so it is kept across disconnect/reconnect (research.md §R1) |
 
-Disconnect: revoke at Google, then delete `refreshTokenEnc`, then set status `NOT_CONNECTED`.
+Disconnect: revoke at Google, then delete `refreshTokenEnc`, `grantedScopes` and `connectedAt`, then set status `NOT_CONNECTED`. If Google cannot confirm the revocation, the local token is still deleted and the owner is told.
 
 ## PendingItem
 

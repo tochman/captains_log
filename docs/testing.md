@@ -25,9 +25,14 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 | Variable | Default | Purpose |
 |---|---|---|
 | `PROVIDERS` | `fake` | `fake` uses in-memory transcriber/composer; vendor adapters are added once D5 is accepted |
-| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model; `google` uses Drive/Docs |
+| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model; `google` (Drive/Docs) arrives with T091 and is refused until then |
 | `FAKE_FAIL` | – | Comma-separated fault injection for fakes, e.g. `stt:transient:2`, `stt:quota`, `llm:transient:1`, `docs:lost-confirmation`, `docs:changed-by-other` |
 | `PENDING_GRACE_DAYS` | `7` | Days after the day-30 notice before an unresolved pending item is deleted (FR-034) |
+| `NODE_ENV` | `development` | `production` requires an `https://` `PUBLIC_URL` and Google credentials, refuses plain HTTP (308) and sends HSTS |
+| `PUBLIC_URL` | `http://localhost:8787` | Origin used for OAuth redirect URIs and the App Link return; use `http://localhost:5173` when developing in the browser through the Vite proxy |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | – | Real Google OAuth client. Without them (development only) a fake Google consent page at `/dev/fake-google/consent` is used |
+| `HOST` / `PORT` | `127.0.0.1` / `8787` | Server listen address |
+| `VITE_API_BASE_URL` (app) | page origin | Server origin for Android builds; the browser dev build uses the Vite proxy instead |
 
 ## Manual device checks
 

@@ -2,8 +2,8 @@ import { useState, type ComponentType } from 'react';
 import './ui/tokens.css';
 import './ui/app.css';
 
-export type ScreenName = 'record' | 'pending';
-const LABELS: Record<ScreenName, string> = { record: 'Record', pending: 'Pending' };
+export type ScreenName = 'record' | 'pending' | 'account';
+const LABELS: Record<ScreenName, string> = { record: 'Record', pending: 'Pending', account: 'Account' };
 
 /** Minimal shell: LCARS header + bottom navigation. Record is always the first screen (FR-008). */
 export function App({ screens }: { screens: Record<ScreenName, ComponentType> }) {

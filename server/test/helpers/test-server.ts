@@ -10,32 +10,61 @@ import { createPendingStore } from '../../src/pending/store';
 import { createBlobStore } from '../../src/pending/blobs';
 import { createPipeline } from '../../src/pending/pipeline';
 import { registerItemRoutes } from '../../src/http/routes/items';
+import { registerAuthRoutes } from '../../src/http/routes/auth';
+import { registerGoogleRoutes } from '../../src/http/routes/google';
+import { registerMeRoutes } from '../../src/http/routes/me';
+import { createGoogleConnection, REQUIRED_SCOPES } from '../../src/auth/google-connection';
+import { ensureJournalRoot } from '../../src/journal/bootstrap';
 import { createFakeTranscriber } from '../../src/providers/fake/transcriber';
 import { createFakeComposer } from '../../src/providers/fake/composer';
 import { createFakeJournalStore } from '../../src/google/fake-store';
-import { bootstrapJournal } from '../../src/journal/bootstrap';
 import { fakeClock } from './fake-clock';
+import { createFakeGoogleOAuth } from '../../src/auth/fake-google-oauth';
 
-export async function buildTestServer(opts: { faults?: string[]; now?: string; dataDir?: string } = {}) {
+export const OWNER_SUB = 'owner-sub-fictional-1';
+export const PUBLIC_URL = 'https://log.example.test';
+
+export async function buildTestServer(
+  opts: { faults?: string[]; now?: string; dataDir?: string; connected?: boolean; production?: boolean } = {},
+) {
   const faults = opts.faults ?? [];
   const clock = fakeClock(opts.now ?? '2026-12-11T10:00:00Z');
   const dataDir = opts.dataDir ?? mkdtempSync(join(tmpdir(), 'cl-server-'));
   const db = openDb(join(dataDir, 'state.sqlite'));
+  const vault = createVault(Buffer.alloc(32, 5));
   const sessions = createSessionStore(db, clock.now);
   const journal = createFakeJournalStore({ faults });
-  const { rootFolderId } = await bootstrapJournal(journal, { timezone: 'Europe/Stockholm', projectId: '77777777-7777-4777-8777-777777777777' });
+  const google = createFakeGoogleOAuth();
+  const connection = createGoogleConnection(db, vault, google.oauth, clock.now);
+  const root = { journal, connection, timezone: 'Europe/Stockholm', now: clock.now };
+  if (opts.connected ?? true) connection.store({ refreshToken: 'rt-seeded', scopes: [...REQUIRED_SCOPES] });
   const pending = createPendingStore(db, clock.now, { graceDays: 7 });
-  const blobs = createBlobStore(db, createVault(Buffer.alloc(32, 5)), join(dataDir, 'blobs'));
+  const blobs = createBlobStore(db, vault, join(dataDir, 'blobs'));
   const pipeline = createPipeline({
     pending,
     blobs,
     transcriber: createFakeTranscriber(faults),
     composer: createFakeComposer(faults),
     journal,
-    rootFolderId: () => rootFolderId,
+    rootFolderId: () => ensureJournalRoot(root),
+    timezone: 'Europe/Stockholm',
     now: clock.now,
   });
-  const app = await buildApp({ sessions, logger: createLogger({ write: () => {} }), register: (a) => registerItemRoutes(a, pipeline) });
+  const app = await buildApp({
+    sessions,
+    logger: createLogger({ write: () => {} }),
+    production: opts.production ?? false,
+    publicUrl: PUBLIC_URL,
+    register: (a) => {
+      const auth = { publicUrl: PUBLIC_URL, oauth: google.oauth, ownerSub: OWNER_SUB, now: clock.now };
+      registerAuthRoutes(a, { ...auth, sessions });
+      registerGoogleRoutes(a, { ...auth, connection, ensureRoot: () => ensureJournalRoot(root) });
+      registerMeRoutes(a, { db, connection });
+      registerItemRoutes(a, pipeline);
+    },
+  });
+  const ensureRoot = () => ensureJournalRoot(root);
+  const rootFolderId = opts.connected ?? true ? await ensureRoot() : null;
   const { token } = sessions.create();
-  return { app, db, clock, journal, pending, blobs, pipeline, rootFolderId, dataDir, cookie: `cl_session=${token}` };
+  return { app, db, clock, journal, google, connection, pending, blobs, pipeline, sessions, rootFolderId: rootFolderId!, ensureRoot, dataDir, cookie: `cl_session=${token}` };
 }

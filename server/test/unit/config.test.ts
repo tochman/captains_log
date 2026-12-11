@@ -41,3 +41,21 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, PENDING_GRACE_DAYS: '-1' })).toThrow(/PENDING_GRACE_DAYS/);
   });
 });
+
+describe('loadConfig — sign-in and transport (US2)', () => {
+  it('defaults to development on localhost', () => {
+    expect(loadConfig(base)).toMatchObject({ production: false, publicUrl: 'http://localhost:8787', google: null });
+  });
+
+  it('reads Google client credentials together', () => {
+    expect(loadConfig({ ...base, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 's' }).google).toEqual({ clientId: 'id', clientSecret: 's' });
+    expect(() => loadConfig({ ...base, GOOGLE_CLIENT_ID: 'id' })).toThrow(/GOOGLE_CLIENT_SECRET/);
+  });
+
+  it('production requires an https PUBLIC_URL and Google credentials', () => {
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'http://x.test' })).toThrow(/PUBLIC_URL/);
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test' })).toThrow(/GOOGLE_CLIENT_ID/);
+    const c = loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test/', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's' });
+    expect(c).toMatchObject({ production: true, publicUrl: 'https://x.test' });
+  });
+});

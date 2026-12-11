@@ -1,4 +1,4 @@
-import { ErrorBody, ItemStatus, ReviewPayload, type Action } from '@captains-log/shared';
+import { ErrorBody, ItemStatus, Me, ReviewPayload, type Action } from '@captains-log/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -35,7 +35,23 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
     return parse(body);
   }
 
+  const json = (method: string, body?: unknown): RequestInit => ({
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const none = () => undefined;
+
   return {
+    me: () => call('/api/me', Me.parse),
+    /** Exchanges the single-use App Link code; the server answers with the HttpOnly session cookie. */
+    createSession: (code: string) => call('/api/auth/session', none, json('POST', { code })),
+    signOut: () => call('/api/auth/signout', none, { method: 'POST' }),
+    startGoogleConnect: () => call('/api/google/connect/start', (v) => ({ url: String((v as { url: unknown }).url) }), { method: 'POST' }),
+    disconnectGoogle: () =>
+      call('/api/google/connection', (v) => ({ revokedAtGoogle: (v as { revokedAtGoogle?: boolean } | undefined)?.revokedAtGoogle ?? true }), {
+        method: 'DELETE',
+      }),
     getItem: (id: string) => call(`/api/items/${id}`, ItemStatus.parse),
     uploadAudio: (id: string, audio: Blob) =>
       call(`/api/items/${id}/audio`, ItemStatus.parse, {
@@ -45,17 +61,8 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
       }),
     getReview: (id: string) => call(`/api/items/${id}/review`, ReviewPayload.parse),
     approve: (id: string, text: string) =>
-      call(`/api/items/${id}/approve`, ItemStatus.parse, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text }),
-      }),
-    discard: (id: string) =>
-      call(`/api/items/${id}`, () => undefined, {
-        method: 'DELETE',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ confirm: true }),
-      }),
+      call(`/api/items/${id}/approve`, ItemStatus.parse, json('POST', { text })),
+    discard: (id: string) => call(`/api/items/${id}`, none, json('DELETE', { confirm: true })),
   };
 }
 

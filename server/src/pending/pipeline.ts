@@ -21,6 +21,7 @@ const notFound = () =>
 
 export function actionFor(item: PendingItem): Action {
   if (item.lastFailure === 'EMPTY_TRANSCRIPT') return 'DISCARD';
+  if (item.lastFailure === 'AUTH_REVOKED' || item.lastFailure === 'PERMISSION_DENIED') return 'RECONNECT_GOOGLE';
   if (item.stage.endsWith('_NEEDS_ACTION')) return 'RETRY';
   return 'NONE';
 }
@@ -31,7 +32,9 @@ export function createPipeline(deps: {
   transcriber: Transcriber;
   composer: Composer;
   journal: JournalStore;
-  rootFolderId: () => string;
+  rootFolderId: () => Promise<string>;
+  /** Owner.timezone: used for saveDate only when the manifest cannot be read at approval. */
+  timezone: string;
   now: Clock;
 }) {
   const { pending, blobs } = deps;
@@ -67,7 +70,7 @@ export function createPipeline(deps: {
         return false;
       }
       case 'AWAITING_SAVE': {
-        const rootFolderId = deps.rootFolderId();
+        const rootFolderId = await deps.rootFolderId();
         const documentId = item.targetDocumentId ?? (await resolveTarget(deps.journal, rootFolderId, item.saveDate!)).documentId;
         pending.patch(item.id, { targetDocumentId: documentId });
         const text = dec.decode(blobs.get(item.id, 'APPROVED')!);
@@ -126,10 +129,14 @@ export function createPipeline(deps: {
         if (item.approvedAt) return status(item);
         throw conflict('This entry is not ready to be approved.');
       }
-      const manifest = await loadManifest(deps.journal, deps.rootFolderId());
+      // saveDate is fixed now, in Manifest.timezone; Owner.timezone seeded it, so it is the fallback offline.
+      const timezone = await deps
+        .rootFolderId()
+        .then(async (root) => (await loadManifest(deps.journal, root)).timezone)
+        .catch(() => deps.timezone);
       const now = deps.now();
       blobs.put(id, 'APPROVED', enc.encode(text));
-      const next = pending.setStage(id, 'AWAITING_SAVE', { approvedAt: now.toISOString(), saveDate: saveDateFor(now, manifest.timezone) });
+      const next = pending.setStage(id, 'AWAITING_SAVE', { approvedAt: now.toISOString(), saveDate: saveDateFor(now, timezone) });
       blobs.prune(id, 'AWAITING_SAVE');
       kick(id);
       return status(next);

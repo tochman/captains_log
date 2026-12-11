@@ -20,7 +20,7 @@ npm run lint && npm run typecheck
 ## Run locally with fakes
 
 ```bash
-PROVIDERS=fake JOURNAL_STORE=fake npm run dev -w server   # fake Google, STT, LLM; synthetic data
+PUBLIC_URL=http://localhost:5173 PROVIDERS=fake JOURNAL_STORE=fake npm run dev -w server   # fake Google (consent page asks for an account sub), STT, LLM; synthetic data
 npm run dev -w app                                        # browser at http://localhost:5173
 ```
 

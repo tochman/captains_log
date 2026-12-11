@@ -76,3 +76,14 @@ export const ReviewPayload = z.object({
   uncertainSpans: z.array(z.object({ start: z.number().int(), end: z.number().int() })),
 });
 export type ReviewPayload = z.infer<typeof ReviewPayload>;
+
+export const GOOGLE_STATUSES = ['NOT_CONNECTED', 'CONNECTED', 'EXPIRED', 'REVOKED'] as const;
+export type GoogleStatus = (typeof GOOGLE_STATUSES)[number];
+
+/** GET /api/me — no token or credential ever appears here (FR-006). */
+export const Me = z.object({
+  owner: z.literal(true),
+  google: z.object({ status: z.enum(GOOGLE_STATUSES) }),
+  attentionCount: z.number().int().min(0),
+});
+export type Me = z.infer<typeof Me>;

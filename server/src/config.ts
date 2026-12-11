@@ -20,7 +20,18 @@ const schema = z.object({
   PROVIDERS: z.enum(['fake']).default('fake'),
   JOURNAL_STORE: z.enum(['fake', 'google']).default('fake'),
   FAKE_FAIL: z.string().default(''),
-});
+  NODE_ENV: z.string().default('development'),
+  PUBLIC_URL: z.url().default('http://localhost:8787'),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+})
+  .superRefine((e, ctx) => {
+    const fail = (name: string) => ctx.addIssue({ code: 'custom', path: [name], message: 'required' });
+    if (e.GOOGLE_CLIENT_ID && !e.GOOGLE_CLIENT_SECRET) fail('GOOGLE_CLIENT_SECRET');
+    if (e.NODE_ENV !== 'production') return;
+    if (!e.PUBLIC_URL.startsWith('https://')) fail('PUBLIC_URL');
+    if (!e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');
+  });
 
 export type Config = ReturnType<typeof loadConfig>;
 
@@ -42,5 +53,8 @@ export function loadConfig(env: Record<string, string | undefined>) {
     providers: e.PROVIDERS,
     journalStore: e.JOURNAL_STORE,
     faults: e.FAKE_FAIL.split(',').filter(Boolean),
+    production: e.NODE_ENV === 'production',
+    publicUrl: e.PUBLIC_URL.replace(/\/+$/, ''),
+    google: e.GOOGLE_CLIENT_ID ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET! } : null,
   };
 }

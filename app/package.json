@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
     "@capacitor/filesystem": "^9.0.0"
   }
 }

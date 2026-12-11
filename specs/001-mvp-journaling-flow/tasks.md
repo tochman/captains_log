@@ -131,19 +131,19 @@ description: "Task list for MVP Core Journaling Flow"
 
 ### Tests first
 
-- [ ] T058 [P] [US2] Write a failing owner sign-in test in server/test/integration/us2-signin.test.ts with a fake Google OIDC server. Cover: state and PKCE validated; `sub` ≠ `data-model.md` `Owner.googleSub` → FORBIDDEN; the App Link code is single-use, expires after 60 s and grants nothing by itself (FR-003 exception); the session cookie is HttpOnly, Secure, SameSite=Strict; sign-out revokes; in production mode, plain-HTTP requests are refused or redirected to HTTPS, and no cookie is ever set without `Secure` (FR-001…FR-003, FR-042)
-- [ ] T059 [P] [US2] Write a failing Google-connection test in server/test/integration/us2-google-connect.test.ts. Cover: callback stores `data-model.md` `GoogleConnection.refreshTokenEnc` encrypted; `GoogleConnection.grantedScopes` must equal the configured minimum set (`drive.file`, `openid`, `email`), with any extra scope rejected; `GoogleConnection.status` and `GoogleConnection.connectedAt` update; disconnect revokes and deletes the token; `GET /api/me` never contains a token; an expired or revoked token gives `AUTH_REVOKED` with action `RECONNECT_GOOGLE` (FR-004…FR-007)
-- [ ] T060 [P] [US2] Write a failing first-connection setup test in server/test/integration/us2-root-setup.test.ts. Cover: first connection creates the `Captain's Log` root folder and the manifest once; reconnecting reuses the existing root by its ID from the manifest (research.md §R1)
-- [ ] T061 [P] [US2] Write failing app tests in app/test/screens/signin.test.tsx and app/test/auth/app-link.test.ts. Cover: sign-in opens Custom Tabs; the App Link return exchanges the code; a missing or revoked Google connection shows a reconnect prompt
+- [x] T058 [P] [US2] Write a failing owner sign-in test in server/test/integration/us2-signin.test.ts with a fake Google OIDC server. Cover: state and PKCE validated; `sub` ≠ `data-model.md` `Owner.googleSub` → FORBIDDEN; the App Link code is single-use, expires after 60 s and grants nothing by itself (FR-003 exception); the session cookie is HttpOnly, Secure, SameSite=Strict; sign-out revokes; in production mode, plain-HTTP requests are refused or redirected to HTTPS, and no cookie is ever set without `Secure` (FR-001…FR-003, FR-042)
+- [x] T059 [P] [US2] Write a failing Google-connection test in server/test/integration/us2-google-connect.test.ts. Cover: callback stores `data-model.md` `GoogleConnection.refreshTokenEnc` encrypted; `GoogleConnection.grantedScopes` must equal the configured minimum set (`drive.file`, `openid`, `email`), with any extra scope rejected; `GoogleConnection.status` and `GoogleConnection.connectedAt` update; disconnect revokes and deletes the token; `GET /api/me` never contains a token; an expired or revoked token gives `AUTH_REVOKED` with action `RECONNECT_GOOGLE` (FR-004…FR-007)
+- [x] T060 [P] [US2] Write a failing first-connection setup test in server/test/integration/us2-root-setup.test.ts. Cover: first connection creates the `Captain's Log` root folder and the manifest once; reconnecting reuses the existing root by its ID from the manifest (research.md §R1)
+- [x] T061 [P] [US2] Write failing app tests in app/test/screens/signin.test.tsx and app/test/auth/app-link.test.ts. Cover: sign-in opens Custom Tabs; the App Link return exchanges the code; a missing or revoked Google connection shows a reconnect prompt
 
 ### Implementation
 
-- [ ] T062 [US2] Implement shared OAuth helpers (state, PKCE, redirect allow-list) in server/src/auth/oauth.ts
-- [ ] T063 [US2] Implement owner sign-in and the code exchange in server/src/auth/signin.ts, and routes in server/src/http/routes/auth.ts
-- [ ] T064 [US2] Implement the Google connection token vault and connect/disconnect in server/src/auth/google-connection.ts, and routes in server/src/http/routes/google.ts. Fields: `data-model.md` `GoogleConnection.status`, `GoogleConnection.refreshTokenEnc`, `GoogleConnection.grantedScopes`, `GoogleConnection.connectedAt`
-- [ ] T065 [US2] Implement root folder and manifest bootstrap on first connection in server/src/journal/bootstrap.ts
-- [ ] T066 [US2] Implement `GET /api/me` (owner, google status, attentionCount) in server/src/http/routes/me.ts
-- [ ] T067 [P] [US2] Implement the SignIn screen and App Link handler in app/src/screens/SignIn.tsx, app/src/auth/app-link.ts. Add the verified App Link intent filter in app/android/app/src/main/AndroidManifest.xml
+- [x] T062 [US2] Implement shared OAuth helpers (state, PKCE, single-use flow store; redirect URIs are built from `PUBLIC_URL` only, never from the request) and the `GoogleOAuth` port in server/src/auth/oauth.ts, with the real client in server/src/google/oauth-client.ts and the dev/test fake in server/src/auth/fake-google-oauth.ts
+- [x] T063 [US2] Implement owner sign-in and the code exchange in server/src/http/routes/auth.ts
+- [x] T064 [US2] Implement the Google connection token vault and connect/disconnect in server/src/auth/google-connection.ts, and routes in server/src/http/routes/google.ts. Fields: `data-model.md` `GoogleConnection.status`, `GoogleConnection.refreshTokenEnc`, `GoogleConnection.grantedScopes`, `GoogleConnection.connectedAt`
+- [x] T065 [US2] Implement root folder and manifest bootstrap on first connection in server/src/journal/bootstrap.ts
+- [x] T066 [US2] Implement `GET /api/me` (owner, google status, attentionCount) in server/src/http/routes/me.ts
+- [x] T067 [P] [US2] Implement the sign-in gate, Google reconnect banner and Account screen in app/src/screens/SignIn.tsx, and the App Link parser in app/src/auth/app-link.ts. Add the verified App Link intent filter in app/android/app/src/main/AndroidManifest.xml
 
 **Checkpoint**: T016 still passes with all new routes; US1 now runs behind real sign-in.
 

@@ -1,0 +1,94 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createRecorder, RECORDING_LIMIT_MS } from '../../src/capture/recorder';
+
+class FakeMediaRecorder {
+  ondataavailable: ((e: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null;
+  mimeType = 'audio/webm';
+  state = 'inactive';
+  start() {
+    this.state = 'recording';
+  }
+  stop() {
+    this.state = 'inactive';
+    this.ondataavailable?.({ data: new Blob(['fictional audio'], { type: 'audio/webm' }) });
+    this.onstop?.();
+  }
+}
+
+function setup(getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream)) {
+  let background: () => void = () => {};
+  const timers: (() => void)[] = [];
+  const recorder = createRecorder({
+    getUserMedia,
+    createMediaRecorder: () => new FakeMediaRecorder() as unknown as MediaRecorder,
+    onAppBackground: (cb) => {
+      background = cb;
+      return () => {};
+    },
+    setTimer: (cb, ms) => {
+      expect(ms).toBe(RECORDING_LIMIT_MS);
+      timers.push(cb);
+      return timers.length;
+    },
+    clearTimer: () => {},
+  });
+  return { recorder, getUserMedia, goBackground: () => background(), fireLimit: () => timers.at(-1)!() };
+}
+
+describe('recorder (FR-008–FR-010)', () => {
+  it('asks for the microphone only when recording is first requested', async () => {
+    const { recorder, getUserMedia } = setup();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    await recorder.start();
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
+    expect(recorder.state()).toBe('recording');
+  });
+
+  it('stop returns the audio with a new UUID v4 operation id', async () => {
+    const { recorder } = setup();
+    await recorder.start();
+    const r = await recorder.stop();
+    expect(r.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(r.audio.size).toBeGreaterThan(0);
+    expect(recorder.state()).toBe('idle');
+  });
+
+  it('maps denied and missing microphones to plain reasons', async () => {
+    const denied = setup(vi.fn(async () => Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' }))));
+    await expect(denied.recorder.start()).rejects.toMatchObject({ reason: 'denied' });
+    const missing = setup(vi.fn(async () => Promise.reject(Object.assign(new Error('x'), { name: 'NotFoundError' }))));
+    await expect(missing.recorder.start()).rejects.toMatchObject({ reason: 'unavailable' });
+    const other = setup(vi.fn(async () => Promise.reject(new Error('x'))));
+    await expect(other.recorder.start()).rejects.toMatchObject({ reason: 'failed' });
+  });
+
+  it('going to the background discards the partial recording (never reported as captured)', async () => {
+    const { recorder, goBackground } = setup();
+    const onInterrupted = vi.fn();
+    recorder.on('interrupted', onInterrupted);
+    await recorder.start();
+    goBackground();
+    expect(onInterrupted).toHaveBeenCalledOnce();
+    expect(recorder.state()).toBe('idle');
+    await expect(recorder.stop()).rejects.toThrow(/not recording/);
+  });
+
+  it('stops automatically at the 10-minute limit and hands over the recording', async () => {
+    const { recorder, fireLimit } = setup();
+    const onLimit = vi.fn();
+    recorder.on('limit', onLimit);
+    await recorder.start();
+    fireLimit();
+    await vi.waitFor(() => expect(onLimit).toHaveBeenCalledOnce());
+    expect(onLimit.mock.calls[0]![0].audio.size).toBeGreaterThan(0);
+  });
+
+  it('ignores background events when not recording', () => {
+    const { recorder, goBackground } = setup();
+    const onInterrupted = vi.fn();
+    recorder.on('interrupted', onInterrupted);
+    goBackground();
+    expect(onInterrupted).not.toHaveBeenCalled();
+  });
+});

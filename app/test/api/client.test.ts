@@ -59,3 +59,14 @@ describe('API client defaults', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('discard', () => {
+  it('sends an explicit confirmation and accepts an empty 204', async () => {
+    const spy = vi.fn(async () => new Response(null, { status: 204 }));
+    await expect(createApiClient('', spy).discard(ID)).resolves.toBeUndefined();
+    const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/api/items/${ID}`);
+    expect(init.method).toBe('DELETE');
+    expect(JSON.parse(init.body as string)).toEqual({ confirm: true });
+  });
+});

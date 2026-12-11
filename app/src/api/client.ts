@@ -50,6 +50,12 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text }),
       }),
+    discard: (id: string) =>
+      call(`/api/items/${id}`, () => undefined, {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ confirm: true }),
+      }),
   };
 }
 

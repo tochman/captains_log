@@ -49,9 +49,8 @@ const recorder = { start: noop, stop: noop, state: () => 'idle' as const, on: ()
 
 const SCREENS: Record<string, ComponentType> = {
   record: () => <JournalFlow api={{} as never} recorder={recorder as never} local={{} as never} />,
-  pending: () => (
+  journal: () => (
     <>
-      <Flags api={{ flags: async () => [flag], acknowledgeFlag: async () => undefined }} onChange={() => {}} />
       <Pending
         api={
           {
@@ -65,11 +64,13 @@ const SCREENS: Record<string, ComponentType> = {
         localCount={1}
         uploadLocal={noop}
         syncReminders={async () => ({ enabled: false })}
-      />
+      >
+        <Flags api={{ flags: async () => [flag], acknowledgeFlag: async () => undefined }} onChange={() => {}} />
+      </Pending>
     </>
   ),
   account: () => (
-    <AccountScreen account={{ signOut: () => {}, disconnectGoogle: () => {}, attentionCount: 1, notice: null }} />
+    <AccountScreen account={{ signOut: () => {}, disconnectGoogle: () => {}, attentionCount: 1, notice: null, name: null, googleStatus: 'CONNECTED' }} />
   ),
   signin: () => (
     <AuthGate
@@ -93,7 +94,7 @@ describe('screens: accessibility (FR-048, SC-008)', () => {
     const Screen = SCREENS[name]!;
     // Sign-in sits outside the app (AuthGate wraps it) and brings its own shell.
     const { container } = render(
-      name === 'signin' ? <Screen /> : <App attention={2} screens={{ record: Screen, pending: Screen, account: Screen }} />,
+      name === 'signin' ? <Screen /> : <App attention={2} screens={{ record: Screen, journal: Screen, settings: Screen }} />,
     );
     await screen.findAllByRole('heading');
     // jsdom has no layout, so axe cannot compute colour contrast; that is checked from the tokens below.
@@ -139,14 +140,14 @@ describe('screens: accessibility (FR-048, SC-008)', () => {
 describe('LCARS frame (FR-047, EPIC-06)', () => {
   it('frames every screen with a decorative segmented rail and elbow, hidden from assistive tech', () => {
     const { container } = render(
-      <App screens={{ record: () => <p>r</p>, pending: () => null, account: () => null }} />,
+      <App screens={{ record: () => <p>r</p>, journal: () => null, settings: () => null }} />,
     );
     const rail = container.querySelector('.cl-frame__rail');
     expect(rail).not.toBeNull();
     expect(rail).toHaveAttribute('aria-hidden', 'true');
     expect(rail!.querySelectorAll('.cl-frame__segment').length).toBeGreaterThanOrEqual(3);
     expect(rail!.querySelector('.cl-frame__segment--accent')).not.toBeNull();
-    expect(container.querySelector('.cl-frame__elbow')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.cl-header__cap')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('main')).toHaveTextContent('r');
   });
 });

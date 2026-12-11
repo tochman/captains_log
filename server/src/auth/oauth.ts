@@ -4,9 +4,13 @@ import type { Clock } from '../clock';
 /** Port for Google's OAuth 2.0 / OpenID Connect endpoints (real: google/oauth-client.ts). */
 export interface GoogleOAuth {
   authorizeUrl(o: { state: string; codeChallenge: string; redirectUri: string; scopes: string[] }): string;
-  /** Throws ProviderError on any failure; returns the verified `sub` and the scopes actually granted. */
+  /**
+   * Throws ProviderError on any failure; returns the verified `sub`, the display name (only with
+   * the `profile` scope) and the scopes actually granted.
+   */
   exchangeCode(o: { code: string; codeVerifier: string; redirectUri: string }): Promise<{
     sub: string;
+    name: string | null;
     scopes: string[];
     refreshToken: string | null;
   }>;

@@ -13,10 +13,12 @@ export function registerFakeGoogleConsent(app: FastifyInstance, fake: ReturnType
       const hidden = [...url.searchParams].map(([k, v]) => `<input type="hidden" name="${escape(k)}" value="${escape(v)}">`).join('');
       return reply
         .type('text/html')
-        .send(`<!doctype html><title>Fake Google</title><form>${hidden}<label>Account sub <input name="sub" value="${escape(defaultSub)}"></label> <button>Continue</button></form>`);
+        .send(`<!doctype html><title>Fake Google</title><form>${hidden}<label>Account sub <input name="sub" value="${escape(defaultSub)}"></label> <label>Display name <input name="name" value="Fictional Owner"></label> <button>Continue</button></form>`);
     }
+    const name = url.searchParams.get('name') || undefined;
     url.searchParams.delete('sub');
-    const query = fake.consent(`http://fake${url.pathname}?${url.searchParams}`, { sub });
+    url.searchParams.delete('name');
+    const query = fake.consent(`http://fake${url.pathname}?${url.searchParams}`, { sub, name });
     return reply.redirect(`${url.searchParams.get('redirect_uri')}?${query}`);
   });
 }

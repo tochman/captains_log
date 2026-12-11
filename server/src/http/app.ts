@@ -8,6 +8,10 @@ declare module 'fastify' {
   interface FastifyInstance {
     registeredRoutes: { method: string; url: string }[];
   }
+  interface FastifyRequest {
+    /** Set by the session guard on every authenticated /api request. */
+    ownerSession: { idHash: string; displayName: string | null } | null;
+  }
 }
 
 export const SESSION_COOKIE = 'cl_session';
@@ -34,6 +38,7 @@ export async function buildApp(deps: {
 }) {
   const app = Fastify({ loggerInstance: deps.logger, bodyLimit: 26 * 1024 * 1024, trustProxy: deps.production ?? false });
   app.decorate('registeredRoutes', []);
+  app.decorateRequest('ownerSession', null);
   app.addHook('onRoute', (r) => {
     for (const method of [r.method].flat()) if (method !== 'HEAD') app.registeredRoutes.push({ method, url: r.url });
   });
@@ -48,9 +53,8 @@ export async function buildApp(deps: {
   // Owner-session guard on every /api route except the sign-in flow (FR-001).
   app.addHook('onRequest', async (req, reply) => {
     if (!req.url.startsWith('/api/') || req.url.startsWith('/api/auth/')) return;
-    if (!deps.sessions.verify(readCookie(req.headers.cookie, SESSION_COOKIE))) {
-      return reply.code(401).send(unauthenticated);
-    }
+    req.ownerSession = deps.sessions.verify(readCookie(req.headers.cookie, SESSION_COOKIE));
+    if (!req.ownerSession) return reply.code(401).send(unauthenticated);
   });
 
   app.setErrorHandler((err, req, reply) => {

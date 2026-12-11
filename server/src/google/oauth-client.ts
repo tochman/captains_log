@@ -32,11 +32,12 @@ export function createGoogleOAuthClient(o: { clientId: string; clientSecret: str
    * The ID token comes straight from Google's token endpoint over TLS, so per Google's OpenID
    * Connect guide its signature need not be re-verified; the claims still are.
    */
-  function subFrom(idToken: unknown) {
+  function identityFrom(idToken: unknown) {
     try {
       const claims = JSON.parse(Buffer.from(String(idToken).split('.')[1]!, 'base64url').toString('utf8'));
       if (ISSUERS.includes(claims.iss) && claims.aud === o.clientId && claims.exp * 1000 > o.now().getTime() && typeof claims.sub === 'string') {
-        return claims.sub as string;
+        const name = typeof claims.name === 'string' ? claims.name.trim().slice(0, 100) : '';
+        return { sub: claims.sub as string, name: name || null };
       }
     } catch {
       // fall through
@@ -72,7 +73,7 @@ export function createGoogleOAuthClient(o: { clientId: string; clientSecret: str
         client_secret: o.clientSecret,
       });
       return {
-        sub: subFrom(body.id_token),
+        ...identityFrom(body.id_token),
         scopes: String(body.scope ?? '').split(' ').filter(Boolean).map((s) => SCOPE_ALIASES[s] ?? s),
         refreshToken: typeof body.refresh_token === 'string' ? body.refresh_token : null,
       };

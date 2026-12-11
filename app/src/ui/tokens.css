@@ -9,6 +9,7 @@
   --cl-accent: #5bc0f8; /* record ring, primary action */
   --cl-segment: #e0a54a; /* amber LCARS segments */
   --cl-mark: #ff9e40; /* Auctum mark amber, as in Thadeus */
+  --cl-record: #ff5a4f; /* recording ring and dot (always with the word "Recording") */
   --cl-text: #e6edf3;
   --cl-text-muted: #9fb0c3;
   --cl-ok: #6fd3a8;

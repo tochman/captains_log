@@ -94,7 +94,7 @@ describe('discard', () => {
 describe('auth endpoints', () => {
   it('me, session exchange, sign-out and Google connect/disconnect', async () => {
     const spy = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.endsWith('/api/me')) return json(200, { owner: true, google: { status: 'CONNECTED' }, attentionCount: 2 });
+      if (url.endsWith('/api/me')) return json(200, { owner: true, name: 'Fictional Owner', google: { status: 'CONNECTED' }, attentionCount: 2 });
       if (url.endsWith('/connect/start')) return json(200, { url: 'https://accounts.google.test/x' });
       if (url.endsWith('/google/connection')) return json(200, { revokedAtGoogle: false });
       if (init?.method === 'DELETE') return new Response(null, { status: 204 });

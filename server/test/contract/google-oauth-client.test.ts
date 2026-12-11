@@ -35,10 +35,21 @@ describe('Google OAuth client (contract against mocked HTTP)', () => {
   it('exchanges a code, checks the ID token claims and normalises scopes', async () => {
     const { c, fetchImpl } = client([[200, { id_token: idToken(good), refresh_token: 'rt', scope: 'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive.file' }]]);
     const r = await c.exchangeCode({ code: 'c', codeVerifier: 'v', redirectUri: 'https://h/cb' });
-    expect(r).toEqual({ sub: 'sub-1', refreshToken: 'rt', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'] });
+    expect(r).toEqual({ sub: 'sub-1', name: null, refreshToken: 'rt', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'] });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://oauth2.googleapis.com/token');
     expect(Object.fromEntries(new URLSearchParams(init.body as string))).toMatchObject({ grant_type: 'authorization_code', code_verifier: 'v', client_secret: 'secret-1' });
+  });
+
+  it.each([
+    ['a name claim (profile scope)', { name: '  Fictional Owner ' }, 'Fictional Owner'],
+    ['no name claim', {}, null],
+    ['a non-string name', { name: 42 }, null],
+    ['an empty name', { name: '   ' }, null],
+    ['an overlong name, cut to 100 characters', { name: 'x'.repeat(300) }, 'x'.repeat(100)],
+  ])('reads the display name from %s', async (_n, extra, expected) => {
+    const { c } = client([[200, { id_token: idToken({ ...good, ...extra }), scope: 'openid profile' }]]);
+    expect((await c.exchangeCode({ code: 'c', codeVerifier: 'v', redirectUri: 'r' })).name).toBe(expected);
   });
 
   it.each([

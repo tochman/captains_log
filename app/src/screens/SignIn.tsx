@@ -4,6 +4,8 @@ import type { ApiClient } from '../api/client';
 import { parseAppLink } from '../auth/app-link';
 import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
+import { ScreenTitle } from '../ui/ScreenTitle';
+import { Destination } from '../ui/Destination';
 import { LcarsFrame } from '../ui/LcarsFrame';
 
 type Api = Pick<ApiClient, 'me' | 'createSession' | 'signOut' | 'startGoogleConnect' | 'disconnectGoogle'>;
@@ -13,6 +15,9 @@ export type Account = {
   attentionCount: number;
   /** Alerts and the Google banner, for the app shell to show inside its frame. */
   notice: ReactNode;
+  /** The owner's Google display name for the header, when Google gave one. */
+  name: string | null;
+  googleStatus: Me['google']['status'];
 };
 
 const GOOGLE_MESSAGES = {
@@ -25,7 +30,9 @@ const message = (e: unknown) => (e instanceof Error && e.name === 'ApiError' ? e
 
 function GoogleBanner({ status, onConnect }: { status: Me['google']['status']; onConnect: () => void }) {
   return (
-    <Panel title="Google connection">
+    // A named region without a heading: it sits above the screen title on every screen.
+    <section aria-label="Google connection" className="lcars-panel lcars-panel--attention cl-callout">
+      <p className="cl-callout__title">Google connection</p>
       <p>
         {status === 'NOT_CONNECTED'
           ? 'Google is not connected yet. Connect it so entries can be saved to your journal.'
@@ -34,7 +41,7 @@ function GoogleBanner({ status, onConnect }: { status: Me['google']['status']; o
       <Button variant="primary" onClick={onConnect}>
         {status === 'NOT_CONNECTED' ? 'Connect Google' : 'Reconnect Google'}
       </Button>
-    </Panel>
+    </section>
   );
 }
 
@@ -127,6 +134,8 @@ export function AuthGate({
   const account: Account = {
     notice,
     attentionCount: typeof me === 'object' ? me.attentionCount : 0,
+    name: typeof me === 'object' ? me.name : null,
+    googleStatus: typeof me === 'object' ? me.google.status : 'NOT_CONNECTED',
     signOut: () =>
       void run(async () => {
         await api.signOut();
@@ -162,7 +171,8 @@ export function AuthGate({
   if (me === 'signed-out') {
     return (
       <Framed>
-        <Panel title="Sign in">
+        <ScreenTitle title="Sign in" />
+        <Panel title="Private journal" icon="mic">
           {alert}
           <p>Captain’s Log is private. Sign in with the owner’s Google account.</p>
           <Button variant="primary" onClick={() => void run(() => openBrowser(`${baseUrl}/api/auth/signin/start`))}>
@@ -177,9 +187,16 @@ export function AuthGate({
 
 export function AccountScreen({ account }: { account: Account }) {
   return (
-    <Panel title="Account">
-      <Button onClick={account.disconnectGoogle}>Disconnect Google</Button>
-      <Button onClick={account.signOut}>Sign out</Button>
-    </Panel>
+    <>
+      <ScreenTitle title="Settings" />
+      <Destination title="Google Docs" detail="Captain’s Log journal" status={account.googleStatus} />
+      <Panel title="Account" icon="settings">
+        {account.name && <p>Signed in as {account.name}</p>}
+        <div className="cl-actions">
+          <Button onClick={account.disconnectGoogle}>Disconnect Google</Button>
+          <Button onClick={account.signOut}>Sign out</Button>
+        </div>
+      </Panel>
+    </>
   );
 }

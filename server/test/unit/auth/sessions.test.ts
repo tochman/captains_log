@@ -1,4 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import Database from 'better-sqlite3';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openDb } from '../../../src/db';
 import { createSessionStore } from '../../../src/auth/sessions';
 import { fakeClock } from '../../helpers/fake-clock';
@@ -12,6 +16,28 @@ function setup() {
 }
 
 describe('sessions', () => {
+  it('keeps the owner display name with the session, and drops it on sign-out', () => {
+    const { db, sessions } = setup();
+    const { token } = sessions.create('Fictional Owner');
+    expect(sessions.verify(token)).toMatchObject({ displayName: 'Fictional Owner' });
+    expect(sessions.verify(sessions.create().token)).toMatchObject({ displayName: null });
+    sessions.revoke(token);
+    expect(JSON.stringify(db.prepare('SELECT * FROM sessions').all())).not.toContain('Fictional Owner');
+  });
+
+  it('adds the display name column to a database created before it existed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cl-db-'));
+    const path = join(dir, 'old.db');
+    const old = new Database(path);
+    old.exec('CREATE TABLE sessions (id_hash TEXT PRIMARY KEY, created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, absolute_expires_at TEXT NOT NULL)');
+    old.close();
+    const db = openDb(path);
+    const sessions = createSessionStore(db, fakeClock('2026-12-11T10:00:00Z').now);
+    expect(sessions.verify(sessions.create('Fictional Owner').token)).toMatchObject({ displayName: 'Fictional Owner' });
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it('stores only a hash of the token', () => {
     const { db, sessions } = setup();
     const { token } = sessions.create();

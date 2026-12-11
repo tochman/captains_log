@@ -83,6 +83,8 @@ export type GoogleStatus = (typeof GOOGLE_STATUSES)[number];
 /** GET /api/me — no token or credential ever appears here (FR-006). */
 export const Me = z.object({
   owner: z.literal(true),
+  /** The owner's Google display name for the header; null when Google sent none. */
+  name: z.string().max(100).nullable(),
   google: z.object({ status: z.enum(GOOGLE_STATUSES) }),
   attentionCount: z.number().int().min(0),
 });

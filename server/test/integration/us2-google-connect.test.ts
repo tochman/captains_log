@@ -35,7 +35,7 @@ describe('US2 Google connection (FR-004…FR-007)', () => {
     expect(Buffer.isBuffer(row.refresh_token_enc)).toBe(true);
     expect((row.refresh_token_enc as Buffer).includes(Buffer.from('rt-'))).toBe(false);
     const me = await s.app.inject({ url: '/api/me', headers: { cookie: s.cookie } });
-    expect(me.json()).toEqual({ owner: true, google: { status: 'CONNECTED' }, attentionCount: 0 });
+    expect(me.json()).toEqual({ owner: true, name: null, google: { status: 'CONNECTED' }, attentionCount: 0 });
     expect(me.body).not.toMatch(/rt-|refresh|token/i);
   });
 

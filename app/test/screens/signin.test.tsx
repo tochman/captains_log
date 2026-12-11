@@ -5,7 +5,7 @@ import { AuthGate } from '../../src/screens/SignIn';
 import { ApiError } from '../../src/api/client';
 
 const BASE = 'https://log.example.test';
-const me = (status = 'CONNECTED') => ({ owner: true as const, google: { status }, attentionCount: 0 });
+const me = (status = 'CONNECTED', name: string | null = 'Fictional Owner') => ({ owner: true as const, name, google: { status }, attentionCount: 0 });
 const unauth = () => new ApiError('UNAUTHENTICATED', 'SIGN_IN', 401, 'Please sign in to continue.');
 
 function setup(meResults: Array<ReturnType<typeof me> | Error>) {
@@ -165,6 +165,22 @@ describe('screens before sign-in keep the app shell (found on a device, 2026-12-
   });
 });
 
+describe('account details for the shell (UI drafts)', () => {
+  it.each([
+    ['CONNECTED', 'Fictional Owner'],
+    ['NOT_CONNECTED', null],
+  ])('passes the Google status (%s) and the owner name (%s) to the app', async (status, name) => {
+    const seen = vi.fn();
+    render(
+      <AuthGate api={{ me: async () => me(status, name) } as never} baseUrl={BASE} openBrowser={vi.fn(async () => {})} onAppLink={() => () => {}}>
+        {(account) => (seen(account.name, account.googleStatus), <p>journal app</p>)}
+      </AuthGate>,
+    );
+    await screen.findByText('journal app');
+    expect(seen).toHaveBeenLastCalledWith(name, status);
+  });
+});
+
 describe('readiness signal for the splash', () => {
   it.each([
     ['signed in', () => me()],
@@ -189,10 +205,21 @@ describe('readiness signal for the splash', () => {
   });
 });
 
+describe('settings screen (UI drafts)', () => {
+  it('is titled Settings and shows the Google Docs destination in words', async () => {
+    const { AccountScreen } = await import('../../src/screens/SignIn');
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: 'Fictional Owner', googleStatus: 'CONNECTED' as const };
+    render(<AccountScreen account={account} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByText('Google Docs').closest('.cl-destination')).toHaveTextContent('Connected');
+    expect(screen.getByRole('region', { name: 'Account' })).toHaveTextContent('Fictional Owner');
+  });
+});
+
 describe('account screen', () => {
   it('offers sign-out and disconnect', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null };
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus: 'CONNECTED' as const };
     render(<AccountScreen account={account} />);
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await userEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }));

@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   id_hash TEXT PRIMARY KEY,
   created_at TEXT NOT NULL,
   last_seen_at TEXT NOT NULL,
-  absolute_expires_at TEXT NOT NULL
+  absolute_expires_at TEXT NOT NULL,
+  display_name TEXT
 );
 CREATE TABLE IF NOT EXISTS google_connection (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -62,6 +63,9 @@ export function openDb(path: string) {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  // Databases created before sessions kept the owner's display name (header, 2026-12-11).
+  const columns = db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
+  if (!columns.some((c) => c.name === 'display_name')) db.exec('ALTER TABLE sessions ADD COLUMN display_name TEXT');
   return db;
 }
 

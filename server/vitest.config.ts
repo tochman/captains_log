@@ -3,6 +3,7 @@ import { coverageThresholds } from '../vitest.shared';
 
 export default defineConfig({
   test: {
+    setupFiles: ['./test/setup/log-leak.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**'],

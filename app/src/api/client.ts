@@ -1,6 +1,7 @@
 import {
   DiscardPreview,
   Flag,
+  PrivacyInfo,
   ErrorBody,
   ItemStatus,
   Me,
@@ -87,6 +88,7 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
         },
       ),
     listItems: () => call('/api/items', PendingListItem.array().parse),
+    privacy: () => call('/api/privacy', PrivacyInfo.parse),
     flags: () => call('/api/flags', Flag.array().parse),
     acknowledgeFlag: (documentId: string) =>
       call(`/api/flags/${encodeURIComponent(documentId)}/acknowledge`, none, { method: 'POST' }),

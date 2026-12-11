@@ -13,7 +13,9 @@ import { registerItemRoutes } from '../../src/http/routes/items';
 import { registerAuthRoutes } from '../../src/http/routes/auth';
 import { registerGoogleRoutes } from '../../src/http/routes/google';
 import { registerMeRoutes } from '../../src/http/routes/me';
+import { logSink } from '../setup/log-leak';
 import { registerFlagRoutes } from '../../src/http/routes/flags';
+import { registerPrivacyRoutes } from '../../src/http/routes/privacy';
 import { createRevisionTrust } from '../../src/journal/revision-trust';
 import { createGoogleConnection, REQUIRED_SCOPES } from '../../src/auth/google-connection';
 import { ensureJournalRoot } from '../../src/journal/bootstrap';
@@ -54,7 +56,9 @@ export async function buildTestServer(
   const composer = createFakeComposer(faults);
   const blobs = createBlobStore(db, vault, join(dataDir, 'blobs'));
   const trust = createRevisionTrust(db, clock.now);
+  const logger = createLogger(logSink);
   const pipeline = createPipeline({
+    log: (o) => logger.info(o),
     trust,
     pending,
     blobs,
@@ -67,7 +71,7 @@ export async function buildTestServer(
   });
   const app = await buildApp({
     sessions,
-    logger: createLogger({ write: () => {} }),
+    logger,
     production: opts.production ?? false,
     publicUrl: PUBLIC_URL,
     register: (a) => {
@@ -76,6 +80,7 @@ export async function buildTestServer(
       registerGoogleRoutes(a, { ...auth, connection, ensureRoot: () => ensureJournalRoot(root) });
       registerMeRoutes(a, { db, connection });
       registerItemRoutes(a, pipeline);
+      registerPrivacyRoutes(a);
       registerFlagRoutes(a, { trust, journal, rootFolderId: () => ensureJournalRoot(root), pending, retry: (id) => pipeline.retry(id) });
     },
   });

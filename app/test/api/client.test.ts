@@ -120,3 +120,9 @@ describe('flags', () => {
     expect(calls[1]).toEqual(['https://x.test/api/flags/doc%2F1/acknowledge', expect.objectContaining({ method: 'POST' })]);
   });
 });
+
+it('fetches the privacy information', async () => {
+  const info = { providers: [{ role: 'SIGN_IN', provider: 'Google sign-in', receives: 'x', purpose: 'y', retention: 'z' }] };
+  const api = createApiClient('https://x.test', async () => new Response(JSON.stringify(info)));
+  expect(await api.privacy()).toEqual(info);
+});

@@ -73,3 +73,8 @@
 .cl-pending { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
 .cl-pending__item { display: grid; gap: 0.5rem; padding: 0.75rem; border-radius: 12px; background: var(--cl-panel-raised); }
 .cl-confirm { display: grid; gap: 0.5rem; border-top: 2px solid var(--cl-frame-dim); padding-top: 0.5rem; }
+
+/* Privacy */
+.cl-privacy { display: grid; gap: 1rem; margin: 0; }
+.cl-privacy dt { font-family: var(--cl-font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+.cl-privacy dd { margin: 0.25rem 0 0; color: var(--cl-text-muted); }

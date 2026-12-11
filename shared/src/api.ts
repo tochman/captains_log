@@ -103,6 +103,12 @@ export const PendingListItem = z.object({
 export type PendingListItem = z.infer<typeof PendingListItem>;
 
 export const BLOB_KINDS = ['AUDIO', 'TRANSCRIPT', 'COMPOSED', 'APPROVED'] as const;
+/** GET /privacy (FR-045). */
+export const PrivacyInfo = z.object({
+  providers: z.array(z.object({ role: z.string(), provider: z.string(), receives: z.string(), purpose: z.string(), retention: z.string() })),
+});
+export type PrivacyInfo = z.infer<typeof PrivacyInfo>;
+
 /** GET /flags (contracts/http-api.md § Flags & info). Metadata only. */
 export const Flag = z.object({
   documentId: z.string(),

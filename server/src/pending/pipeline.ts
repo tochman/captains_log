@@ -44,6 +44,8 @@ export function createPipeline(deps: {
   journal: JournalStore;
   rootFolderId: () => Promise<string>;
   trust?: Pick<import('../journal/revision-trust').RevisionTrust, 'check'>;
+  /** Content-free stage timings (T102): stage, outcome code, duration and operation id only. */
+  log?: (o: { event: 'stage'; stage: PendingStage; code: string; durationMs: number; operationId: string }) => void;
   /** Owner.timezone: used for saveDate only when the manifest cannot be read at approval. */
   timezone: string;
   now: Clock;
@@ -102,9 +104,15 @@ export function createPipeline(deps: {
       // A lease still held by an earlier (possibly crashed) attempt means it may be in progress.
       if (!leaseFree(item, deps.now())) return;
       item = pending.patch(id, { attemptLeaseUntil: new Date(deps.now().getTime() + LEASE_MS).toISOString(), nextAttemptAt: null });
+      const started = performance.now();
+      const timing = (code: string) =>
+        deps.log?.({ event: 'stage', stage: item.stage, code, durationMs: Math.round(performance.now() - started), operationId: id });
       try {
-        if (!(await step(item))) return;
+        const more = await step(item);
+        timing('OK');
+        if (!more) return;
       } catch (err) {
+        timing(classify(err));
         fail(item, err);
         return;
       }

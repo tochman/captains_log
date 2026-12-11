@@ -12,6 +12,7 @@ import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
 import { Pending as PendingScreen } from './screens/Pending';
 import { Flags } from './screens/Flags';
+import { Privacy } from './screens/Privacy';
 import { Button } from './ui/Button';
 import { JournalFlow } from './screens/JournalFlow';
 import { AccountScreen, AuthGate } from './screens/SignIn';
@@ -95,7 +96,12 @@ createRoot(document.getElementById('root')!).render(
         screens={{
           record: Record,
           pending: Pending,
-          account: () => <AccountScreen account={account} />,
+          account: () => (
+            <>
+              <AccountScreen account={account} />
+              <Privacy api={api} />
+            </>
+          ),
         }}
       />
     )}

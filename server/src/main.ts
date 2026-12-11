@@ -23,6 +23,7 @@ import { registerGoogleRoutes } from './http/routes/google';
 import { registerMeRoutes } from './http/routes/me';
 import { registerItemRoutes } from './http/routes/items';
 import { registerFlagRoutes } from './http/routes/flags';
+import { registerPrivacyRoutes } from './http/routes/privacy';
 import { createRevisionTrust } from './journal/revision-trust';
 import { FAKE_CONSENT_PATH, registerFakeGoogleConsent } from './http/routes/dev-fake-google';
 
@@ -46,6 +47,7 @@ const sessions = createSessionStore(db, now);
 const pending = createPendingStore(db, now, { graceDays: config.pendingGraceDays });
 const trust = createRevisionTrust(db, now);
 const pipeline = createPipeline({
+  log: (o) => logger.info(o),
   pending,
   trust,
   blobs: createBlobStore(db, vault, join(config.dataDir, 'blobs')),
@@ -68,6 +70,7 @@ const app = await buildApp({
     registerGoogleRoutes(a, { ...auth, connection, ensureRoot });
     registerMeRoutes(a, { db, connection });
     registerItemRoutes(a, pipeline);
+    registerPrivacyRoutes(a);
     registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id) });
     if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
   },

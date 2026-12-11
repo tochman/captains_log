@@ -45,3 +45,9 @@ Automated (`app/test/ui/screens-a11y.test.tsx`): axe on every screen inside the 
 Measured once in Chrome on 2026-12-11 (a temporary preview page rendering each screen with fake data inside 320 px and 412 px iframes): Record, Pending (with a flag) and Account all had `scrollWidth` equal to the viewport width, so nothing scrolled sideways. This is not part of `npm test`.
 
 **Not yet done (T099)**: the TalkBack and reduced-motion pass on an Android emulator or device, per quickstart.md § Manual emulator checklist.
+
+## Log-leak check and stage timings (T101, T102)
+
+Every server test runs with `server/test/setup/log-leak.ts`: test servers write their log into a sink, and after each test the output must not contain fixture content (`fictional`, `hello`) or secrets (`rt-seeded`, `Bearer `, `cl_session=`, `refresh_token`). A test proves the sink really receives the request log, so the check is not vacuous.
+
+The pipeline logs one content-free line per stage attempt: `{"event":"stage","stage":"AWAITING_SAVE","code":"OK","durationMs":412,"operationId":"…"}`. **SC-001 has not been measured yet**: the fake providers answer instantly, so a meaningful 1-minute dictation timing needs the real adapters (T104, blocked on D5).

@@ -20,12 +20,19 @@ Behavioural contract (FR-014, tested with fake + synthetic evaluation set):
 - Output is first person if the input is first person; no new events, opinions, emotions or facts.
 - Uncertain passages are kept close to the source and listed in `uncertainSpans`, never replaced with invented wording.
 - Input is only the transcript; no other journal content (FR-016).
+- Real adapters ask the model to wrap uncertain wording as `[?…]`. `parseUncertainMarkers` (`server/src/processing/uncertain-markers.ts`) strips the markers and turns them into `uncertainSpans`. An unclosed marker stays as literal text.
+- A refusal, a cut-off reply (`max_tokens`) or an empty reply is an `UNKNOWN` failure, never a partial proposal.
 
 ## ProviderError
 
 Adapters throw `ProviderError` (`server/src/errors.ts`) with `kind` ∈ `TRANSIENT` | `QUOTA_EXHAUSTED` | `AUTH_REVOKED` | `PERMISSION_DENIED` | `UNKNOWN` and an optional `retryAfterMs`. The journal store additionally throws `RevisionConflict`.
 
 Adapters map vendor errors to these kinds and **must not** include vendor response bodies (which may echo content) in errors or logs.
+
+Vendor mapping (T104):
+- `429` rate limits, `5xx` and network errors are `TRANSIENT`, with `retryAfterMs` taken from `Retry-After` when present.
+- OpenAI's billing and spend-limit `429` codes, and Anthropic's `402`, are `QUOTA_EXHAUSTED`.
+- `400`, `401`, `403` and other errors are `UNKNOWN`. They are a server configuration problem (for example a bad API key), not the owner's Google access, so they are never `AUTH_REVOKED`.
 
 ## JournalStore (Google Drive + Docs)
 

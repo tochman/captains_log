@@ -24,7 +24,10 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PROVIDERS` | `fake` | `fake` uses in-memory transcriber/composer; vendor adapters are added once D5 is accepted |
+| `PROVIDERS` | `fake` | `fake` uses in-memory transcriber/composer; `vendor` uses OpenAI transcription + Anthropic composition (D5). Production refuses `fake` |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | – | Required with `PROVIDERS=vendor`; server-side only |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Set to `https://eu.api.openai.com/v1` with a Europe-region OpenAI project (must be `https://`) |
+| `TRANSCRIBE_MODEL` / `COMPOSE_MODEL` | `gpt-transcribe` / `claude-opus-5-5` | Model overrides. Anthropic Covered Models (Fable, Mythos) are refused because they require 30-day retention |
 | `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model; `google` (Drive/Docs) arrives with T091 and is refused until then |
 | `FAKE_FAIL` | – | Comma-separated fault injection for fakes, e.g. `stt:transient:2`, `stt:quota`, `llm:transient:1`, `docs:lost-confirmation`, `docs:changed-by-other` |
 | `PENDING_GRACE_DAYS` | `7` | Days after the day-30 notice before an unresolved pending item is deleted (FR-034) |
@@ -50,7 +53,7 @@ Measured once in Chrome on 2026-12-11 (a temporary preview page rendering each s
 
 Every server test runs with `server/test/setup/log-leak.ts`: test servers write their log into a sink, and after each test the output must not contain fixture content (`fictional`, `hello`) or secrets (`rt-seeded`, `Bearer `, `cl_session=`, `refresh_token`). A test proves the sink really receives the request log, so the check is not vacuous.
 
-The pipeline logs one content-free line per stage attempt: `{"event":"stage","stage":"AWAITING_SAVE","code":"OK","durationMs":412,"operationId":"…"}`. **SC-001 has not been measured yet**: the fake providers answer instantly, so a meaningful 1-minute dictation timing needs the real adapters (T104, blocked on D5).
+The pipeline logs one content-free line per stage attempt: `{"event":"stage","stage":"AWAITING_SAVE","code":"OK","durationMs":412,"operationId":"…"}`. **SC-001 has not been measured yet**: the fake providers answer instantly. The real adapters exist now (T104), but the measurement needs real API keys and a 1-minute synthetic dictation, run by the owner.
 
 ## Quickstart validation (T106, 2026-12-11)
 
@@ -68,3 +71,21 @@ The pipeline logs one content-free line per stage attempt: `{"event":"stage","st
 ## Composer evaluation (T103)
 
 `server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. Today it runs against the offline stand-in composer; switch it to the real adapter once T104 exists. Not part of `npm test`.
+
+## Real provider adapters (T104)
+
+`server/test/contract/openai-transcriber.test.ts` and `anthropic-composer.test.ts` run the adapters against mocked HTTP: request shape, what is sent (only the audio, or only the fixed instructions plus the transcript), error mapping, and that vendor error bodies never reach error messages. No real API is called in `npm test`.
+
+Not verified against the live APIs yet:
+- that `gpt-transcribe` accepts the `languages[]` multipart field (the app currently always sends `auto`, so the field is not sent);
+- Swedish quality on real phone recordings;
+- the composer's behaviour on the synthetic set (`npx tsx test/eval/compose-eval.ts --real`, billed).
+
+## Deployment check (T105, 2026-12-11)
+
+Docker is not installed on the development machine, so the image was not built. The image's steps were reproduced in a scratch directory:
+- `npm ci --omit=dev --workspace server --workspace shared --include-workspace-root=false` installed only server and shared dependencies (no Vite or Capacitor);
+- `node --import tsx src/main.ts` started the server;
+- an unauthenticated `GET /api/privacy` returned `401`.
+
+**Not yet done**: `docker compose build`, Caddy certificate issuance and a run on a Hetzner VM (deploy/README.md).

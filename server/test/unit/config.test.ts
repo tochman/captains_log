@@ -55,8 +55,48 @@ describe('loadConfig — sign-in and transport (US2)', () => {
   it('production requires an https PUBLIC_URL and Google credentials', () => {
     expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'http://x.test' })).toThrow(/PUBLIC_URL/);
     expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test' })).toThrow(/GOOGLE_CLIENT_ID/);
-    const c = loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test/', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's' });
+    const c = loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test/', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' });
     expect(c).toMatchObject({ production: true, publicUrl: 'https://x.test' });
+  });
+});
+
+describe('loadConfig — transcription and composition providers (D5, T104)', () => {
+  const vendor = { ...base, PROVIDERS: 'vendor', OPENAI_API_KEY: 'sk-o', ANTHROPIC_API_KEY: 'sk-a' };
+
+  it('vendor providers need both API keys, named but never echoed', () => {
+    for (const missing of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY']) {
+      const env: Record<string, string> = { ...vendor };
+      delete env[missing];
+      try {
+        loadConfig(env);
+        expect.unreachable();
+      } catch (e) {
+        expect(String(e)).toContain(missing);
+        expect(String(e)).not.toMatch(/sk-o|sk-a/);
+      }
+    }
+  });
+
+  it('reads keys, optional models and an optional OpenAI base URL', () => {
+    expect(loadConfig(vendor).vendor).toEqual({ openaiApiKey: 'sk-o', anthropicApiKey: 'sk-a', openaiBaseUrl: undefined, transcribeModel: undefined, composeModel: undefined });
+    const c = loadConfig({ ...vendor, OPENAI_BASE_URL: 'https://eu.api.openai.com/v1', TRANSCRIBE_MODEL: 'whisper-1', COMPOSE_MODEL: 'claude-haiku-5-5' });
+    expect(c.vendor).toMatchObject({ openaiBaseUrl: 'https://eu.api.openai.com/v1', transcribeModel: 'whisper-1', composeModel: 'claude-haiku-5-5' });
+    expect(() => loadConfig({ ...vendor, OPENAI_BASE_URL: 'http://eu.api.openai.com/v1' })).toThrow(/OPENAI_BASE_URL/);
+  });
+
+  it('refuses Covered composition models, which require 30-day retention', () => {
+    expect(() => loadConfig({ ...vendor, COMPOSE_MODEL: 'claude-fable-5-2' })).toThrow(/COMPOSE_MODEL/);
+    expect(() => loadConfig({ ...vendor, COMPOSE_MODEL: 'claude-mythos-5-2' })).toThrow(/COMPOSE_MODEL/);
+  });
+
+  it('fake providers carry no vendor settings', () => {
+    expect(loadConfig(base).vendor).toBeNull();
+  });
+
+  it('production refuses the fake providers', () => {
+    const prod = { ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's' };
+    expect(() => loadConfig(prod)).toThrow(/PROVIDERS/);
+    expect(loadConfig({ ...prod, PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' }).providers).toBe('vendor');
   });
 });
 

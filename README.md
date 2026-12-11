@@ -58,7 +58,7 @@ It is being developed as an open-source project. That means the code, product di
 
 ## Development status
 
-Captain's Log is under development and is not yet usable as a real journal. The first feature, the core flow from voice capture to an approved entry saved in Google Docs ([spec 001](specs/001-mvp-journaling-flow/spec.md)), is built and tested on the `001-mvp-journaling-flow` branch, not yet merged:
+Captain's Log is under development and is not yet usable as a real journal. The first feature, the core flow from voice capture to an approved entry saved in Google Docs ([spec 001](specs/001-mvp-journaling-flow/spec.md)), is built and tested (merged from the `001-mvp-journaling-flow` branch):
 
 - owner-only sign-in with Google and a separate, least-privilege Google Drive connection;
 - recording, review with the original transcription alongside, and approval before anything is saved;
@@ -67,7 +67,7 @@ Captain's Log is under development and is not yet usable as a real journal. The 
 - unexpected changes to a journal document are flagged and pause saving until you have reviewed them;
 - a mobile-first LCARS interface and a privacy page listing each provider.
 
-Still missing before real use: the real transcription and composition providers (decision D5; offline stand-ins are used for now), hosting (decision D2), and testing on an Android device. Voice commands and the weekly text backup are later features.
+Transcription (OpenAI) and composition (Anthropic Claude) adapters and a Hetzner + Caddy deployment setup ([`deploy/`](deploy/README.md)) exist. Still missing before real use: the provider account checks in [ADR 0001 D5](docs/adr/0001-stack-hosting-tooling.md) (data retention, EU processing, DPAs), a first real deployment, and testing on an Android device. Voice commands and the weekly text backup are later features.
 
 The initial scope also includes voice commands, recovery from interrupted processing and saving, and a weekly readable text backup. Some implementation details and operational policies remain to be resolved before production.
 

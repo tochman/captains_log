@@ -1,6 +1,6 @@
 # ADR 0001: Core stack, hosting and tooling
 
-- **Status**: PARTIALLY ACCEPTED. D1, D3 and D4 were accepted by the owner on 2026-12-11. D2 and D5 remain PROPOSED (EPIC-00 US-0001, US-0002, US-0003).
+- **Status**: ACCEPTED. D1, D3 and D4 were accepted by the owner on 2026-12-11. The owner chose the D2 host and the D5 providers later that day. D5 is accepted for the vendors only: production use waits for the account checks listed under D5 (EPIC-00 US-0001, US-0002, US-0003; EPIC-05 US-0505).
 - **Date**: 2026-12-11
 - **Context**: [spec 001](../../specs/001-mvp-journaling-flow/spec.md), [plan](../../specs/001-mvp-journaling-flow/plan.md), [research](../../specs/001-mvp-journaling-flow/research.md)
 
@@ -30,13 +30,22 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 
 ## D2. Hosting (US-0002)
 
-**Proposal**: a single container with a persistent encrypted volume in an EU region, either Fly.io (`arn`, Stockholm) or a small Hetzner VM (Helsinki/Falkenstein) with Caddy for HTTPS. Secrets come from the platform secret store, and volume snapshots provide durability.
+**Decision** (owner, 2026-12-11): **a small Hetzner Cloud VM in an EU location (Helsinki or Falkenstein)**. It runs Docker Compose with two containers: the server, and Caddy for automatic HTTPS. Pending data lives on a separate Hetzner Volume. The configuration is in [`deploy/`](../../deploy/README.md) (T105).
 
-**Alternatives**: serverless (Cloud Run, Lambda) needs a managed database plus object storage for pending items, which is more infrastructure. A home server has no managed TLS or backups and depends on uptime at home.
+**Rejected**:
+- **Fly.io (`arn`)**: managed TLS, secrets and snapshots, but the owner preferred full control of one VM.
+- **Serverless (Cloud Run, Lambda)**: no local disk, so it would need a managed database plus object storage.
+- **Home server**: no managed TLS or backups, and depends on uptime at home.
 
-**For the owner to review before acceptance**: monthly cost; data location (EU); who can access volume snapshots; snapshot retention (pending audio and text may be in snapshots for up to 37 days plus snapshot retention).
+**Consequences**:
+- There is no platform secret store. Secrets live in a root-owned `0600` env file on the VM's root disk.
+- Pending audio and text are encrypted with `BLOB_KEY` and stored on the Volume, so a Volume snapshot alone cannot be read without the key.
+- The owner patches the OS, firewalls the VM and decides on backups (deploy/README.md § Owner decisions).
 
-**Open questions**: backup destination and retention for the weekly text export (US-0306) are **not** decided by this ADR.
+**Still open for the owner**:
+- Hetzner Backups or Volume snapshots, and their retention. Pending items may sit in snapshots for up to 37 days plus the snapshot retention.
+- Monthly cost.
+- The backup destination for the weekly text export (US-0306), which this ADR does not decide.
 
 ## D3. Development and test tooling (US-0003)
 
@@ -56,19 +65,35 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 
 ## D5. Transcription and language-model providers (US-0505)
 
-**Not proposed yet.** The shortlist is in research.md §R6:
+**Decision** (owner, 2026-12-11): **OpenAI** for transcription and **Anthropic Claude** for composition. Both sit behind the provider ports (`server/src/providers/openai/`, `server/src/providers/anthropic/`), so either can be replaced later.
+- Transcription defaults to the `gpt-transcribe` model; Composition defaults to `claude-opus-5-5`. Both can be changed with `TRANSCRIBE_MODEL` / `COMPOSE_MODEL`.
+- Anthropic's Covered Models (Fable, Mythos) are refused by configuration, because they require 30-day retention.
+- The rejected alternative was Google Cloud Speech-to-Text (EU): stronger on data location, but its Swedish quality is unassessed.
 
-- Transcription: OpenAI transcription models; Google Cloud Speech-to-Text (EU); later, a self-hosted Swedish Whisper (KB-Whisper).
-- Composition: an Anthropic Claude Haiku- or Sonnet-class model, or an equivalent.
+**Provider assessment** (official pages read on 2026-12-11; recheck before production):
 
-Each must be assessed for Swedish quality, no-training settings, retention and zero-data-retention eligibility, abuse-monitoring logs, EU data location and subprocessors before acceptance. No retention claims are made until verified.
+| Topic | OpenAI (`/v1/audio/transcriptions`) | Anthropic (`/v1/messages`) |
+|---|---|---|
+| Training on API data | Not by default ([your-data](https://developers.openai.com/api/docs/guides/your-data)) | Not by default for commercial products ([privacy center](https://privacy.claude.com/en/articles/7996868)) |
+| Default retention | Abuse-monitoring logs up to 30 days | **Sources disagree**: the privacy center says inputs/outputs are deleted within 30 days ([7996866](https://privacy.claude.com/en/articles/7996866)); the API docs say content is not retained by default except Covered Models ([api-and-data-retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)) |
+| Zero data retention | Endpoint listed as ZDR-eligible; needs prior approval from OpenAI | Available by agreement with Anthropic sales, per organization |
+| Flagged content | Longer retention where law or harm prevention requires | Kept up to 2 years (scores up to 7 years), even with ZDR |
+| EU location | EU data residency (`eu.api.openai.com`) for a project created in the Europe region, once eligibility is granted; account metadata not covered | **No EU option**: `inference_geo` is `global` or `us`, storage is in the US. This is a third-country transfer under the DPA and SCCs |
+| DPA / subprocessors | [DPA](https://openai.com/policies/data-processing-addendum/), [subprocessors](https://openai.com/policies/sub-processor-list/) | [legal](https://www.anthropic.com/legal), [subprocessors](https://trust.anthropic.com/subprocessors) |
+
+**Before production, in the owner's own accounts** (none of this is verified yet, and the privacy page makes no retention promise until it is):
+1. OpenAI: apply for ZDR and EU data residency. Create a Europe-region project and use its key with `OPENAI_BASE_URL=https://eu.api.openai.com/v1`.
+2. Anthropic: decide whether to request ZDR. Get the default retention for `/v1/messages` confirmed in writing. Set the workspace's inference geography deliberately. Accept the US transfer, or choose another composer.
+3. Accept both DPAs and record the subprocessor lists with dates.
+4. Run `server/test/eval/compose-eval.ts --real` on the synthetic set and read every output (SC-007). Try `gpt-transcribe` on real phone recordings (webm/opus, Swedish) before trusting it.
+5. Plan for OpenAI shutting down `whisper-1` and the `gpt-4o-*-transcribe` models on 2027-02-26.
 
 ## Acceptance
 
 | Decision | Accepted? | Date | Notes |
 |---|---|---|---|
 | D1 Stack | ☑ | 2026-12-11 | Accepted by owner |
-| D2 Hosting | ☐ | | Deferred by owner; blocks T105 only |
+| D2 Hosting | ☑ | 2026-12-11 | Owner chose Hetzner VM + Caddy |
 | D3 Tooling | ☑ | 2026-12-11 | Accepted by owner |
 | D4 OAuth scopes | ☑ | 2026-12-11 | Accepted by owner |
-| D5 Providers | ☐ | | Deferred by owner; blocks T104 only |
+| D5 Providers | ☑ (vendors) | 2026-12-11 | Owner chose OpenAI + Anthropic; production waits for the account checks under D5 |

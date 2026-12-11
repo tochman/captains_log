@@ -17,7 +17,13 @@ const schema = z.object({
   OWNER_TIMEZONE: z.string().default('Europe/Stockholm').refine(isIanaZone, 'must be an IANA zone'),
   PENDING_GRACE_DAYS: z.coerce.number().int().min(0).default(7),
   DATA_DIR: z.string().default('./data'),
-  PROVIDERS: z.enum(['fake']).default('fake'),
+  PROVIDERS: z.enum(['fake', 'vendor']).default('fake'),
+  OPENAI_API_KEY: z.string().min(1).optional(),
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  OPENAI_BASE_URL: z.url().refine((u) => u.startsWith('https://'), 'must be https').optional(),
+  TRANSCRIBE_MODEL: z.string().min(1).optional(),
+  // Fable and Mythos are Covered Models that require 30-day retention at Anthropic (D5).
+  COMPOSE_MODEL: z.string().min(1).refine((m) => !/^claude-(fable|mythos)/.test(m), 'Covered Model').optional(),
   JOURNAL_STORE: z.enum(['fake', 'google']).default('fake'),
   FAKE_FAIL: z.string().default(''),
   NODE_ENV: z.string().default('development'),
@@ -29,7 +35,10 @@ const schema = z.object({
     const fail = (name: string) => ctx.addIssue({ code: 'custom', path: [name], message: 'required' });
     if (e.GOOGLE_CLIENT_ID && !e.GOOGLE_CLIENT_SECRET) fail('GOOGLE_CLIENT_SECRET');
     if (e.JOURNAL_STORE === 'google' && !e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');
+    if (e.PROVIDERS === 'vendor' && !e.OPENAI_API_KEY) fail('OPENAI_API_KEY');
+    if (e.PROVIDERS === 'vendor' && !e.ANTHROPIC_API_KEY) fail('ANTHROPIC_API_KEY');
     if (e.NODE_ENV !== 'production') return;
+    if (e.PROVIDERS === 'fake') fail('PROVIDERS');
     if (!e.PUBLIC_URL.startsWith('https://')) fail('PUBLIC_URL');
     if (!e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');
   });
@@ -52,6 +61,17 @@ export function loadConfig(env: Record<string, string | undefined>) {
     pendingGraceDays: e.PENDING_GRACE_DAYS,
     dataDir: e.DATA_DIR,
     providers: e.PROVIDERS,
+    /** Transcription (OpenAI) and composition (Anthropic) settings, D5. Keys stay server-side. */
+    vendor:
+      e.PROVIDERS === 'vendor'
+        ? {
+            openaiApiKey: e.OPENAI_API_KEY!,
+            anthropicApiKey: e.ANTHROPIC_API_KEY!,
+            openaiBaseUrl: e.OPENAI_BASE_URL,
+            transcribeModel: e.TRANSCRIBE_MODEL,
+            composeModel: e.COMPOSE_MODEL,
+          }
+        : null,
     journalStore: e.JOURNAL_STORE,
     faults: e.FAKE_FAIL.split(',').filter(Boolean),
     production: e.NODE_ENV === 'production',

@@ -12,6 +12,8 @@ import { createFakeJournalStore } from './google/fake-store';
 import { createDocsStore } from './google/docs-store';
 import { createFakeTranscriber } from './providers/fake/transcriber';
 import { createFakeComposer } from './providers/fake/composer';
+import { createOpenAITranscriber } from './providers/openai/transcriber';
+import { createAnthropicComposer } from './providers/anthropic/composer';
 import { createPendingStore } from './pending/store';
 import { createBlobStore } from './pending/blobs';
 import { createPipeline } from './pending/pipeline';
@@ -42,6 +44,11 @@ const journal =
   config.journalStore === 'google'
     ? createDocsStore({ accessToken: () => connection.accessToken() })
     : createFakeJournalStore({ faults: config.faults }); // development: in memory, lost on restart
+const v = config.vendor;
+const transcriber = v
+  ? createOpenAITranscriber({ apiKey: v.openaiApiKey, baseUrl: v.openaiBaseUrl, model: v.transcribeModel })
+  : createFakeTranscriber(config.faults);
+const composer = v ? createAnthropicComposer({ apiKey: v.anthropicApiKey, model: v.composeModel }) : createFakeComposer(config.faults);
 const ensureRoot = () => ensureJournalRoot({ journal, connection, timezone: config.timezone, now });
 const sessions = createSessionStore(db, now);
 const pending = createPendingStore(db, now, { graceDays: config.pendingGraceDays });
@@ -51,8 +58,8 @@ const pipeline = createPipeline({
   pending,
   trust,
   blobs: createBlobStore(db, vault, join(config.dataDir, 'blobs')),
-  transcriber: createFakeTranscriber(config.faults),
-  composer: createFakeComposer(config.faults),
+  transcriber,
+  composer,
   journal,
   rootFolderId: ensureRoot,
   timezone: config.timezone,
@@ -70,7 +77,7 @@ const app = await buildApp({
     registerGoogleRoutes(a, { ...auth, connection, ensureRoot });
     registerMeRoutes(a, { db, connection });
     registerItemRoutes(a, pipeline);
-    registerPrivacyRoutes(a);
+    registerPrivacyRoutes(a, config.providers);
     registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id) });
     if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
   },

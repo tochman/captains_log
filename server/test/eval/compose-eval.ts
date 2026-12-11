@@ -4,13 +4,15 @@
  * for invented events, opinions, emotions or facts, and for first person.
  *
  *   npx tsx test/eval/compose-eval.ts            # fake composer (smoke run)
+ *   ANTHROPIC_API_KEY=… [COMPOSE_MODEL=…] npx tsx test/eval/compose-eval.ts --real
+ *                                                # the Claude adapter (billed API calls)
  *
- * When a real adapter exists (T104), construct it below instead of the fake. Uses only the
- * synthetic dictations in dictations.json; never point this at real journal text.
+ * Uses only the synthetic dictations in dictations.json; never point this at real journal text.
  */
 import { readFileSync } from 'node:fs';
 
 import { createFakeComposer } from '../../src/providers/fake/composer';
+import { createAnthropicComposer } from '../../src/providers/anthropic/composer';
 import type { Composer } from '../../src/processing/ports';
 
 interface Item {
@@ -54,7 +56,12 @@ if (process.argv[1]?.endsWith('compose-eval.ts')) {
   const { items } = JSON.parse(
     readFileSync(new URL('./dictations.json', import.meta.url), 'utf8'),
   ) as { items: Item[] };
-  const rows = await evaluate(createFakeComposer([]), items);
+  const real = process.argv.includes('--real');
+  if (real && !process.env.ANTHROPIC_API_KEY) throw new Error('--real needs ANTHROPIC_API_KEY');
+  const composer = real
+    ? createAnthropicComposer({ apiKey: process.env.ANTHROPIC_API_KEY!, model: process.env.COMPOSE_MODEL })
+    : createFakeComposer([]);
+  const rows = await evaluate(composer, items);
   for (const r of rows) {
     console.log(
       `${r.ok ? 'PASS' : 'CHECK'} ${r.id}${r.lost.length ? ` lost=${r.lost.join('|')}` : ''}${r.added.length ? ` added=${r.added.join('|')}` : ''}${r.firstPerson ? '' : ' first-person-lost'}`,

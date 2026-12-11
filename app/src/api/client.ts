@@ -95,12 +95,13 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
     retry: (id: string) => call(`/api/items/${id}/retry`, ItemStatus.parse, { method: 'POST' }),
     discardPreview: (id: string) => call(`/api/items/${id}/discard-preview`, DiscardPreview.parse),
     getItem: (id: string) => call(`/api/items/${id}`, ItemStatus.parse),
-    uploadAudio: (id: string, audio: Blob) =>
-      call(`/api/items/${id}/audio`, ItemStatus.parse, {
-        method: 'PUT',
-        headers: { 'content-type': audio.type || 'application/octet-stream' },
-        body: audio,
-      }),
+    uploadAudio: (id: string, audio: Blob) => {
+      const type = audio.type || 'application/octet-stream';
+      // A File, not a plain Blob: Capacitor's native HTTP bridge sends a File as raw bytes but
+      // serialises a Blob as JSON ("{}"). Browsers treat both the same.
+      const body = new File([audio], 'recording', { type });
+      return call(`/api/items/${id}/audio`, ItemStatus.parse, { method: 'PUT', headers: { 'content-type': type }, body });
+    },
     getReview: (id: string) => call(`/api/items/${id}/review`, ReviewPayload.parse),
     approve: (id: string, text: string) =>
       call(`/api/items/${id}/approve`, ItemStatus.parse, json('POST', { text })),

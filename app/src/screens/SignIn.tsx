@@ -4,9 +4,16 @@ import type { ApiClient } from '../api/client';
 import { parseAppLink } from '../auth/app-link';
 import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
+import { LcarsFrame } from '../ui/LcarsFrame';
 
 type Api = Pick<ApiClient, 'me' | 'createSession' | 'signOut' | 'startGoogleConnect' | 'disconnectGoogle'>;
-export type Account = { signOut: () => void; disconnectGoogle: () => void; attentionCount: number };
+export type Account = {
+  signOut: () => void;
+  disconnectGoogle: () => void;
+  attentionCount: number;
+  /** Alerts and the Google banner, for the app shell to show inside its frame. */
+  notice: ReactNode;
+};
 
 const GOOGLE_MESSAGES = {
   cancelled: 'Connecting Google was cancelled.',
@@ -31,18 +38,30 @@ function GoogleBanner({ status, onConnect }: { status: Me['google']['status']; o
   );
 }
 
+/** Screens shown before sign-in get the same shell as the app: LCARS frame and safe-area padding. */
+function Framed({ children }: { children: ReactNode }) {
+  return (
+    <div className="cl-shell">
+      <LcarsFrame title="Captain's Log">{children}</LcarsFrame>
+    </div>
+  );
+}
+
 /** Owner sign-in gate (US2): nothing of the journal renders until /api/me succeeds (FR-001). */
 export function AuthGate({
   api,
   baseUrl,
   openBrowser,
   onAppLink,
+  onSettled,
   children,
 }: {
   api: Api;
   baseUrl: string;
   openBrowser: (url: string) => Promise<void>;
   onAppLink: (cb: (url: string) => void) => () => void;
+  /** Called once the first session check has an answer (signed in, signed out or offline): the splash can go. */
+  onSettled?: () => void;
   children: (account: Account) => ReactNode;
 }) {
   const [me, setMe] = useState<Me | 'signed-out' | 'loading' | 'offline'>('loading');
@@ -84,7 +103,29 @@ export function AuthGate({
     });
   }, [api, baseUrl, load, onAppLink, run]);
 
+  const settled = me !== 'loading';
+  useEffect(() => {
+    if (settled) onSettled?.();
+  }, [settled, onSettled]);
+
+  const alert = error && (
+    <p role="alert" className="cl-error">
+      {error}
+    </p>
+  );
+
+  const google = typeof me === 'object' && me.google.status !== 'CONNECTED' ? me.google.status : null;
+  const notice = (alert || google) && (
+    <>
+      {alert}
+      {google && (
+        <GoogleBanner status={google} onConnect={() => void run(async () => openBrowser((await api.startGoogleConnect()).url))} />
+      )}
+    </>
+  );
+
   const account: Account = {
+    notice,
     attentionCount: typeof me === 'object' ? me.attentionCount : 0,
     signOut: () =>
       void run(async () => {
@@ -101,43 +142,37 @@ export function AuthGate({
       }),
   };
 
-  const alert = error && (
-    <p role="alert" className="cl-error">
-      {error}
-    </p>
-  );
-
-  if (me === 'loading') return <p role="status">Connecting…</p>;
+  if (me === 'loading') {
+    return (
+      <Framed>
+        <p role="status">Connecting…</p>
+      </Framed>
+    );
+  }
   if (me === 'offline') {
     return (
-      <>
+      <Framed>
         {alert}
         <Button variant="primary" onClick={() => void run(load)}>
           Try again
         </Button>
-      </>
+      </Framed>
     );
   }
   if (me === 'signed-out') {
     return (
-      <Panel title="Sign in">
-        {alert}
-        <p>Captain’s Log is private. Sign in with the owner’s Google account.</p>
-        <Button variant="primary" onClick={() => void run(() => openBrowser(`${baseUrl}/api/auth/signin/start`))}>
-          Sign in with Google
-        </Button>
-      </Panel>
+      <Framed>
+        <Panel title="Sign in">
+          {alert}
+          <p>Captain’s Log is private. Sign in with the owner’s Google account.</p>
+          <Button variant="primary" onClick={() => void run(() => openBrowser(`${baseUrl}/api/auth/signin/start`))}>
+            Sign in with Google
+          </Button>
+        </Panel>
+      </Framed>
     );
   }
-  return (
-    <>
-      {alert}
-      {me.google.status !== 'CONNECTED' && (
-        <GoogleBanner status={me.google.status} onConnect={() => void run(async () => openBrowser((await api.startGoogleConnect()).url))} />
-      )}
-      {children(account)}
-    </>
-  );
+  return <>{children(account)}</>;
 }
 
 export function AccountScreen({ account }: { account: Account }) {

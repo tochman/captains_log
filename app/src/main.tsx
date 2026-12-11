@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App as CapApp } from '@capacitor/app';
@@ -16,6 +16,7 @@ import { Privacy } from './screens/Privacy';
 import { Button } from './ui/Button';
 import { JournalFlow } from './screens/JournalFlow';
 import { AccountScreen, AuthGate } from './screens/SignIn';
+import { Splash } from './ui/Splash';
 
 // Composition root: real browser/Capacitor dependencies (not unit-tested; see vitest coverage exclude).
 const baseUrl = import.meta.env.VITE_API_BASE_URL || location.origin;
@@ -88,22 +89,33 @@ function Pending() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <AuthGate api={api} baseUrl={baseUrl} openBrowser={openBrowser} onAppLink={onAppLink}>
-    {(account) => (
-      <App
-        attention={account.attentionCount}
-        screens={{
-          record: Record,
-          pending: Pending,
-          account: () => (
-            <>
-              <AccountScreen account={account} />
-              <Privacy api={api} />
-            </>
-          ),
-        }}
-      />
-    )}
-  </AuthGate>,
-);
+// The splash covers the session check: at least 1.5 s, then until it settles (at most 3 s).
+function Root() {
+  const [ready, setReady] = useState(false);
+  const settle = useCallback(() => setReady(true), []);
+  return (
+    <>
+      <AuthGate api={api} baseUrl={baseUrl} openBrowser={openBrowser} onAppLink={onAppLink} onSettled={settle}>
+        {(account) => (
+          <App
+            attention={account.attentionCount}
+            notice={account.notice}
+            screens={{
+              record: Record,
+              pending: Pending,
+              account: () => (
+                <>
+                  <AccountScreen account={account} />
+                  <Privacy api={api} />
+                </>
+              ),
+            }}
+          />
+        )}
+      </AuthGate>
+      <Splash ready={ready} />
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Root />);

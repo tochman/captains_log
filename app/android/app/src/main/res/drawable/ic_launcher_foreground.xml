@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Auctum mark (same paths as the Thadeus app icon), sized for the adaptive-icon safe zone.
+     Also used as the Android 12+ launch-screen icon and inside drawable/launch_screen.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.061321"
+        android:scaleY="0.061321"
+        android:translateX="15.6132"
+        android:translateY="15.4906">
+        <path android:fillColor="#FFFF9E40" android:fillType="evenOdd" android:pathData="M 492 502 L 444 580 L 412 635 L 397 658 L 314 798 L 299 821 L 297 826 L 203 981 L 518 981 L 663 811 L 478 812 L 476 810 L 577 646 Z" />
+        <path android:fillColor="#FFFF9E40" android:fillType="evenOdd" android:pathData="M 627 275 L 574 364 L 533 430 L 533 432 L 622 581 L 646 624 L 717 743 L 761 820 L 800 884 L 813 908 L 851 971 L 856 981 L 1049 981 L 992 885 L 988 880 L 983 870 L 950 817 L 945 807 L 938 797 L 889 713 L 874 690 L 869 680 L 820 600 L 799 563 L 777 528 L 775 523 Z" />
+    </group>
+</vector>

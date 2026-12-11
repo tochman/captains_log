@@ -22,7 +22,7 @@ The only server-side state is one SQLite file holding pending items, sessions an
 **Language/Version**: TypeScript 5.x on Node.js 22 LTS (server), TypeScript in the WebView (app). *Proposed.*
 
 **Primary Dependencies** (*proposed*):
-- App: Capacitor 9 (installed version; Android shell; `@capacitor/app` for lifecycle, `@capacitor/filesystem` for app-private storage, built-in CapacitorHttp/CapacitorCookies for HttpOnly session cookies, `@capacitor/browser` for OAuth via Custom Tabs, `@capacitor/local-notifications` for day-23/day-30 reminders). Vite, React 19, browser `MediaRecorder` for audio.
+- App: Capacitor 8 (all `@capacitor/*` packages aligned on 8.x on 2026-12-11: Capacitor 9's CLI needs Node 24 and the existing Android project is the Capacitor 8 template; Android shell; `@capacitor/app` for lifecycle, `@capacitor/filesystem` for app-private storage, built-in CapacitorHttp/CapacitorCookies for HttpOnly session cookies, `@capacitor/browser` for OAuth via Custom Tabs, `@capacitor/local-notifications` for day-23/day-30 reminders). Vite, React 19, browser `MediaRecorder` for audio.
 - Server: Fastify 5 (with its built-in pino logger, redaction configured), `googleapis` (Drive v3 and Docs v1), `zod` for boundary validation, `node:crypto` (AES-256-GCM) for encryption at rest, `better-sqlite3`.
 - Providers: adapters for one speech-to-text service and one language model. Candidates are listed in research.md §R6, and selecting them belongs to EPIC-05/US-0505.
 

@@ -17,3 +17,14 @@ describe('App shell', () => {
     expect(screen.getByRole('button', { name: 'Pending' })).toHaveAttribute('aria-current', 'page');
   });
 });
+
+describe('app notices (found on a device, 2026-12-11)', () => {
+  it('renders account notices inside the framed main area, above the screen', () => {
+    const Screen = () => <p>screen body</p>;
+    render(<App notice={<p role="alert">Google is not connected</p>} screens={{ record: Screen, pending: Screen, account: Screen }} />);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByRole('alert'));
+    expect(main.textContent!.indexOf('Google is not connected')).toBeLessThan(main.textContent!.indexOf('screen body'));
+  });
+});
+

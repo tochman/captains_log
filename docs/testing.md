@@ -89,3 +89,60 @@ Docker is not installed on the development machine, so the image was not built. 
 - an unauthenticated `GET /api/privacy` returned `401`.
 
 **Not yet done**: `docker compose build`, Caddy certificate issuance and a run on a Hetzner VM (deploy/README.md).
+
+## Building the Android app
+
+Needs JDK 21 and the Android SDK (platform 36, build-tools 35 and 36). `JAVA_HOME` and `ANDROID_HOME` must point at them.
+
+```sh
+VITE_API_BASE_URL=<server origin> npm run android -w app   # web build + cap sync
+(cd app/android && ./gradlew assembleDebug)                 # app/android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+All `@capacitor/*` packages must share one major version. Capacitor 8 is used: Capacitor 9's CLI requires Node 24, and its plugins need Android Gradle Plugin 9.
+
+A debug build was first produced on 2026-12-11 and first ran on a device the same day (below).
+
+## Testing on a device (debug build against the local dev server)
+
+Debug builds alone contain `app/android/app/src/debug/`. It allows plain HTTP to `localhost` only, and adds an unverified `http://localhost:8787/app/oauth-return` link for the sign-in return. Release builds keep HTTPS and the verified App Link only; `app/test/android/manifest.test.ts` guards this.
+
+```sh
+# server with fakes (no real accounts or data)
+OWNER_GOOGLE_SUB=owner-fictional BLOB_KEY=$(openssl rand -base64 32) PUBLIC_URL=http://localhost:8787 npm run dev -w server
+# app
+VITE_API_BASE_URL=http://localhost:8787 npm run android -w app && (cd app/android && ./gradlew assembleDebug)
+adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
+adb reverse tcp:8787 tcp:8787
+adb shell pm set-app-links-user-selection --user cur --package org.captainslog.app true localhost
+```
+
+### First device run (Galaxy Tab A9+, Android 15, 2026-12-11)
+
+Found and fixed. The jsdom tests could not catch any of these:
+- **No microphone permission in the manifest.** Android refused the microphone without prompting, so recording could never work. `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` are now declared, and the prompt appears on the first tap.
+- **The audio upload sent `{}`.** Capacitor's native HTTP bridge serialises a plain `Blob` as JSON. The recording is now sent as a `File`. The stored recording went from 30 bytes to 64 KB for about 3 seconds of audio.
+- **Screens before sign-in, and the Google banner and alerts, rendered outside the app shell.** They sat under the status bar (Android 15 draws edge-to-edge), had no LCARS frame, and the banner pushed the bottom navigation off-screen. All of them now render inside the frame. The shell pads with `max(env(safe-area-inset-*), var(--safe-area-inset-*))`.
+
+Verified on the device:
+- the debug sign-in round trip (Custom Tab, fake consent, return to the app, session);
+- the microphone prompt;
+- record, stop and upload;
+- the LCARS layout with all three navigation items visible.
+
+**Not yet done**: the TalkBack and reduced-motion pass (T099) and the rest of the manual checklist.
+
+### Branding: Auctum mark and splash (Galaxy A56, Android 16, 2026-12-11)
+
+The Auctum mark is the same geometry as the Thadeus app. It appears in four places:
+- the launcher icon (adaptive, with a themed-icon layer);
+- Android's launch screen;
+- the in-app splash (at least 1.5 s, then until the session check settles, at most 3 s);
+- the LCARS header.
+
+I filmed a cold start from the launcher with `adb shell screenrecord`. The sequence is the mark on the dark canvas, then the splash, then the app, with no white or black flash. Two defects showed up only on the device:
+- **The Android robot instead of the mark.** The Capacitor template's `drawable-v24/ic_launcher_foreground.xml` shadowed the new drawable.
+- **The splash was never visible.** The session check settled before the WebView painted.
+
+After changing launcher resources, uninstall and reinstall the app. One UI caches icons across `adb install -r`. Gradle may also need `clean` after a resource is removed.

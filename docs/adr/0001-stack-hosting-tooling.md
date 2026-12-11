@@ -10,7 +10,7 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 
 **Proposal**: TypeScript everywhere, in npm workspaces `shared/`, `server/` and `app/`.
 
-- **App**: Capacitor 7 Android shell + Vite + React 19. Audio is recorded with the browser's `MediaRecorder`, and OAuth runs through Custom Tabs (`@capacitor/browser`). Reminders use `@capacitor/local-notifications`. Session cookies are kept in the native store via CapacitorHttp.
+- **App**: Capacitor Android shell (proposed as 7; the project runs on **Capacitor 8**, because Capacitor 9's CLI requires Node 24) + Vite + React 19. Audio is recorded with the browser's `MediaRecorder`, and OAuth runs through Custom Tabs (`@capacitor/browser`). Reminders use `@capacitor/local-notifications`. Session cookies are kept in the native store via CapacitorHttp.
 - **Server**: Node.js 22 LTS + Fastify 5. Validation uses zod; Google access uses `googleapis`. Encryption at rest uses `node:crypto` AES-256-GCM. Operational state is one `better-sqlite3` file.
 
 **Alternatives considered**:

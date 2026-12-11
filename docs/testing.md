@@ -68,3 +68,17 @@ The pipeline logs one content-free line per stage attempt: `{"event":"stage","st
 ## Composer evaluation (T103)
 
 `server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. Today it runs against the offline stand-in composer; switch it to the real adapter once T104 exists. Not part of `npm test`.
+
+## Building the Android app
+
+Needs JDK 21 and the Android SDK (platform 36, build-tools 35 and 36). `JAVA_HOME` and `ANDROID_HOME` must point at them.
+
+```sh
+VITE_API_BASE_URL=<server origin> npm run android -w app   # web build + cap sync
+(cd app/android && ./gradlew assembleDebug)                 # app/android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+All `@capacitor/*` packages must share one major version. Capacitor 8 is used: Capacitor 9's CLI requires Node 24, and its plugins need Android Gradle Plugin 9.
+
+A debug build was first produced on 2026-12-11; it has not yet run on a device.

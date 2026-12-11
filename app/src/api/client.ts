@@ -1,4 +1,4 @@
-import { ErrorBody, ItemStatus, Me, ReviewPayload, type Action } from '@captains-log/shared';
+import { DiscardPreview, ErrorBody, ItemStatus, Me, PendingListItem, ReviewPayload, type Action } from '@captains-log/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -52,6 +52,9 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
       call('/api/google/connection', (v) => ({ revokedAtGoogle: (v as { revokedAtGoogle?: boolean } | undefined)?.revokedAtGoogle ?? true }), {
         method: 'DELETE',
       }),
+    listItems: () => call('/api/items', PendingListItem.array().parse),
+    retry: (id: string) => call(`/api/items/${id}/retry`, ItemStatus.parse, { method: 'POST' }),
+    discardPreview: (id: string) => call(`/api/items/${id}/discard-preview`, DiscardPreview.parse),
     getItem: (id: string) => call(`/api/items/${id}`, ItemStatus.parse),
     uploadAudio: (id: string, audio: Blob) =>
       call(`/api/items/${id}/audio`, ItemStatus.parse, {

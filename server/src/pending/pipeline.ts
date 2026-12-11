@@ -1,6 +1,6 @@
-import type { Action, ItemStatus } from '@captains-log/shared';
+import type { ItemStatus, PendingStage } from '@captains-log/shared';
 import type { Clock } from '../clock';
-import { ProviderError, HttpError } from '../errors';
+import { HttpError } from '../errors';
 import type { Composer, Transcriber } from '../processing/ports';
 import { buildCompositionRequest } from '../processing/composition';
 import type { JournalStore } from '../journal/store';
@@ -10,6 +10,21 @@ import { saveEntry } from '../journal/save';
 import type { BlobStore } from './blobs';
 import type { PendingItem, PendingStore } from './store';
 import { isTerminal } from './state-machine';
+import { actionFor, classify } from './failures';
+import { afterFailure, isDue, leaseFree, LEASE_MS } from './retry-policy';
+
+const DAY = 86_400_000;
+const TOMBSTONE_DAYS = 30;
+const NEEDS_ACTION: Partial<Record<PendingStage, PendingStage>> = {
+  AWAITING_TRANSCRIPTION: 'TRANSCRIPTION_NEEDS_ACTION',
+  AWAITING_COMPOSITION: 'COMPOSITION_NEEDS_ACTION',
+  AWAITING_SAVE: 'SAVE_NEEDS_ACTION',
+};
+const RESUME: Partial<Record<PendingStage, PendingStage>> = {
+  TRANSCRIPTION_NEEDS_ACTION: 'AWAITING_TRANSCRIPTION',
+  COMPOSITION_NEEDS_ACTION: 'AWAITING_COMPOSITION',
+  SAVE_NEEDS_ACTION: 'AWAITING_SAVE',
+};
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -19,12 +34,7 @@ const conflict = (message: string) =>
 const notFound = () =>
   new HttpError(404, { error: { code: 'NOT_FOUND', message: 'This entry no longer exists.', action: 'NONE' } });
 
-export function actionFor(item: PendingItem): Action {
-  if (item.lastFailure === 'EMPTY_TRANSCRIPT') return 'DISCARD';
-  if (item.lastFailure === 'AUTH_REVOKED' || item.lastFailure === 'PERMISSION_DENIED') return 'RECONNECT_GOOGLE';
-  if (item.stage.endsWith('_NEEDS_ACTION')) return 'RETRY';
-  return 'NONE';
-}
+export { actionFor };
 
 export function createPipeline(deps: {
   pending: PendingStore;
@@ -44,9 +54,9 @@ export function createPipeline(deps: {
   const must = (id: string) => pending.get(id) ?? (() => { throw notFound(); })();
 
   function fail(item: PendingItem, err: unknown) {
-    const kind = err instanceof ProviderError ? err.kind : 'UNKNOWN';
-    const to = item.stage === 'AWAITING_TRANSCRIPTION' ? 'TRANSCRIPTION_NEEDS_ACTION' : item.stage === 'AWAITING_COMPOSITION' ? 'COMPOSITION_NEEDS_ACTION' : 'SAVE_NEEDS_ACTION';
-    pending.setStage(item.id, to, { lastFailure: kind });
+    const outcome = afterFailure(item, classify(err), deps.now());
+    if (outcome.kind === 'schedule') pending.patch(item.id, outcome.patch);
+    else pending.setStage(item.id, NEEDS_ACTION[item.stage]!, { lastFailure: outcome.lastFailure });
   }
 
   async function step(item: PendingItem): Promise<boolean> {
@@ -86,7 +96,11 @@ export function createPipeline(deps: {
 
   async function run(id: string) {
     for (;;) {
-      const item = pending.get(id)!;
+      let item = pending.get(id)!;
+      if (!NEEDS_ACTION[item.stage]) return;
+      // A lease still held by an earlier (possibly crashed) attempt means it may be in progress.
+      if (!leaseFree(item, deps.now())) return;
+      item = pending.patch(id, { attemptLeaseUntil: new Date(deps.now().getTime() + LEASE_MS).toISOString(), nextAttemptAt: null });
       try {
         if (!(await step(item))) return;
       } catch (err) {
@@ -108,6 +122,7 @@ export function createPipeline(deps: {
 
     receiveAudio(id: string, audio: Uint8Array) {
       const existing = pending.get(id);
+      if (existing && isTerminal(existing.stage)) throw conflict('This recording was already handled.');
       if (existing) return status(existing);
       const item = pending.create(id);
       blobs.put(id, 'AUDIO', audio);
@@ -146,6 +161,58 @@ export function createPipeline(deps: {
       const item = must(id);
       if (!isTerminal(item.stage)) pending.setStage(id, 'DISCARDED');
       blobs.prune(id, 'DISCARDED');
+    },
+
+    /** Owner retry: from *_NEEDS_ACTION, or "retry now" for a scheduled transient retry. */
+    retry(id: string) {
+      const item = must(id);
+      const resume = RESUME[item.stage];
+      if (resume && item.lastFailure !== 'EMPTY_TRANSCRIPT') {
+        pending.setStage(id, resume, { lastFailure: null });
+      } else if (NEEDS_ACTION[item.stage] && item.nextAttemptAt) {
+        pending.patch(id, { nextAttemptAt: null });
+      } else {
+        throw conflict('This entry cannot be retried right now.');
+      }
+      kick(id);
+      return status(must(id));
+    },
+
+    /** GET /items: stage and timing only, never content (FR-039). Marks reminders as shown. */
+    list() {
+      const now = deps.now();
+      return pending.listActive().map((item) => {
+        let remindDue: 'REMINDER' | 'DELETE_NOTICE' | null = null;
+        if (now >= new Date(item.noticeAt)) {
+          remindDue = 'DELETE_NOTICE';
+          if (!item.noticeShownAt) pending.patch(item.id, { noticeShownAt: now.toISOString() });
+        } else if (now >= new Date(item.remindAt)) {
+          remindDue = 'REMINDER';
+          if (!item.reminderShownAt) pending.patch(item.id, { reminderShownAt: now.toISOString() });
+        }
+        const { id, stage, createdAt, lastFailure, remindAt, noticeAt, deleteAt } = item;
+        return { id, stage, createdAt, lastFailure, action: actionFor(item), remindDue, remindAt, noticeAt, deleteAt };
+      });
+    },
+
+    discardPreview: (id: string) => ({ deletes: blobs.kinds(must(id).id) }),
+
+    /**
+     * Called every 60 s (scheduler.ts) and at start-up: resume due work (including items left by a
+     * restart), expire items past deleteAt (FR-034) and purge old tombstones.
+     */
+    async tick() {
+      const now = deps.now();
+      for (const item of pending.listActive()) {
+        if (running.has(item.id)) continue;
+        if (now >= new Date(item.deleteAt)) {
+          pending.setStage(item.id, 'EXPIRED');
+          blobs.prune(item.id, 'EXPIRED');
+        } else if (NEEDS_ACTION[item.stage] && isDue(item, now)) {
+          kick(item.id);
+        }
+      }
+      pending.purgeTombstones(new Date(now.getTime() - TOMBSTONE_DAYS * DAY));
     },
 
     /** Test/shutdown helper: wait until no item is being processed. */

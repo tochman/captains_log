@@ -85,7 +85,14 @@ export function createPendingStore(db: Db, now: Clock, opts: { graceDays: number
     setStage(id: string, to: PendingStage, fields: PendingPatch = {}) {
       assertTransition(must(id).stage, to);
       db.prepare('UPDATE pending_items SET stage = ? WHERE id = ?').run(to, id);
-      return patch(id, { stageChangedAt: now().toISOString(), attemptCount: 0, nextAttemptAt: null, ...fields });
+      return patch(id, { stageChangedAt: now().toISOString(), attemptCount: 0, nextAttemptAt: null, attemptLeaseUntil: null, ...fields });
+    },
+    /** Items still in progress or waiting for the owner (not SAVED / DISCARDED / EXPIRED). */
+    listActive: () =>
+      db.prepare(`${SELECT} WHERE stage NOT IN ('SAVED', 'DISCARDED', 'EXPIRED') ORDER BY created_at`).all() as PendingItem[],
+    /** Content-free tombstones older than `before` are deleted (research.md § retention). */
+    purgeTombstones(before: Date) {
+      db.prepare("DELETE FROM pending_items WHERE stage IN ('SAVED', 'DISCARDED', 'EXPIRED') AND stage_changed_at <= ?").run(before.toISOString());
     },
   };
 }

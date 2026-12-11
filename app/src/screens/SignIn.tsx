@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
 
 type Api = Pick<ApiClient, 'me' | 'createSession' | 'signOut' | 'startGoogleConnect' | 'disconnectGoogle'>;
-export type Account = { signOut: () => void; disconnectGoogle: () => void };
+export type Account = { signOut: () => void; disconnectGoogle: () => void; attentionCount: number };
 
 const GOOGLE_MESSAGES = {
   cancelled: 'Connecting Google was cancelled.',
@@ -85,6 +85,7 @@ export function AuthGate({
   }, [api, baseUrl, load, onAppLink, run]);
 
   const account: Account = {
+    attentionCount: typeof me === 'object' ? me.attentionCount : 0,
     signOut: () =>
       void run(async () => {
         await api.signOut();

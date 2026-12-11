@@ -177,3 +177,12 @@ describe('record → review → save failure paths', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Recording could not start');
   });
 });
+
+describe('resuming an item from Pending', () => {
+  it('opens straight into review for an existing item', async () => {
+    const api = fakeApi(['READY_FOR_REVIEW']);
+    render(<JournalFlow {...({ api, recorder: fakeRecorder(), local: local() } as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} resumeId={ID} />);
+    expect(await screen.findByRole('textbox', { name: 'Journal draft (editable)' })).toHaveValue('I walked to the bridge');
+    expect(api.uploadAudio).not.toHaveBeenCalled();
+  });
+});

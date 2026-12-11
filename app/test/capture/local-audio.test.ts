@@ -42,3 +42,14 @@ describe('local pending audio (FR-012)', () => {
     await expect(deleteLocal(ID)).resolves.toBeUndefined();
   });
 });
+
+describe('listing kept recordings', () => {
+  it('lists ids of recordings still on the phone, or none when the folder is missing', async () => {
+    const { Filesystem } = await import('@capacitor/filesystem');
+    const { listLocal } = await import('../../src/capture/local-audio');
+    (Filesystem as unknown as { readdir: unknown }).readdir = vi.fn(async () => ({ files: [{ name: `${ID}.webm` }, { name: 'junk.txt' }] }));
+    expect(await listLocal()).toEqual([ID]);
+    (Filesystem as unknown as { readdir: unknown }).readdir = vi.fn(async () => Promise.reject(new Error('no dir')));
+    expect(await listLocal()).toEqual([]);
+  });
+});

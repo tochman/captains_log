@@ -49,8 +49,21 @@ function Uncertain({ review }: { review: ReviewPayload }) {
 }
 
 /** Record → processing → review → save (US1). */
-export function JournalFlow({ api, recorder, local, pollMs = 1500 }: { api: Api; recorder: Recorder; local: Local; pollMs?: number }) {
-  const [phase, setPhase] = useState<Phase>({ name: 'idle' });
+export function JournalFlow({
+  api,
+  recorder,
+  local,
+  pollMs = 1500,
+  resumeId,
+}: {
+  api: Api;
+  recorder: Recorder;
+  local: Local;
+  pollMs?: number;
+  /** Continue an existing item (from Pending) instead of recording. */
+  resumeId?: string;
+}) {
+  const [phase, setPhase] = useState<Phase>(resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' });
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const busy = useRef(false); // ignores double taps on submit / save (FR-011)
@@ -102,23 +115,31 @@ export function JournalFlow({ api, recorder, local, pollMs = 1500 }: { api: Api;
 
   const stop = () => guarded(async () => setPhase({ name: 'stopped', rec: await recorder.stop() }));
 
+  async function toReview(id: string) {
+    setPhase({ name: 'processing', id });
+    const s = await poll(id, ['AWAITING_TRANSCRIPTION', 'AWAITING_COMPOSITION']);
+    if (!s) return;
+    if (s.stage !== 'READY_FOR_REVIEW') {
+      setPhase({ name: 'idle' });
+      setError(NEEDS_ACTION);
+      return;
+    }
+    const review = await api.getReview(id);
+    setDraft(review.composed);
+    setPhase({ name: 'review', review });
+  }
+
   const submit = (rec: Recording) =>
     guarded(async () => {
       await local.saveLocal(rec.id, rec.audio);
       await api.uploadAudio(rec.id, rec.audio);
       await local.deleteLocal(rec.id); // the server has it now
-      setPhase({ name: 'processing', id: rec.id });
-      const s = await poll(rec.id, ['AWAITING_TRANSCRIPTION', 'AWAITING_COMPOSITION']);
-      if (!s) return;
-      if (s.stage !== 'READY_FOR_REVIEW') {
-        setPhase({ name: 'idle' });
-        setError(NEEDS_ACTION);
-        return;
-      }
-      const review = await api.getReview(rec.id);
-      setDraft(review.composed);
-      setPhase({ name: 'review', review });
+      await toReview(rec.id);
     });
+
+  useEffect(() => {
+    if (resumeId) void guarded(() => toReview(resumeId));
+  }, [resumeId]); // run once for the item being resumed
 
   const approve = (id: string) =>
     guarded(async () => {

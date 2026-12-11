@@ -116,7 +116,7 @@ describe('sign-in gate (US2)', () => {
 describe('account screen', () => {
   it('offers sign-out and disconnect', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn() };
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0 };
     render(<AccountScreen account={account} />);
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await userEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }));

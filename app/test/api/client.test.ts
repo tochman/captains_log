@@ -91,3 +91,18 @@ describe('auth endpoints', () => {
     expect(await c.disconnectGoogle()).toEqual({ revokedAtGoogle: true });
   });
 });
+
+describe('pending endpoints', () => {
+  it('lists items, retries and previews a discard', async () => {
+    const item = { id: ID, stage: 'SAVE_NEEDS_ACTION', createdAt: '2026-12-11T10:00:00.000Z', lastFailure: 'UNKNOWN', action: 'RETRY', remindDue: null, remindAt: '2027-01-03T10:00:00.000Z', noticeAt: '2027-01-10T10:00:00.000Z', deleteAt: '2027-01-17T10:00:00.000Z' };
+    const spy = vi.fn(async (url: string) => {
+      if (url.endsWith('/api/items')) return json(200, [item]);
+      if (url.endsWith('/retry')) return json(202, { id: ID, stage: 'AWAITING_SAVE', lastFailure: null, action: 'NONE' });
+      return json(200, { deletes: ['APPROVED'] });
+    });
+    const c = createApiClient('', spy);
+    expect(await c.listItems()).toEqual([item]);
+    expect((await c.retry(ID)).stage).toBe('AWAITING_SAVE');
+    expect(await c.discardPreview(ID)).toEqual({ deletes: ['APPROVED'] });
+  });
+});

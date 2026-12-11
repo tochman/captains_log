@@ -29,10 +29,10 @@ Base path `/api`, JSON, HTTPS only (in production plain HTTP gets 308 to HTTPS, 
 | Method & path | Request | Response | Notes |
 |---|---|---|---|
 | `PUT /items/{id}/audio` | audio body (`audio/webm` or `audio/mp4`), ≤ 25 MB | `202 {id, stage}` | Idempotent: same `id` again → same result, never a second item. Tombstoned `id` → `409 CONFLICT` |
-| `GET /items` | – | `[{id, stage, createdAt, lastFailure, action, remindDue, deleteAt}]` | **No content** (FR-039) |
+| `GET /items` | – | `[{id, stage, createdAt, lastFailure, action, remindDue, remindAt, noticeAt, deleteAt}]` | Active items only (not SAVED/DISCARDED/EXPIRED). **No content** (FR-039). `remindDue` is `null` \| `REMINDER` (≥ remindAt) \| `DELETE_NOTICE` (≥ noticeAt); serving it records `reminderShownAt` / `noticeShownAt`. `remindAt`/`noticeAt` let the app schedule device notifications |
 | `GET /items/{id}/review` | – | `{id, transcript, composed, uncertainSpans}` | Only in `READY_FOR_REVIEW`, else `409` |
 | `POST /items/{id}/approve` | `{text}` (1–20 000 chars, trimmed non-empty) | `202 {stage:"AWAITING_SAVE"}` | Only from `READY_FOR_REVIEW`; repeat → same result |
-| `POST /items/{id}/retry` | – | `202 {stage}` | Only from `*_NEEDS_ACTION` or `TRANSIENT`-scheduled; save retries reconcile first |
+| `POST /items/{id}/retry` | – | `202 {id, stage, lastFailure, action}` | Only from `*_NEEDS_ACTION` (not `EMPTY_TRANSCRIPT`) or a scheduled `TRANSIENT` retry ("retry now"); else `409`. Every save attempt reconciles first |
 | `DELETE /items/{id}` | `{confirm:true}` | `204` | Without `confirm:true` → `400`; response to `GET /items/{id}/discard-preview` lists the blob kinds to be deleted (FR-038) |
 | `GET /items/{id}/discard-preview` | – | `{deletes:["AUDIO"]}` | Kinds only, no content |
 | `GET /items/{id}` | – | `{id, stage, lastFailure, action}` | Poll target while processing |

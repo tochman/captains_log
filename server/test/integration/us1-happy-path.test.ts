@@ -95,7 +95,7 @@ describe('US1: record → review → save (quickstart V1, V2)', () => {
     expect((await s.app.inject({ url: `/api/items/${ID}`, headers: { cookie: s.cookie } })).statusCode).toBe(404);
     await upload(s, ID, 'hello');
     await s.pipeline.drain();
-    expect((await s.app.inject({ url: `/api/items/${ID}`, headers: { cookie: s.cookie } })).json()).toMatchObject({ stage: 'TRANSCRIPTION_NEEDS_ACTION', lastFailure: 'QUOTA_EXHAUSTED', action: 'RETRY' });
+    expect((await s.app.inject({ url: `/api/items/${ID}`, headers: { cookie: s.cookie } })).json()).toMatchObject({ stage: 'TRANSCRIPTION_NEEDS_ACTION', lastFailure: 'QUOTA_EXHAUSTED', action: 'RETRY_LATER' });
     const early = await s.app.inject({ method: 'POST', url: `/api/items/${ID}/approve`, headers: { cookie: s.cookie }, payload: { text: 'x' } });
     expect(early.statusCode).toBe(409);
     const empty = await s.app.inject({ method: 'POST', url: `/api/items/${ID}/approve`, headers: { cookie: s.cookie }, payload: { text: '   ' } });
@@ -133,9 +133,9 @@ describe('US1 failure landing stages (retries arrive in US3)', () => {
     expect(s.blobs.kinds(ID)).toEqual(['TRANSCRIPT']);
   });
 
-  it('a save failure keeps the approved text and lands in SAVE_NEEDS_ACTION', async () => {
+  it('a transient save failure keeps the approved text and schedules a retry (US3)', async () => {
     const s = await buildTestServer({ faults: ['docs:lost-confirmation'] });
-    expect(await approveFlow(s)).toMatchObject({ stage: 'SAVE_NEEDS_ACTION', lastFailure: 'TRANSIENT' });
+    expect(await approveFlow(s)).toMatchObject({ stage: 'AWAITING_SAVE', lastFailure: 'TRANSIENT', nextAttemptAt: '2026-12-11T10:01:00.000Z' });
     expect(s.blobs.kinds(ID)).toEqual(['APPROVED']);
   });
 

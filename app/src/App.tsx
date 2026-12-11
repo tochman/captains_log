@@ -6,7 +6,7 @@ export type ScreenName = 'record' | 'pending' | 'account';
 const LABELS: Record<ScreenName, string> = { record: 'Record', pending: 'Pending', account: 'Account' };
 
 /** Minimal shell: LCARS header + bottom navigation. Record is always the first screen (FR-008). */
-export function App({ screens }: { screens: Record<ScreenName, ComponentType> }) {
+export function App({ screens, attention = 0 }: { screens: Record<ScreenName, ComponentType>; attention?: number }) {
   const [current, setCurrent] = useState<ScreenName>('record');
   const Screen = screens[current];
   return (
@@ -27,8 +27,15 @@ export function App({ screens }: { screens: Record<ScreenName, ComponentType> })
             className="cl-nav__item"
             aria-current={current === name ? 'page' : undefined}
             onClick={() => setCurrent(name)}
+            aria-label={name === 'pending' && attention > 0 ? `Pending, ${attention} need attention` : undefined}
           >
             {LABELS[name]}
+            {/* Count only, never content; sits in the nav so the record control stays put (FR-039). */}
+            {name === 'pending' && attention > 0 && (
+              <span className="cl-badge" aria-hidden="true">
+                {attention}
+              </span>
+            )}
           </button>
         ))}
       </nav>

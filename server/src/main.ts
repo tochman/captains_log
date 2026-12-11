@@ -14,6 +14,7 @@ import { createFakeComposer } from './providers/fake/composer';
 import { createPendingStore } from './pending/store';
 import { createBlobStore } from './pending/blobs';
 import { createPipeline } from './pending/pipeline';
+import { startScheduler } from './pending/scheduler';
 import { ensureJournalRoot } from './journal/bootstrap';
 import { buildApp } from './http/app';
 import { registerAuthRoutes } from './http/routes/auth';
@@ -62,4 +63,5 @@ const app = await buildApp({
     if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
   },
 });
+startScheduler(pipeline, (err) => logger.error({ err, event: 'scheduler-tick-failed' }));
 await app.listen({ host: process.env.HOST ?? '127.0.0.1', port: Number(process.env.PORT ?? 8787) });

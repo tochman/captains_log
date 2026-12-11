@@ -87,3 +87,33 @@ export const Me = z.object({
   attentionCount: z.number().int().min(0),
 });
 export type Me = z.infer<typeof Me>;
+
+/** GET /api/items entry: stage and timing only, never content (FR-039). */
+export const PendingListItem = z.object({
+  id: z.uuid(),
+  stage: z.enum(PENDING_STAGES),
+  createdAt: z.iso.datetime(),
+  lastFailure: z.enum(FAILURE_KINDS).nullable(),
+  action: z.enum(ACTIONS),
+  remindDue: z.enum(['REMINDER', 'DELETE_NOTICE']).nullable(),
+  remindAt: z.iso.datetime(),
+  noticeAt: z.iso.datetime(),
+  deleteAt: z.iso.datetime(),
+});
+export type PendingListItem = z.infer<typeof PendingListItem>;
+
+export const BLOB_KINDS = ['AUDIO', 'TRANSCRIPT', 'COMPOSED', 'APPROVED'] as const;
+export const DiscardPreview = z.object({ deletes: z.array(z.enum(BLOB_KINDS)) });
+
+/** Plain, fixed, content-free text for each failure, shared by server and app (FR-043). */
+export const FAILURE_MESSAGES: Record<FailureKind, string> = {
+  TRANSIENT: 'A temporary problem. Retrying automatically.',
+  QUOTA_EXHAUSTED: 'The service limit was reached. Try again later.',
+  AUTH_REVOKED: 'Google access has ended. Reconnect Google to continue.',
+  PERMISSION_DENIED: 'Access to the journal document was lost. Reconnect Google to continue.',
+  STRUCTURE_AMBIGUOUS: 'The journal document needs a look before saving can continue.',
+  DOCUMENT_FLAGGED: 'The journal document changed unexpectedly. Review the change to continue.',
+  EMPTY_TRANSCRIPT: 'Nothing was heard in this recording. You can discard it.',
+  RETRIES_EXHAUSTED: 'Automatic retries did not succeed. Retry now or discard.',
+  UNKNOWN: 'Something went wrong. Retry now or discard.',
+};

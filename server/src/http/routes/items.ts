@@ -27,6 +27,12 @@ export function registerItemRoutes(app: FastifyInstance, pipeline: Pipeline) {
 
   app.get('/api/items/:id', async (req) => pipeline.status(parse(Params, req.params).id));
 
+  app.get('/api/items', async () => pipeline.list());
+
+  app.post('/api/items/:id/retry', async (req, reply) => reply.code(202).send(pipeline.retry(parse(Params, req.params).id)));
+
+  app.get('/api/items/:id/discard-preview', async (req) => pipeline.discardPreview(parse(Params, req.params).id));
+
   app.get('/api/items/:id/review', async (req) => pipeline.review(parse(Params, req.params).id));
 
   app.post('/api/items/:id/approve', async (req, reply) => {

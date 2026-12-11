@@ -24,3 +24,13 @@ export async function deleteLocal(id: string) {
     // Already gone: nothing to delete.
   });
 }
+
+/** IDs of recordings still kept on the phone (not yet confirmed received by the server). */
+export async function listLocal(): Promise<string[]> {
+  try {
+    const { files } = await Filesystem.readdir({ path: 'pending-audio', directory: Directory.Data });
+    return files.map((f) => f.name).filter((n) => n.endsWith('.webm')).map((n) => n.slice(0, -'.webm'.length));
+  } catch {
+    return []; // no folder yet: nothing kept
+  }
+}

@@ -1,0 +1,13 @@
+# Keep the server image small and free of secrets and local data.
+**/node_modules
+**/coverage
+server/data
+.env*
+**/*.env
+deploy/.env
+app/android
+app/src
+.git
+.thadeus
+docs
+specs

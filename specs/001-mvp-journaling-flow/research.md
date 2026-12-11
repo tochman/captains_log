@@ -56,6 +56,8 @@ The new date marker (when needed), the entry text and the operation marker (R4) 
 
 ## R6. Speech-to-text and composition providers (D5, decided in EPIC-05/US-0505)
 
+**Chosen by the owner on 2026-12-11**: OpenAI transcription (`gpt-transcribe`) and Anthropic Claude for composition. The adapters are in `server/src/providers/openai/` and `server/src/providers/anthropic/`; the provider assessment and the checks that remain before production are in [ADR 0001 D5](../../docs/adr/0001-stack-hosting-tooling.md). The real composer marks uncertain passages as `[?…]`; the adapter strips the markers and reports them as `uncertainSpans`. The text below is the original shortlist.
+
 The ports are fixed; only adapters vary ([contracts/provider-ports.md](contracts/provider-ports.md)). The owner journals in Swedish, so Swedish accuracy is the first criterion.
 
 **STT shortlist**: OpenAI transcription models, Google Cloud Speech-to-Text (EU region), and a self-hosted Whisper variant fine-tuned for Swedish (e.g. KB-Whisper) as the later local option.
@@ -79,6 +81,8 @@ The ports are fixed; only adapters vary ([contracts/provider-ports.md](contracts
 - **After SAVED or DISCARDED**: retained material is deleted immediately. A content-free tombstone (`id`, `stage`, timestamps) is kept for 30 days so that a re-upload of the same operation ID is rejected rather than reprocessed.
 
 ## R8. Hosting (D2)
+
+**Chosen by the owner on 2026-12-11**: the Hetzner option, as one VM with Docker Compose (server + Caddy) and a Hetzner Volume for pending data. Secrets are a root-owned env file, since Hetzner has no secret store. See `deploy/README.md` and ADR 0001 D2. The text below is the original proposal.
 
 **Proposal**: one container plus a persistent volume, in an EU region.
 - Candidates: Fly.io (`arn`, Stockholm) or a small Hetzner VM (Helsinki/Falkenstein) with Caddy for HTTPS.

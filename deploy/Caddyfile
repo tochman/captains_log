@@ -1,0 +1,11 @@
+# HTTPS termination for Captain's Log (T105). Caddy obtains and renews the certificate and
+# redirects HTTP to HTTPS. The server trusts X-Forwarded-Proto in production and sends HSTS.
+{$DOMAIN} {
+	# Recordings are uploaded in one request; the server's own limit is 26 MiB.
+	request_body {
+		max_size 27MB
+	}
+	# No request log: URLs and headers stay out of Caddy's logs. Errors still go to stderr.
+	reverse_proxy server:8787
+	header -Server
+}

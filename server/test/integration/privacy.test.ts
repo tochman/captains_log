@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildTestServer } from '../helpers/test-server';
+import { privacyFor } from '../../src/http/routes/privacy';
+
+const FORBIDDEN_CLAIMS = /no training|zero retention|zero data retention|not retained|never stored|deleted immediately|not used to train/i;
 
 describe('GET /api/privacy (FR-045)', () => {
   it('lists every external provider, the data it receives and why, without retention or training claims', async () => {
@@ -11,13 +14,36 @@ describe('GET /api/privacy (FR-045)', () => {
     for (const p of body.providers) {
       expect(p).toEqual({ role: expect.any(String), provider: expect.any(String), receives: expect.any(String), purpose: expect.any(String), retention: expect.any(String) });
     }
-    // Until D5 is decided, no real provider is named for audio or text.
-    expect(body.providers[2].provider).toMatch(/not chosen yet/i);
-    expect(res.body).not.toMatch(/no training|zero retention|not retained|never stored|deleted immediately/i);
+    // The test server runs the offline stand-ins, so no real provider receives audio or text.
+    expect(body.providers[2].provider).toMatch(/offline stand-in/i);
+    expect(body.providers[3].provider).toMatch(/offline stand-in/i);
+    expect(res.body).not.toMatch(FORBIDDEN_CLAIMS);
   });
 
   it('requires a session', async () => {
     const s = await buildTestServer();
     expect((await s.app.inject({ method: 'GET', url: '/api/privacy' })).statusCode).toBe(401);
+  });
+});
+
+describe('privacy list with the real providers (D5)', () => {
+  const list = privacyFor('vendor');
+  const byRole = (r: string) => list.providers.find((p) => p.role === r)!;
+
+  it('names OpenAI for recordings and Anthropic for the transcription only', () => {
+    expect(byRole('TRANSCRIPTION').provider).toMatch(/OpenAI/);
+    expect(byRole('TRANSCRIPTION').receives).toMatch(/recording/i);
+    expect(byRole('COMPOSITION').provider).toMatch(/Anthropic/);
+    expect(byRole('COMPOSITION').receives).toMatch(/transcription/i);
+    expect(byRole('COMPOSITION').receives).toMatch(/no other journal/i);
+  });
+
+  it('says plainly that composition is processed outside the EU', () => {
+    expect(byRole('COMPOSITION').retention).toMatch(/outside the EU/i);
+  });
+
+  it('makes no retention or training promise while account settings are unconfirmed', () => {
+    expect(JSON.stringify(list)).not.toMatch(FORBIDDEN_CLAIMS);
+    for (const r of ['TRANSCRIPTION', 'COMPOSITION']) expect(byRole(r).retention).toMatch(/not yet confirmed/i);
   });
 });

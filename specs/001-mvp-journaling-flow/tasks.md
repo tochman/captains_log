@@ -239,8 +239,8 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T101 [P] Add a suite-wide log-leak check: a Vitest setup file captures all logger output and fails if any fixture marker string appears, in server/test/setup/log-leak.ts (SC-005)
 - [ ] T102 [P] Add content-free stage timing logs (durations only) and measure SC-001 manually with a 1-minute synthetic dictation; record the result in docs/testing.md. *(Logs done: `event:"stage"` with `stage`, `code`, `durationMs`, `operationId`. The measurement waits for real providers, T104.)*
 - [x] T103 [P] Build a synthetic (fictional) Swedish/English dictation set and a manual evaluation script for the real composer in server/test/eval/ (SC-007). It is not part of `npm test`
-- [ ] T104 Real STT and composer adapters in server/src/providers/<vendor>/ with contract tests against mocked HTTP. **Blocked on D5** (provider assessment, US-0505)
-- [ ] T105 Deployment config (container, volume, secrets, HTTPS) per accepted D2 in deploy/. **Blocked on D2**
+- [x] T104 Real STT and composer adapters in server/src/providers/<vendor>/ with contract tests against mocked HTTP. **Blocked on D5** (provider assessment, US-0505). *(D5 chosen 2026-12-11: `server/src/providers/openai/transcriber.ts` and `server/src/providers/anthropic/composer.ts`, with `PROVIDERS=vendor`. The provider-aware privacy list and the assessment are in ADR 0001 D5. Production use waits for the owner's account checks listed there.)*
+- [x] T105 Deployment config (container, volume, secrets, HTTPS) per accepted D2 in deploy/. **Blocked on D2**. *(D2 chosen 2026-12-11: Hetzner VM + Docker Compose + Caddy, see deploy/README.md. The image steps were checked without Docker; the Docker build and a real VM run are not done, see docs/testing.md.)*
 - [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done, see docs/testing.md; the manual emulator checklist is not done.)*
 - [x] T107 Update docs: README development status, docs/FEATURES.md story statuses, and the plan/research if implementation diverged
 
@@ -255,7 +255,7 @@ description: "Task list for MVP Core Journaling Flow"
 - **US4 (Phase 6)** depends on US1 (structure, planner, save). T091 also needs US2 (token for the real adapter).
 - **US5 (Phase 7)** depends on US1 (save) and US4 (real adapter for metadata).
 - **US6 (Phase 8)** depends on the screens existing (US1–US3, US5).
-- **Polish**: T104 is blocked on D5 and T105 on D2; the others can start after US3.
+- **Polish**: T104 was blocked on D5 and T105 on D2 (both chosen 2026-12-11); the others can start after US3.
 
 ## Parallel Examples
 

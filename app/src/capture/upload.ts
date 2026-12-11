@@ -4,12 +4,13 @@ type Local = {
   listLocal: () => Promise<string[]>;
   loadLocal: (id: string) => Promise<Blob | null>;
   deleteLocal: (id: string) => Promise<void>;
+  markReceived: (id: string) => Promise<void>;
 };
 
 /**
  * Upload recordings kept on the phone after a failed or interrupted upload, without re-recording
- * (US3 scenario 1). A copy is deleted only once the server confirms receipt, or answers that it
- * already handled that recording (409 on a tombstoned id).
+ * (US3 scenario 1). Once the server confirms receipt the copy is kept for playback (not queued
+ * again); when it answers that it already handled that recording (409 on a tombstoned id) it is deleted.
  */
 export async function uploadLocalRecordings(api: Pick<ApiClient, 'uploadAudio'>, local: Local) {
   let uploaded = 0;
@@ -20,13 +21,11 @@ export async function uploadLocalRecordings(api: Pick<ApiClient, 'uploadAudio'>,
     try {
       await api.uploadAudio(id, audio);
       uploaded++;
+      await local.markReceived(id);
     } catch (e) {
-      if ((e as { code?: string }).code !== 'CONFLICT') {
-        remaining++;
-        continue;
-      }
+      if ((e as { code?: string }).code === 'CONFLICT') await local.deleteLocal(id);
+      else remaining++;
     }
-    await local.deleteLocal(id);
   }
   return { uploaded, remaining };
 }

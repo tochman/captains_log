@@ -12,6 +12,11 @@ describe('Android manifest', () => {
     expect(main).toContain(`<uses-permission android:name="android.permission.${p}" />`);
   });
 
+  it('opts out of Android backup, so pending and kept recordings never leave the phone that way (FR-012, FR-044)', () => {
+    expect(main).toContain('android:allowBackup="false"');
+    expect(main).not.toContain('android:allowBackup="true"');
+  });
+
   it('allows no cleartext HTTP in the main (release) manifest', () => {
     expect(main).not.toMatch(/usesCleartextTraffic="true"|networkSecurityConfig/);
     expect(main).not.toMatch(/android:scheme="http"/);

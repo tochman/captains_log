@@ -92,3 +92,50 @@ describe('recorder (FR-008–FR-010)', () => {
     expect(onInterrupted).not.toHaveBeenCalled();
   });
 });
+
+describe('voice level for the waveform (owner request 2026-12-11)', () => {
+  it('reports the live microphone level while recording and 0 otherwise, and closes the meter at stop', async () => {
+    const close = vi.fn();
+    let level = 0.6;
+    const createLevelMeter = vi.fn(() => ({ level: () => level, close }));
+    const recorder = createRecorder({
+      getUserMedia: async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream,
+      createMediaRecorder: () => new FakeMediaRecorder() as unknown as MediaRecorder,
+      onAppBackground: () => () => {},
+      setTimer: () => 1,
+      clearTimer: () => {},
+      createLevelMeter,
+    });
+    expect(recorder.level()).toBe(0);
+    await recorder.start();
+    expect(recorder.level()).toBe(0.6);
+    level = 0.1;
+    expect(recorder.level()).toBe(0.1);
+    await recorder.stop();
+    expect(close).toHaveBeenCalledOnce();
+    expect(recorder.level()).toBe(0);
+  });
+
+  it('still records when the meter cannot start', async () => {
+    const recorder = createRecorder({
+      getUserMedia: async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream,
+      createMediaRecorder: () => new FakeMediaRecorder() as unknown as MediaRecorder,
+      onAppBackground: () => () => {},
+      setTimer: () => 1,
+      clearTimer: () => {},
+      createLevelMeter: () => {
+        throw new Error('no AudioContext');
+      },
+    });
+    await recorder.start();
+    expect(recorder.state()).toBe('recording');
+    expect(recorder.level()).toBe(0);
+    expect((await recorder.stop()).audio.size).toBeGreaterThan(0);
+  });
+
+  it('records without a meter where Web Audio is unavailable', async () => {
+    const { recorder } = setup();
+    await recorder.start();
+    expect(recorder.level()).toBe(0);
+  });
+});

@@ -14,14 +14,27 @@ vi.mock('@capacitor/filesystem', () => ({
       return { data: files.get(path) };
     }),
     deleteFile: vi.fn(async ({ path }) => {
-      files.delete(path);
+      if (!files.delete(path)) throw new Error('missing');
+    }),
+    rename: vi.fn(async ({ from, to, directory, toDirectory }) => {
+      expect([directory, toDirectory]).toEqual(['DATA', 'DATA']);
+      if (!files.has(from)) throw new Error('missing');
+      files.set(to, files.get(from)!);
+      files.delete(from);
+    }),
+    mkdir: vi.fn(async () => {}),
+    readdir: vi.fn(async ({ path }) => {
+      const names = [...files.keys()].filter((k) => k.startsWith(`${path}/`)).map((k) => ({ name: k.slice(path.length + 1) }));
+      if (!names.length) throw new Error('no dir');
+      return { files: names };
     }),
   },
 }));
 
-const { saveLocal, loadLocal, deleteLocal } = await import('../../src/capture/local-audio');
+const { saveLocal, loadLocal, deleteLocal, listLocal, markReceived, listKept, pruneKept } = await import('../../src/capture/local-audio');
 
 const ID = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
 
 describe('local pending audio (FR-012)', () => {
   beforeEach(() => files.clear());
@@ -41,15 +54,43 @@ describe('local pending audio (FR-012)', () => {
     expect(await loadLocal(ID)).toBeNull();
     await expect(deleteLocal(ID)).resolves.toBeUndefined();
   });
+
+  it('lists ids still waiting for upload, or none when the folder is missing', async () => {
+    expect(await listLocal()).toEqual([]);
+    await saveLocal(ID, new Blob(['x']));
+    files.set('pending-audio/junk.txt', '');
+    expect(await listLocal()).toEqual([ID]);
+  });
 });
 
-describe('listing kept recordings', () => {
-  it('lists ids of recordings still on the phone, or none when the folder is missing', async () => {
-    const { Filesystem } = await import('@capacitor/filesystem');
-    const { listLocal } = await import('../../src/capture/local-audio');
-    (Filesystem as unknown as { readdir: unknown }).readdir = vi.fn(async () => ({ files: [{ name: `${ID}.webm` }, { name: 'junk.txt' }] }));
-    expect(await listLocal()).toEqual([ID]);
-    (Filesystem as unknown as { readdir: unknown }).readdir = vi.fn(async () => Promise.reject(new Error('no dir')));
+describe('kept for playback until saved or discarded (owner decision 2026-12-11)', () => {
+  beforeEach(() => files.clear());
+
+  it('after receipt the copy is no longer queued for upload but can still be played', async () => {
+    await saveLocal(ID, new Blob(['fictional audio'], { type: 'audio/webm' }));
+    await markReceived(ID);
     expect(await listLocal()).toEqual([]);
+    expect(await listKept()).toEqual([ID]);
+    expect(await (await loadLocal(ID))!.text()).toBe('fictional audio');
+    await expect(markReceived(OTHER)).resolves.toBeUndefined(); // nothing to move
+  });
+
+  it('deleting removes the kept copy too', async () => {
+    await saveLocal(ID, new Blob(['x']));
+    await markReceived(ID);
+    await deleteLocal(ID);
+    expect(files.size).toBe(0);
+  });
+
+  it('prunes kept copies of entries the server no longer has (saved, discarded or expired), never unsent ones', async () => {
+    await saveLocal(ID, new Blob(['x']));
+    await markReceived(ID);
+    await saveLocal(OTHER, new Blob(['y']));
+    await markReceived(OTHER);
+    const unsent = '33333333-3333-4333-8333-333333333333';
+    await saveLocal(unsent, new Blob(['z']));
+    await pruneKept([OTHER]);
+    expect(await listKept()).toEqual([OTHER]);
+    expect(await listLocal()).toEqual([unsent]);
   });
 });

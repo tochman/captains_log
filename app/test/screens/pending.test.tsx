@@ -14,7 +14,12 @@ const items = [
   { ...base, id: C, stage: 'SAVE_NEEDS_ACTION', lastFailure: 'AUTH_REVOKED', action: 'RECONNECT_GOOGLE' },
 ];
 
-function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleStatus: 'CONNECTED' | 'REVOKED' }> = {}) {
+function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleStatus: 'CONNECTED' | 'REVOKED'; kept: string[] }> = {}) {
+  const audio = {
+    kept: vi.fn(async (pendingIds: string[]) => (over.kept ?? []).filter((id) => pendingIds.includes(id))),
+    load: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' })),
+    remove: vi.fn(async () => {}),
+  };
   const api = {
     listItems: vi.fn(async () => items),
     retry: vi.fn(async () => ({ id: A, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE' })),
@@ -32,9 +37,10 @@ function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleS
       uploadLocal={uploadLocal}
       syncReminders={syncReminders}
       googleStatus={over.googleStatus}
+      audio={audio}
     />,
   );
-  return { api, onOpen, uploadLocal, syncReminders };
+  return { api, onOpen, uploadLocal, syncReminders, audio };
 }
 
 describe('Pending screen (FR-038, FR-039)', () => {
@@ -89,6 +95,37 @@ describe('Pending screen (FR-038, FR-039)', () => {
     unmount();
     render(<Pending api={api as unknown as Parameters<typeof Pending>[0]['api']} {...props} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+  });
+});
+
+describe('recordings kept on the phone (owner request 2026-12-11)', () => {
+  it('offers playback only for entries whose recording is still on the phone, and tidies the rest', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:fake');
+    URL.revokeObjectURL = vi.fn();
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { audio } = setup({ kept: [B, 'gone-from-server'] });
+    const rows = within(await screen.findByRole('list', { name: 'Pending entries' })).getAllByRole('listitem');
+    expect(audio.kept).toHaveBeenCalledWith([A, B, C]); // prunes copies of entries no longer pending
+    expect(await within(rows[1]!).findByRole('button', { name: 'Play recording' })).toBeInTheDocument();
+    expect(within(rows[0]!).queryByRole('button', { name: 'Play recording' })).toBeNull();
+    await userEvent.click(within(rows[1]!).getByRole('button', { name: 'Play recording' }));
+    expect(audio.load).toHaveBeenCalledWith(B);
+    expect(play).toHaveBeenCalled();
+    play.mockRestore();
+  });
+
+  it('deletes the phone copy when an entry is discarded', async () => {
+    const { api, audio } = setup({ kept: [A] });
+    await screen.findByRole('list', { name: 'Pending entries' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Discard…' })[0]!);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    expect(api.discard).toHaveBeenCalledWith(A);
+    expect(audio.remove).toHaveBeenCalledWith(A);
+  });
+
+  it('points to Settings to reconnect Google', async () => {
+    setup();
+    expect(await screen.findByText('Reconnect Google in Settings, then retry.')).toBeInTheDocument();
   });
 });
 

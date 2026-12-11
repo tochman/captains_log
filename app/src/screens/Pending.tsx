@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Destination } from '../ui/Destination';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
+import { Playback } from '../ui/Playback';
 import { ScreenTitle } from '../ui/ScreenTitle';
 
 type Api = Pick<ApiClient, 'listItems' | 'retry' | 'discardPreview' | 'discard'>;
@@ -37,6 +38,7 @@ export function Pending({
   uploadLocal,
   syncReminders,
   googleStatus,
+  audio,
   children,
 }: {
   api: Api;
@@ -45,10 +47,18 @@ export function Pending({
   uploadLocal: () => Promise<unknown>;
   syncReminders: (items: PendingListItem[]) => Promise<{ enabled: boolean }>;
   googleStatus?: Me['google']['status'];
+  /** Recordings kept on the phone until saved or discarded: playback and tidying. */
+  audio?: {
+    /** Prunes copies of entries no longer pending; returns the ids still kept. */
+    kept: (pendingIds: string[]) => Promise<string[]>;
+    load: (id: string) => Promise<Blob | null>;
+    remove: (id: string) => Promise<void>;
+  };
   /** Shown under the title, above the pending panel (unexpected-change flags). */
   children?: ReactNode;
 }) {
   const [items, setItems] = useState<PendingListItem[] | null>(null);
+  const [kept, setKept] = useState<Set<string>>(new Set());
   const [remindersOn, setRemindersOn] = useState(true);
   const [confirming, setConfirming] = useState<{ id: string; deletes: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,9 +77,10 @@ export function Pending({
       guard(async () => {
         const list = await api.listItems();
         setItems(list);
+        if (audio) setKept(new Set(await audio.kept(list.map((i) => i.id))));
         setRemindersOn((await syncReminders(list)).enabled);
       }),
-    [api, guard, syncReminders],
+    [api, guard, syncReminders, audio],
   );
 
   useEffect(() => {
@@ -106,9 +117,10 @@ export function Pending({
                     <span>{STAGE_LABELS[item.stage]}</span>
                   </div>
                 </div>
+                {audio && kept.has(item.id) && <Playback load={() => audio.load(item.id)} />}
                 {item.lastFailure && <p>{FAILURE_MESSAGES[item.lastFailure]}</p>}
                 {item.remindDue && <p>This entry will be deleted automatically on {date(item.deleteAt)} unless you finish or discard it.</p>}
-                {item.action === 'RECONNECT_GOOGLE' && <p>Reconnect Google from the banner above, then retry.</p>}
+                {item.action === 'RECONNECT_GOOGLE' && <p>Reconnect Google in Settings, then retry.</p>}
                 <div className="cl-actions">
                   {(item.action === 'RETRY' || item.action === 'RETRY_LATER') && (
                     <Button onClick={() => void guard(async () => (await api.retry(item.id), await load()))}>
@@ -132,6 +144,7 @@ export function Pending({
                       onClick={() =>
                         void guard(async () => {
                           await api.discard(item.id);
+                          await audio?.remove(item.id);
                           setConfirming(null);
                           await load();
                         })

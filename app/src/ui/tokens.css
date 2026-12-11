@@ -6,6 +6,7 @@
   --cl-panel-raised: #1b2531;
   --cl-frame: #4a78a8; /* steel-blue structural bars */
   --cl-frame-dim: #2f4a66;
+  --cl-frame-light: #8fb4da; /* thin highlight segments in the rail */
   --cl-accent: #5bc0f8; /* record ring, primary action */
   --cl-segment: #e0a54a; /* amber LCARS segments */
   --cl-mark: #ff9e40; /* Auctum mark amber, as in Thadeus */

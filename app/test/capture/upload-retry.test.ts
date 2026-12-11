@@ -8,28 +8,32 @@ const C = '33333333-3333-4333-8333-333333333333';
 
 function local(ids: string[]) {
   const store = new Map(ids.map((id) => [id, new Blob(['fictional audio'], { type: 'audio/webm' })]));
+  const kept: string[] = [];
   return {
     store,
+    kept,
     listLocal: vi.fn(async () => [...store.keys()]),
     loadLocal: vi.fn(async (id: string) => store.get(id) ?? null),
     deleteLocal: vi.fn(async (id: string) => void store.delete(id)),
+    markReceived: vi.fn(async (id: string) => void (store.delete(id), kept.push(id))),
   };
 }
 
 describe('upload retry (US3 scenario 1, FR-012)', () => {
-  it('uploads kept recordings without re-recording and deletes each only after receipt', async () => {
+  it('uploads queued recordings without re-recording; keeps each for playback only after receipt', async () => {
     const l = local([A, B, C]);
-    const kept = l.store.get(A);
+    const queued = l.store.get(A);
     const uploadAudio = vi
       .fn()
       .mockResolvedValueOnce({ id: A, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' })
       .mockRejectedValueOnce(new ApiError('NETWORK', 'RETRY', 0, 'No connection.'))
       .mockRejectedValueOnce(new ApiError('CONFLICT', 'NONE', 409, 'Already handled.'));
     const r = await uploadLocalRecordings({ uploadAudio }, l);
-    expect(uploadAudio).toHaveBeenCalledTimes(3);
-    expect(uploadAudio).toHaveBeenNthCalledWith(1, A, kept);
+    expect(uploadAudio).toHaveBeenNthCalledWith(1, A, queued);
     expect(r).toEqual({ uploaded: 1, remaining: 1 });
-    expect([...l.store.keys()]).toEqual([B]); // A received, C already handled by the server, B kept
+    expect([...l.store.keys()]).toEqual([B]); // B still queued
+    expect(l.kept).toEqual([A]); // received: kept until saved or discarded
+    expect(l.deleteLocal).toHaveBeenCalledWith(C); // already handled by the server: nothing to keep
   });
 
   it('skips unreadable files and reports nothing to do', async () => {

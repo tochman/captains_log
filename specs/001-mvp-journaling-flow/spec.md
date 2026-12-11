@@ -14,6 +14,10 @@
 - Q: Behaviour at day 30? → A: Deleted automatically a set time after the day-30 notice; grace period set to 7 days (configurable). (FR-034)
 - Q: How is an unexpected-change flag cleared? → A: Tapping "I've reviewed this" in the app. (FR-041)
 - Q: Should entries carry a time? → A: No time, only dates. Entries are plain paragraphs under the day's date marker. This overrides the timestamp criterion in US-0303, and EPIC-03 is updated to match. (FR-022)
+- Q: Where is the recording kept after upload, and can the owner listen to it? → A: On the phone, in app-private storage, until the entry is saved to Google Docs, discarded, or no longer pending on the server. The owner can play it after stopping (before submitting), during review, and from the pending list. (FR-012, FR-012a; owner decision, follow-up session)
+- Q: Should the waveform follow the voice? → A: Yes. It shows the live microphone level; the level is only measured, never stored or sent. (FR-009a)
+- Q: Where is Google connected? → A: In Settings. Other screens show only a one-line notice pointing there. The header shows the owner's Google display name (`profile` scope; kept only with the session). (FR-004, FR-047)
+- Q: May the main screens scroll? → A: Avoid it: the record, review and Journal screens fit one phone screen where the content allows; only long text scrolls inside its panel. (FR-048)
 - Q: The existing journal is a single document (Aug 2021 – Sep 2026), not monthly documents. What happens to it? → A: It is kept untouched as an archive. New entries go into new monthly documents in year folders from the first save. (FR-019, Assumptions)
 
 **Input**: User description: "MVP core journaling flow for Captain's Log, derived from docs/FEATURES.md and docs/features/epic-0*.md. Scope: the owner signs in to the Android hybrid app (US-0501), connects Google (US-0301), records an entry with the push-to-talk control (US-0101..0103), the recording is transcribed (US-0201) and lightly composed in the author's own voice (US-0202), the user reviews/edits and approves it (US-0203), and the approved entry is inserted at the top of today's date section in the correct year/month Google Doc (US-0302..0305), with the captains-log-manifest.json metadata manifest (US-0307), pending-item recovery with 30-day retention and day-23 reminder (US-0204, US-0305, US-0604), security/privacy requirements (US-0502, US-0503, US-0504, US-0505) and the Thadeus LCARS mobile UI (US-0601, US-0602, US-0605). Out of scope for this feature (separate later specs): voice commands for supplementary updates/find/edit/delete (EPIC-04), weekly text backup (US-0306), stack/hosting/tooling selection (EPIC-00, handled in plan), app distribution (US-0603). Use the epics' acceptance criteria as the requirements source; carry their outstanding questions as NEEDS CLARIFICATION."
@@ -73,7 +77,7 @@ Recordings and approved text survive failures. If upload, transcription, composi
 
 **Acceptance Scenarios**:
 
-1. **Given** an upload fails, **When** the owner retries, **Then** the same recording is uploaded without re-recording; the local copy is kept only in app-private storage and deleted once the server confirms receipt or the owner discards it. [US-0103]
+1. **Given** an upload fails, **When** the owner retries, **Then** the same recording is uploaded without re-recording; the local copy is kept only in app-private storage, and after receipt only until the entry is saved, discarded or no longer pending. [US-0103, FR-012]
 2. **Given** transcription fails, **When** the provider recovers, **Then** processing resumes from the retained audio. **Given** transcription succeeded but composition fails, **Then** composition is retried from the retained transcription and the audio has already been deleted. [US-0204]
 3. **Given** a transient provider or network outage, **When** retries happen, **Then** they are automatic, bounded, back off between attempts, and never run while an earlier attempt for the same item may still be in progress. [US-0204, US-0305]
 4. **Given** quota exhaustion, revoked credentials or lost document permissions, **When** the failure occurs, **Then** automatic retries stop and the item shows the action the owner needs to take. [US-0204, US-0305]
@@ -169,9 +173,11 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 - **FR-008**: The record control MUST be visible immediately when the app opens, without navigation. The owner MUST be able to start and stop recording with it. [US-0101, US-0601]
 - **FR-009**: Microphone permission MUST be requested only when recording is first requested; denied, revoked or unavailable access MUST produce a plain explanation and next action. [US-0101]
+- **FR-009a**: While recording, the waveform MUST follow the live microphone level. The level is only measured on the phone, never stored or sent, and recording MUST continue if the level cannot be measured. [owner decision]
 - **FR-010**: An interrupted or backgrounded recording MUST NOT be presented as successfully captured. [US-0101]
 - **FR-011**: After recording stops, the owner MUST be able to discard it or submit it with one action; duplicate submission MUST be prevented. [US-0102]
-- **FR-012**: Until the server confirms receipt, the recording MUST be kept only in app-private storage, never in shared media or logs; the local copy MUST be deleted on confirmed receipt or explicit discard. Upload MUST be retryable without re-recording. [US-0103]
+- **FR-012**: The recording MUST be kept only in app-private storage, never in shared media or logs. Until the server confirms receipt it is queued for upload, and upload MUST be retryable without re-recording. After receipt the local copy MUST be kept for playback only until Google Docs confirms the save, the owner discards the entry, or the server no longer lists it as pending (saved elsewhere, discarded or expired); then it MUST be deleted. [US-0103; amended by owner decision]
+- **FR-012a**: The owner MUST be able to play the recording after stopping and before submitting, during review, and from the pending list while the phone still holds it. Playback MUST read the audio only when the owner asks for it, and MUST say so plainly when the recording is no longer on the phone. [owner decision]
 
 **Transcription and composition**
 
@@ -231,7 +237,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 - **FR-046**: The primary flow MUST be record → transcribe → review → save, with no unrelated dashboards or settings in that path; recording, processing, review, saving, saved and recovery states MUST be visually distinct without relying on colour alone. [US-0602, US-0605]
 - **FR-047**: The interface MUST follow the established Thadeus LCARS design language (near-black canvas, slate panel hierarchy, steel-blue accents, segmented bars, LCARS framing, condensed display type) using Captain's Log's own responsive design tokens and components, adapted for phones. [US-0605]
-- **FR-048**: The interface MUST meet accessible contrast, provide comfortable touch targets, keyboard and assistive-technology operability with visible focus, avoid horizontal scrolling on narrow screens, and respect the reduced-motion setting. [US-0601, US-0605]
+- **FR-048**: The interface MUST meet accessible contrast, provide comfortable touch targets, keyboard and assistive-technology operability with visible focus, avoid horizontal scrolling on narrow screens, and respect the reduced-motion setting. The record, review and Journal screens SHOULD fit one phone screen without vertical scrolling where the content allows; long text scrolls inside its own panel. [US-0601, US-0605; owner request]
 
 ### Key Entities *(include if feature involves data)*
 

@@ -54,6 +54,20 @@ describe('app notices (found on a device, 2026-12-11)', () => {
   });
 });
 
+describe('Google notice on Settings', () => {
+  it('marks the current screen on the shell, so the one-line Google notice can be hidden where its action already is', async () => {
+    const Screen = () => <p>screen body</p>;
+    const { container } = render(<App screens={{ record: Screen, journal: Screen, settings: Screen }} />);
+    const shell = container.querySelector('.cl-shell')!;
+    expect(shell).toHaveAttribute('data-screen', 'record');
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(shell).toHaveAttribute('data-screen', 'settings');
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    expect(readFileSync(join(__dirname, '../src/ui/app.css'), 'utf8')).toMatch(/\.cl-shell\[data-screen='settings'\] \.cl-notice\s*\{\s*display: none/);
+  });
+});
+
 describe('display typeface', () => {
   it('bundles Antonio, the condensed Thadeus display face, with the app (no network font)', async () => {
     const { readFileSync } = await import('node:fs');

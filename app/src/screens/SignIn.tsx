@@ -18,6 +18,8 @@ export type Account = {
   /** The owner's Google display name for the header, when Google gave one. */
   name: string | null;
   googleStatus: Me['google']['status'];
+  /** Opens Google's consent in Custom Tabs; offered in Settings. */
+  connectGoogle: () => void;
 };
 
 const GOOGLE_MESSAGES = {
@@ -28,19 +30,12 @@ const GOOGLE_MESSAGES = {
 
 const message = (e: unknown) => (e instanceof Error && e.name === 'ApiError' ? e.message : 'Something went wrong. Please try again.');
 
-function GoogleBanner({ status, onConnect }: { status: Me['google']['status']; onConnect: () => void }) {
+/** One line on every screen; the connect action itself lives in Settings (owner request, 2026-12-11). */
+function GoogleNotice({ status }: { status: Me['google']['status'] }) {
   return (
-    // A named region without a heading: it sits above the screen title on every screen.
-    <section aria-label="Google connection" className="lcars-panel lcars-panel--attention cl-callout">
-      <p className="cl-callout__title">Google connection</p>
-      <p>
-        {status === 'NOT_CONNECTED'
-          ? 'Google is not connected yet. Connect it so entries can be saved to your journal.'
-          : 'Captain’s Log no longer has access to your Google journal. Reconnect to keep saving entries.'}
-      </p>
-      <Button variant="primary" onClick={onConnect}>
-        {status === 'NOT_CONNECTED' ? 'Connect Google' : 'Reconnect Google'}
-      </Button>
+    <section aria-label="Google connection" className="cl-notice">
+      <span aria-hidden="true">!</span>
+      <p>{status === 'NOT_CONNECTED' ? 'Google Docs not connected · Fix in Settings' : 'Google Docs access lost · Fix in Settings'}</p>
     </section>
   );
 }
@@ -126,7 +121,7 @@ export function AuthGate({
     <>
       {alert}
       {google && (
-        <GoogleBanner status={google} onConnect={() => void run(async () => openBrowser((await api.startGoogleConnect()).url))} />
+        <GoogleNotice status={google} />
       )}
     </>
   );
@@ -141,6 +136,7 @@ export function AuthGate({
         await api.signOut();
         setMe('signed-out');
       }),
+    connectGoogle: () => void run(async () => openBrowser((await api.startGoogleConnect()).url)),
     disconnectGoogle: () =>
       void run(async () => {
         const { revokedAtGoogle } = await api.disconnectGoogle();
@@ -186,14 +182,20 @@ export function AuthGate({
 }
 
 export function AccountScreen({ account }: { account: Account }) {
+  const connected = account.googleStatus === 'CONNECTED';
   return (
     <>
       <ScreenTitle title="Settings" />
       <Destination title="Google Docs" detail="Captain’s Log journal" status={account.googleStatus} />
+      {connected ? null : (
+        <Button variant="primary" onClick={account.connectGoogle}>
+          {account.googleStatus === 'NOT_CONNECTED' ? 'Connect Google' : 'Reconnect Google'}
+        </Button>
+      )}
       <Panel title="Account" icon="settings">
         {account.name && <p>Signed in as {account.name}</p>}
         <div className="cl-actions">
-          <Button onClick={account.disconnectGoogle}>Disconnect Google</Button>
+          {connected && <Button onClick={account.disconnectGoogle}>Disconnect Google</Button>}
           <Button onClick={account.signOut}>Sign out</Button>
         </div>
       </Panel>

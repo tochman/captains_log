@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ItemStatus, PendingStage, ReviewPayload } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import type { Recorder, Recording, RecorderFailure } from '../capture/recorder';
@@ -7,11 +7,18 @@ import { Button } from '../ui/Button';
 import { Destination } from '../ui/Destination';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
+import { Playback } from '../ui/Playback';
 import { ScreenTitle } from '../ui/ScreenTitle';
 import { StatusBadge, type StatusState } from '../ui/StatusBadge';
 
 type Api = Pick<ApiClient, 'uploadAudio' | 'getItem' | 'getReview' | 'approve' | 'discard'>;
-type Local = { saveLocal: (id: string, a: Blob) => Promise<void>; deleteLocal: (id: string) => Promise<void> };
+type Local = {
+  saveLocal: (id: string, a: Blob) => Promise<void>;
+  /** The server has it: keep the phone copy for playback until saved or discarded. */
+  markReceived: (id: string) => Promise<void>;
+  loadLocal: (id: string) => Promise<Blob | null>;
+  deleteLocal: (id: string) => Promise<void>;
+};
 
 type Phase =
   | { name: 'idle'; saved?: boolean }
@@ -60,7 +67,6 @@ export function JournalFlow({
   pollMs = 1500,
   resumeId,
   googleStatus,
-  attentionCount = 0,
 }: {
   api: Api;
   recorder: Recorder;
@@ -70,13 +76,13 @@ export function JournalFlow({
   resumeId?: string;
   /** For the status panel and the destination card; unknown when not given. */
   googleStatus?: Me['google']['status'];
-  attentionCount?: number;
 }) {
   const [phase, setPhase] = useState<Phase>(resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' });
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const elapsed = useElapsed(phase.name === 'recording');
+  const levels = useLevels(phase.name === 'recording', recorder);
   const busy = useRef(false); // ignores double taps on submit / save (FR-011)
   const alive = useRef(true);
 
@@ -145,7 +151,7 @@ export function JournalFlow({
     guarded(async () => {
       await local.saveLocal(rec.id, rec.audio);
       await api.uploadAudio(rec.id, rec.audio);
-      await local.deleteLocal(rec.id); // the server has it now
+      await local.markReceived(rec.id); // the server has it; kept on the phone for playback
       await toReview(rec.id);
     });
 
@@ -159,14 +165,15 @@ export function JournalFlow({
       setPhase({ name: 'saving', id });
       const s = await poll(id, ['AWAITING_SAVE']);
       if (!s) return;
-      if (s.stage === 'SAVED') return setPhase({ name: 'idle', saved: true });
+      if (s.stage === 'SAVED') {
+        await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
+        return setPhase({ name: 'idle', saved: true });
+      }
       setPhase({ name: 'idle' });
       setError(NEEDS_ACTION);
     });
 
   const [state, label] = phase.name === 'idle' && phase.saved ? (['saved', 'Saved to your journal'] as const) : STATUS[phase.name];
-  const connected = googleStatus === 'CONNECTED';
-  const google = googleStatus === undefined ? null : connected ? 'Connected' : 'Not connected';
 
   const alert = error && (
     <p role="alert" className="cl-error">
@@ -182,6 +189,7 @@ export function JournalFlow({
         {alert}
         <StatusBadge state={state} label={label} />
         <Panel title="Transcript (original)" icon="mic">
+          <Playback key={id} load={() => local.loadLocal(id)} />
           <p className="cl-transcript">{phase.review.transcript}</p>
         </Panel>
         <Panel title={<label htmlFor="cl-draft">Journal draft (editable)</label>} icon="pencil" className="cl-review">
@@ -206,6 +214,7 @@ export function JournalFlow({
               onClick={() =>
                 guarded(async () => {
                   await api.discard(id);
+                  await local.deleteLocal(id);
                   setConfirmDiscard(false);
                   setPhase({ name: 'idle' });
                 })
@@ -231,8 +240,8 @@ export function JournalFlow({
         {recording && (
           <div className="cl-stage__meter">
             <span className="cl-wave" aria-hidden="true">
-              {Array.from({ length: 15 }, (_, i) => (
-                <span key={i} style={{ animationDelay: `${(i % 5) * 120}ms` }} />
+              {levels.map((l, i) => (
+                <span key={i} style={{ '--level': l.toFixed(2) } as CSSProperties} />
               ))}
             </span>
             <span role="timer" aria-label="Recording time" className="cl-timer">
@@ -257,6 +266,7 @@ export function JournalFlow({
         {phase.name === 'stopped' && (
           <div className="cl-stage__choices">
             {phase.note && <p>{phase.note}</p>}
+            <Playback key={phase.rec.id} load={() => Promise.resolve(phase.rec.audio)} />
             <Button variant="primary" onClick={() => submit(phase.rec)}>
               Submit for transcription
             </Button>
@@ -275,26 +285,9 @@ export function JournalFlow({
         {(phase.name === 'processing' || phase.name === 'saving') && <span className="cl-working" aria-hidden="true" />}
       </section>
 
-      <Panel title="Status" className="cl-status-panel">
-        <dl className="cl-status-list">
-          <div>
-            <dt>Voice capture</dt>
-            <dd>{recording ? 'Active' : phase.name === 'idle' ? 'Ready' : 'Busy'}</dd>
-          </div>
-          {google && (
-            <div>
-              <dt>Destination</dt>
-              <dd>
-                Google Docs <span data-ok={connected}>{google}</span>
-              </dd>
-            </div>
-          )}
-          <div>
-            <dt>Needs attention</dt>
-            <dd>{attentionCount}</dd>
-          </div>
-        </dl>
-      </Panel>
+      <section aria-label="Status" className="cl-strip">
+        {googleStatus !== undefined && <Destination title="Google Docs" detail="Captain’s Log journal" status={googleStatus} />}
+      </section>
     </>
   );
 }
@@ -310,6 +303,25 @@ function useElapsed(active: boolean) {
     return () => clearInterval(t);
   }, [active]);
   return seconds;
+}
+
+const BARS = 15;
+const SAMPLE_MS = 100;
+const SILENT: number[] = new Array(BARS).fill(0);
+
+/**
+ * The last BARS microphone levels, newest on the right, sampled every SAMPLE_MS while recording,
+ * so the waveform scrolls with the voice. All bars rest at 0 otherwise.
+ */
+function useLevels(active: boolean, recorder: { level?: () => number }) {
+  const [levels, setLevels] = useState<number[]>(SILENT);
+  useEffect(() => {
+    if (!active) return;
+    setLevels(SILENT);
+    const t = setInterval(() => setLevels((prev) => [...prev.slice(1), recorder.level?.() ?? 0]), SAMPLE_MS);
+    return () => clearInterval(t);
+  }, [active, recorder]);
+  return active ? levels : SILENT;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

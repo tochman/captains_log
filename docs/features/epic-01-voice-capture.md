@@ -49,6 +49,6 @@
   - [ ] A failed upload does not silently discard the captured recording.
   - [ ] The user can retry an upload without recording the entry again when the audio is still available.
   - [ ] Until the backend confirms receipt, a captured recording needed for retry is kept only in protected app-private storage, is not written to logs or shared media, and follows the pending-item retention requirements.
-  - [ ] The app deletes its local audio copy after backend receipt is confirmed or the user explicitly discards the recording.
+  - [ ] The app deletes its local audio copy once it is no longer needed: when the entry is saved to Google Docs, when the user explicitly discards it, or when the backend no longer lists it as pending. Until then the user can play it back (owner decision, 2026-12-11; previously deleted on receipt).
   - [ ] Processing state is visible until the backend confirms receipt.
 - **Dependencies:** US-0101, US-0102

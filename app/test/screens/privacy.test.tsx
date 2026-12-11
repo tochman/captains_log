@@ -19,6 +19,15 @@ describe('Privacy screen (FR-045)', () => {
     expect(screen.getByText('Not yet assessed.')).toBeInTheDocument();
   });
 
+  it('folds each provider under its name so Settings fits on one screen', async () => {
+    const { container } = render(<Privacy api={{ privacy: vi.fn(async () => info) }} />);
+    await screen.findByText('Google Drive and Google Docs');
+    const items = container.querySelectorAll('details');
+    expect(items).toHaveLength(2);
+    expect(items[0]!.querySelector('summary')).toHaveTextContent('Google Drive and Google Docs');
+    expect(items[0]).not.toHaveAttribute('open');
+  });
+
   it('says so plainly if the information cannot be loaded', async () => {
     render(<Privacy api={{ privacy: vi.fn(async () => Promise.reject(new Error('x'))) }} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn.t load the privacy information/i);

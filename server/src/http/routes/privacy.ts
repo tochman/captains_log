@@ -8,10 +8,10 @@ const BASE = [
   {
     role: 'SIGN_IN',
     provider: 'Google sign-in',
-    receives: 'Your Google account ID and email address.',
-    purpose: 'Checking that you are the owner of this journal.',
+    receives: 'Your sign-in request. Google returns your account ID, email address and display name.',
+    purpose: 'Checking that you are the owner of this journal, and showing your name in the header.',
     retention:
-      'Google keeps sign-in records under your Google account’s terms. Captain’s Log keeps only your account ID.',
+      'Google keeps sign-in records under your Google account’s terms. Captain’s Log keeps your account ID, and your display name only until you sign out or the session ends.',
   },
   {
     role: 'JOURNAL_STORAGE',

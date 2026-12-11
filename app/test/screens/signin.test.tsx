@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AuthGate } from '../../src/screens/SignIn';
 import { ApiError } from '../../src/api/client';
@@ -30,6 +30,7 @@ function setup(meResults: Array<ReturnType<typeof me> | Error>) {
           <p>journal app</p>
           <button onClick={account.signOut}>Sign out</button>
           <button onClick={account.disconnectGoogle}>Disconnect Google</button>
+          <button onClick={account.connectGoogle}>Settings: connect</button>
         </div>
       )}
     </AuthGate>,
@@ -65,12 +66,13 @@ describe('sign-in gate (US2)', () => {
     expect(api.createSession).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['NOT_CONNECTED', 'REVOKED', 'EXPIRED'])('prompts to (re)connect Google when %s', async (status) => {
+  it.each(['NOT_CONNECTED', 'REVOKED', 'EXPIRED'])('shows a one-line Google notice pointing to Settings when %s, and connects from there', async (status) => {
     const { api, openBrowser, link } = setup([me(status), me()]);
     const banner = await screen.findByRole('region', { name: 'Google connection' });
-    expect(banner).toHaveTextContent(status === 'NOT_CONNECTED' ? /not connected/i : /no longer has access/i);
+    expect(banner).toHaveTextContent(status === 'NOT_CONNECTED' ? 'Google Docs not connected · Fix in Settings' : 'Google Docs access lost · Fix in Settings');
+    expect(within(banner).queryByRole('button')).toBeNull(); // the action lives in Settings
     expect(screen.getByText('journal app')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^(re)?connect google$/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Settings: connect' }));
     expect(api.startGoogleConnect).toHaveBeenCalled();
     expect(openBrowser).toHaveBeenCalledWith('https://accounts.google.test/auth?x=1');
     await link(`${BASE}/app/oauth-return?google=connected`);
@@ -206,9 +208,21 @@ describe('readiness signal for the splash', () => {
 });
 
 describe('settings screen (UI drafts)', () => {
+  it.each([
+    ['NOT_CONNECTED', 'Connect Google'],
+    ['REVOKED', 'Reconnect Google'],
+  ] as const)('offers %s → "%s" on the destination card', async (googleStatus, label) => {
+    const { AccountScreen } = await import('../../src/screens/SignIn');
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus };
+    render(<AccountScreen account={account} />);
+    await userEvent.click(screen.getByRole('button', { name: label }));
+    expect(account.connectGoogle).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Disconnect Google' })).toBeNull();
+  });
+
   it('is titled Settings and shows the Google Docs destination in words', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: 'Fictional Owner', googleStatus: 'CONNECTED' as const };
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: 'Fictional Owner', googleStatus: 'CONNECTED' as const, connectGoogle: vi.fn() };
     render(<AccountScreen account={account} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByText('Google Docs').closest('.cl-destination')).toHaveTextContent('Connected');
@@ -219,7 +233,7 @@ describe('settings screen (UI drafts)', () => {
 describe('account screen', () => {
   it('offers sign-out and disconnect', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus: 'CONNECTED' as const };
+    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus: 'CONNECTED' as const };
     render(<AccountScreen account={account} />);
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await userEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }));

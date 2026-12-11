@@ -19,22 +19,22 @@ export function Privacy({ api }: { api: Pick<ApiClient, 'privacy'> }) {
         </p>
       )}
       {info && (
-        <dl className="cl-privacy">
+        <div className="cl-privacy">
           {info.providers.map((p) => (
-            <div key={p.role}>
-              <dt>{p.provider}</dt>
-              <dd>
+            <details key={p.role}>
+              <summary>{p.provider}</summary>
+              <p>
                 <strong>Receives:</strong> <span>{p.receives}</span>
-              </dd>
-              <dd>
+              </p>
+              <p>
                 <strong>Why:</strong> <span>{p.purpose}</span>
-              </dd>
-              <dd>
+              </p>
+              <p>
                 <strong>Retention:</strong> <span>{p.retention}</span>
-              </dd>
-            </div>
+              </p>
+            </details>
           ))}
-        </dl>
+        </div>
       )}
     </Panel>
   );

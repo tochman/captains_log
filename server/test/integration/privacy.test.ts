@@ -47,3 +47,13 @@ describe('privacy list with the real providers (D5)', () => {
     for (const r of ['TRANSCRIPTION', 'COMPOSITION']) expect(byRole(r).retention).toMatch(/not yet confirmed/i);
   });
 });
+
+describe('sign-in entry matches what is kept (profile scope, 2026-12-11)', () => {
+  it('says the display name is kept with the session, not "only your account ID"', () => {
+    const signIn = privacyFor('fake').providers.find((p) => p.role === 'SIGN_IN')!;
+    expect(signIn.retention).not.toMatch(/only your account ID/);
+    expect(signIn.retention).toMatch(/display name/i);
+    expect(signIn.retention).toMatch(/sign out/i);
+    expect(signIn.purpose).toMatch(/name/i);
+  });
+});

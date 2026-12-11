@@ -246,6 +246,23 @@ description: "Task list for MVP Core Journaling Flow"
 
 ---
 
+## Phase 10: Owner feedback on the first device runs (follow-up, 2026-12-11)
+
+**Goal**: the screens follow the README design drafts on a phone without scrolling, and the owner can listen to recordings.
+
+**Independent Test**: on a phone with fake providers: record (the waveform moves with sound), stop and play, discard; Journal lists a pending entry with playback; Settings connects Google.
+
+- [x] T108 [US6] UI drafts: Antonio display face bundled, header with the owner's Google display name (`profile` scope, `sessions.display_name`, `GET /api/me` `name`), Record / Journal / Settings navigation, record stage, review panels, confirmation before discard at review (PR #8)
+- [x] T109 [US2] Write failing tests, then move the Google connect action to Settings and show a one-line notice elsewhere (hidden on Settings), in app/src/screens/SignIn.tsx, app/src/App.tsx (FR-004)
+- [x] T110 [US3] Write failing tests, then keep received recordings in `kept-audio/` until saved, discarded or no longer pending, in app/src/capture/local-audio.ts, app/src/capture/upload.ts, app/src/screens/JournalFlow.tsx, app/src/screens/Pending.tsx (FR-012)
+- [x] T111 [US1] Write failing tests, then add playback after stop, during review and on pending entries, in app/src/ui/Playback.tsx (FR-012a)
+- [x] T112 [US1] Write failing tests, then drive the waveform from the live microphone level (Web Audio analyser, never stored) in app/src/capture/level-meter.ts, app/src/capture/recorder.ts (FR-009a)
+- [x] T113 [US6] One LCARS frame (rail, elbow, top bar, foot; steel blue, amber only for attention), a screen-high layout, compact destination strip without a voice-capture row, folded privacy entries; checked on a Galaxy A56 (FR-047, FR-048)
+- [x] T114 [P] Privacy list states that the display name is kept with the session, in server/src/http/routes/privacy.ts (FR-045)
+- [x] T115 [P] Write a failing manifest test, then set `android:allowBackup="false"` so pending and kept recordings are never copied by Android backup, in app/android/app/src/main/AndroidManifest.xml (FR-012, FR-044)
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 0 → 1 → 2** are strictly sequential. Phase 2 blocks all stories.

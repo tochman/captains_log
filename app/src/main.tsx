@@ -7,7 +7,8 @@ import { Capacitor } from '@capacitor/core';
 import { App } from './App';
 import { createApiClient } from './api/client';
 import { createRecorder } from './capture/recorder';
-import { saveLocal, deleteLocal, listLocal, loadLocal } from './capture/local-audio';
+import { saveLocal, deleteLocal, listLocal, loadLocal, markReceived, listKept, pruneKept } from './capture/local-audio';
+import { createLevelMeter } from './capture/level-meter';
 import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
 import { Pending as PendingScreen } from './screens/Pending';
@@ -30,6 +31,7 @@ const recorder = createRecorder({
   },
   setTimer: (cb, ms) => setTimeout(cb, ms),
   clearTimer: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+  createLevelMeter: (s) => createLevelMeter(s),
 });
 
 // Google blocks OAuth in WebViews, so it runs in Custom Tabs and returns through the App Link.
@@ -53,7 +55,13 @@ const onAppLink = (cb: (url: string) => void) => {
   return () => void handle.then((h) => h.remove());
 };
 
-const local = { saveLocal, deleteLocal, listLocal, loadLocal };
+const local = { saveLocal, deleteLocal, listLocal, loadLocal, markReceived };
+// Kept recordings for playback on Journal; copies of entries no longer pending are deleted here.
+const keptAudio = {
+  kept: async (pendingIds: string[]) => (await pruneKept(pendingIds), listKept()),
+  load: loadLocal,
+  remove: deleteLocal,
+};
 const uploadLocal = () => uploadLocalRecordings(api, local);
 void uploadLocal().catch(() => {}); // recordings kept after an interrupted upload (US3); listed on Pending if still here
 
@@ -64,7 +72,7 @@ const useAccount = () => useContext(AccountContext);
 
 function Record() {
   const account = useAccount();
-  return <JournalFlow api={api} recorder={recorder} local={local} googleStatus={account?.googleStatus} attentionCount={account?.attentionCount} />;
+  return <JournalFlow api={api} recorder={recorder} local={local} googleStatus={account?.googleStatus} />;
 }
 function Settings() {
   const account = useAccount();
@@ -95,6 +103,7 @@ function Journal() {
         key={reloads}
         googleStatus={account?.googleStatus}
         api={api}
+        audio={keptAudio}
         onOpen={setOpenId}
         localCount={localCount}
         uploadLocal={async () => {

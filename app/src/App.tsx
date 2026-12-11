@@ -30,7 +30,7 @@ export function App({
   const [current, setCurrent] = useState<ScreenName>('record');
   const Screen = screens[current];
   return (
-    <div className="cl-shell">
+    <div className="cl-shell" data-screen={current}>
       <LcarsFrame title="Captain's Log" owner={owner}>
         {notice}
         <Screen />

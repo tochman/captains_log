@@ -70,7 +70,7 @@ const SCREENS: Record<string, ComponentType> = {
     </>
   ),
   account: () => (
-    <AccountScreen account={{ signOut: () => {}, disconnectGoogle: () => {}, attentionCount: 1, notice: null, name: null, googleStatus: 'CONNECTED' }} />
+    <AccountScreen account={{ signOut: () => {}, disconnectGoogle: () => {}, attentionCount: 1, notice: null, name: null, googleStatus: 'CONNECTED', connectGoogle: () => {} }} />
   ),
   signin: () => (
     <AuthGate

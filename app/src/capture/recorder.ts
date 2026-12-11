@@ -21,6 +21,8 @@ export interface RecorderDeps {
   onAppBackground: (cb: () => void) => () => void;
   setTimer: (cb: () => void, ms: number) => unknown;
   clearTimer: (t: unknown) => void;
+  /** Optional live level for the waveform; recording works without it. */
+  createLevelMeter?: (s: MediaStream) => { level(): number; close(): void };
 }
 
 const REASONS: Record<string, RecorderFailure> = {
@@ -32,13 +34,29 @@ const REASONS: Record<string, RecorderFailure> = {
 
 export function createRecorder(deps: RecorderDeps) {
   const handlers: { interrupted?: () => void; limit?: (r: Recording) => void } = {};
-  let active: { mr: MediaRecorder; stream: MediaStream; chunks: Blob[]; timer: unknown; unsubscribe: () => void } | null = null;
+  let active: {
+    mr: MediaRecorder;
+    stream: MediaStream;
+    chunks: Blob[];
+    timer: unknown;
+    unsubscribe: () => void;
+    meter?: { level(): number; close(): void };
+  } | null = null;
+
+  function startMeter(stream: MediaStream) {
+    try {
+      return deps.createLevelMeter?.(stream);
+    } catch {
+      return undefined; // the waveform stays still; the recording is unaffected
+    }
+  }
 
   function end() {
     const a = active!;
     active = null;
     deps.clearTimer(a.timer);
     a.unsubscribe();
+    a.meter?.close();
     a.stream.getTracks().forEach((t) => t.stop());
     return a;
   }
@@ -54,6 +72,8 @@ export function createRecorder(deps: RecorderDeps) {
 
   return {
     state: () => (active ? ('recording' as const) : ('idle' as const)),
+    /** Live microphone level, 0–1; 0 when not recording or no meter is available. */
+    level: () => active?.meter?.level() ?? 0,
     on<E extends keyof typeof handlers>(event: E, cb: NonNullable<(typeof handlers)[E]>) {
       handlers[event] = cb;
     },
@@ -72,6 +92,7 @@ export function createRecorder(deps: RecorderDeps) {
         mr,
         stream,
         chunks,
+        meter: startMeter(stream),
         timer: deps.setTimer(() => void stop().then((r) => handlers.limit?.(r)), RECORDING_LIMIT_MS),
         // Backgrounding mid-recording discards the partial audio; it is never reported as captured.
         unsubscribe: deps.onAppBackground(() => {

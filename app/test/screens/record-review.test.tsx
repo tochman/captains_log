@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { JournalFlow } from '../../src/screens/JournalFlow';
@@ -13,6 +13,7 @@ function fakeRecorder() {
     start: vi.fn(async () => {}),
     stop: vi.fn(async () => ({ id: ID, audio: new Blob(['a'], { type: 'audio/webm' }) })),
     state: () => 'idle' as const,
+    level: vi.fn(() => 0),
     on: (e: string, cb: (r?: unknown) => void) => {
       handlers[e] = cb;
     },
@@ -31,7 +32,12 @@ function fakeApi(stages: string[] = ['READY_FOR_REVIEW', 'SAVED']) {
   };
 }
 
-const local = () => ({ saveLocal: vi.fn(async () => {}), deleteLocal: vi.fn(async () => {}) });
+const local = () => ({
+  saveLocal: vi.fn(async () => {}),
+  deleteLocal: vi.fn(async () => {}),
+  markReceived: vi.fn(async () => {}),
+  loadLocal: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' }) as Blob | null),
+});
 
 type Extra = { googleStatus?: 'CONNECTED' | 'NOT_CONNECTED' | 'EXPIRED' | 'REVOKED'; attentionCount?: number };
 function renderFlow(over: Partial<{ api: ReturnType<typeof fakeApi>; recorder: ReturnType<typeof fakeRecorder>; local: ReturnType<typeof local> }> = {}, extra: Extra = {}) {
@@ -69,7 +75,8 @@ describe('record → review → save screens', () => {
     await userEvent.dblClick(submit);
     expect(api.uploadAudio).toHaveBeenCalledOnce();
     expect(l.saveLocal).toHaveBeenCalledBefore(api.uploadAudio);
-    await waitFor(() => expect(l.deleteLocal).toHaveBeenCalledWith(ID)); // receipt confirmed
+    await waitFor(() => expect(l.markReceived).toHaveBeenCalledWith(ID)); // receipt confirmed: kept for playback, not queued
+    expect(l.deleteLocal).not.toHaveBeenCalled();
 
     const draft = await screen.findByRole('textbox', { name: 'Journal draft (editable)' });
     expect(draft).toHaveValue('I walked to the bridge');
@@ -84,10 +91,11 @@ describe('record → review → save screens', () => {
     expect(api.approve).toHaveBeenCalledWith(ID, 'I walked to the bridge.');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved to your journal'));
     expect(api.getItem.mock.calls.length).toBeGreaterThanOrEqual(4);
+    expect(l.deleteLocal).toHaveBeenCalledWith(ID); // saved in Google Docs: the phone copy goes
   });
 
   it('can discard at review', async () => {
-    const { api } = renderFlow();
+    const { api, local: l } = renderFlow();
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
     await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
@@ -100,6 +108,7 @@ describe('record → review → save screens', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     expect(api.discard).toHaveBeenCalledWith(ID);
+    expect(l.deleteLocal).toHaveBeenCalledWith(ID);
     expect(screen.getByRole('button', { name: 'Tap to record' })).toBeInTheDocument();
   });
 
@@ -154,12 +163,13 @@ describe('record → review → save failure paths', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
   };
 
-  it('never says Saved when the save needs action', async () => {
-    renderFlow({ api: fakeApi(['READY_FOR_REVIEW', 'SAVE_NEEDS_ACTION']) });
+  it('never says Saved when the save needs action, and keeps the recording', async () => {
+    const { local: l } = renderFlow({ api: fakeApi(['READY_FOR_REVIEW', 'SAVE_NEEDS_ACTION']) });
     await toReview();
     await userEvent.click(await screen.findByRole('button', { name: 'Approve & save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/kept safely/i);
     expect(screen.getByRole('status')).not.toHaveTextContent('Saved');
+    expect(l.deleteLocal).not.toHaveBeenCalled();
   });
 
   it('shows a generic message for unexpected errors and no highlight list without uncertain spans', async () => {
@@ -220,19 +230,16 @@ describe('record and review screens follow the UI drafts', () => {
     }
   });
 
-  it('summarises voice capture, destination and attention in a status panel, in words', async () => {
-    renderFlow({}, { googleStatus: 'CONNECTED', attentionCount: 2 });
-    const panel = screen.getByRole('region', { name: 'Status' });
-    expect(panel).toHaveTextContent(/Voice capture\s*Ready/);
-    expect(panel).toHaveTextContent(/Destination\s*Google Docs\s*Connected/);
-    expect(panel).toHaveTextContent(/Needs attention\s*2/);
-    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Voice capture\s*Active/);
+  it('shows the destination under the stage, with no separate voice-capture row (owner: redundant)', async () => {
+    renderFlow({}, { googleStatus: 'CONNECTED' });
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Google Docs.*Connected/);
+    expect(screen.queryByText(/Voice capture/)).toBeNull();
+    expect(screen.queryByText(/attention/i)).toBeNull(); // the count is on the Journal tab
   });
 
   it('says plainly when Google is not connected', () => {
     renderFlow({}, { googleStatus: 'NOT_CONNECTED' });
-    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Google Docs\s*Not connected/);
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Google Docs.*Not connected/);
   });
 
   it('shows where the entry will be saved during review', async () => {
@@ -242,5 +249,52 @@ describe('record and review screens follow the UI drafts', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
     await screen.findByRole('heading', { level: 2, name: 'Review entry' });
     expect(screen.getByText('Save to Google Docs').closest('.cl-destination')).toHaveTextContent('Connected');
+  });
+});
+
+describe('playback and a voice-driven waveform (owner request 2026-12-11)', () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:fake');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('plays the recording after stop, before anything is sent, without reading the phone copy', async () => {
+    const { api, local: l } = renderFlow();
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Play recording' }));
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+    expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+    expect(l.loadLocal).not.toHaveBeenCalled();
+    expect(api.uploadAudio).not.toHaveBeenCalled();
+  });
+
+  it('plays the kept recording during review, also when resumed from Journal', async () => {
+    const l = local();
+    render(<JournalFlow {...({ api: fakeApi(['READY_FOR_REVIEW']), recorder: fakeRecorder(), local: l } as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} resumeId={ID} />);
+    await screen.findByRole('textbox', { name: 'Journal draft (editable)' });
+    await userEvent.click(screen.getByRole('button', { name: 'Play recording' }));
+    expect(l.loadLocal).toHaveBeenCalledWith(ID);
+  });
+
+  it('moves the waveform bars with the voice level while recording', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const recorder = fakeRecorder();
+      renderFlow({ recorder });
+      await user.click(screen.getByRole('button', { name: 'Tap to record' }));
+      const bars = () => [...document.querySelectorAll<HTMLElement>('.cl-wave > span')].map((b) => Number(b.style.getPropertyValue('--level')));
+      act(() => vi.advanceTimersByTime(300));
+      expect(Math.max(...bars())).toBeLessThan(0.15); // silence: flat
+      recorder.level.mockReturnValue(0.9);
+      act(() => vi.advanceTimersByTime(300));
+      expect(Math.max(...bars())).toBeGreaterThan(0.8); // speech: tall bars
+      expect(recorder.level).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

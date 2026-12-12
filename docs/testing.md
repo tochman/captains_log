@@ -41,13 +41,32 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 
 See the emulator checklist in `specs/001-mvp-journaling-flow/quickstart.md`. Results are recorded below.
 
+### Manual checklist on a Galaxy Tab A9+ (Android 15, debug build, fake providers, 2026-12-12)
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Microphone prompt on first record; deny | **Pass, with a gap.** The system prompt appears on the first tap only; after "Don't allow" the app explains and names the path (Settings › Apps › Captain's Log › Permissions). There is **no button that opens the settings** (the checklist asks for a link). Capacitor has no built-in for it; open. |
+| 2 | Home during recording, then back | Pass. "Recording was interrupted and was not saved"; nothing uploaded, no file left. |
+| 3 | No network after stop, then retry | Pass. Simulated by stopping the server (airplane mode does not cut `adb reverse`). Submit → "No connection…", the recording stays in `pending-audio/`; server back → Submit uploads the same id once, the file moves to `kept-audio/`. |
+| 4 | Sign-in in Custom Tabs, App Link back | Pass. Chrome Custom Tab, fake consent, back in the app signed in, name in the header. |
+| 5 | Device clock +23 / +30 days | **Not done.** Not run on the owner's own device; needs an emulator. Reminders are scheduled (`dumpsys alarm`). |
+| 6 | TalkBack; reduced motion | Reduced motion: **pass.** With Android's "Remove animations" on, the WebView reports `prefers-reduced-motion: reduce` and the wave, splash and spinner run at 0.01 ms, once (read over WebView devtools). TalkBack: every clickable control from record to stop, Journal and Settings has a readable name and is focusable (accessibility tree). **Listening with TalkBack on is not done** (needs a person). |
+
+Also checked: playback during review reads the kept copy (0:01 → 0:03 of 0:04); discarding deletes the kept copy. The tablet's settings were recorded first and restored afterwards.
+
+Found and fixed in the same run (tests first):
+- A transcript with no spaces widened the review screen sideways (FR-048): long text now wraps inside the frame.
+- Opening Journal sent the owner to Android's "Alarms & reminders" settings: the notifications plugin asks for exact alarms by default. Day-level reminders are now scheduled inexact, and the plugin's `SCHEDULE_EXACT_ALARM` permission is removed from the app.
+- The discard confirmation at review appeared below the fold: it now takes the place of the action row, with its two buttons side by side.
+- Splash: the bottom-left corner did not meet the bottom bar (owner). The bottom now mirrors the top cap: a rounded foot as wide as the rail, bars on its bottom edge.
+
 ## Layout and accessibility checks (US6, T097)
 
 Automated (`app/test/ui/screens-a11y.test.tsx`): axe on every screen inside the app shell (colour contrast is excluded there because jsdom has no layout), WCAG AA contrast computed from the colour tokens for every foreground/background pair in use, visible focus, motion switched off under `prefers-reduced-motion`, no CSS width above 320 px, and the decorative LCARS frame hidden from assistive tech.
 
 Measured once in Chrome on 2026-12-11 (a temporary preview page rendering each screen with fake data inside 320 px and 412 px iframes): Record, Pending (with a flag) and Account all had `scrollWidth` equal to the viewport width, so nothing scrolled sideways. This is not part of `npm test`.
 
-**Not yet done (T099)**: the TalkBack and reduced-motion pass on an Android emulator or device, per quickstart.md § Manual emulator checklist.
+**T099**: reduced motion checked on a device (2026-12-12, above). Listening with TalkBack on is still to do.
 
 ## Log-leak check and stage timings (T101, T102)
 
@@ -66,7 +85,7 @@ The pipeline logs one content-free line per stage attempt: `{"event":"stage","st
 | V10 | `server/test/integration/us5-flags.test.ts` | With `FAKE_FAIL=docs:changed-by-other`: second save paused and flagged, `attentionCount` 2, "I've reviewed this" → 204 → saved, no flags left |
 | V11 | `server/test/setup/log-leak.ts` (every server test) | 0 content or secret matches in the dev server log |
 
-**Not done**: the manual emulator checklist (microphone permission, Home during recording, airplane mode, Custom Tabs/App Link return, device-clock reminders, TalkBack). It needs an Android emulator or device.
+**Manual checklist**: run on a tablet on 2026-12-12 (see § Manual device checks). Still open: the device-clock reminders (item 5), listening with TalkBack (item 6), and a button that opens the app's settings after a denied microphone (item 1).
 
 ## Composer evaluation (T103)
 

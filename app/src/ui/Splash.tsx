@@ -60,6 +60,7 @@ export function Splash({ ready }: { ready: boolean }) {
         </div>
       </div>
       <div className="cl-splash__bottom">
+        <span className="cl-splash__foot" />
         <span className="cl-splash__bar cl-splash__bar--deep" />
         <span className="cl-splash__bar" />
       </div>

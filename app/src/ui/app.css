@@ -288,3 +288,23 @@
 .cl-splash__line span { flex: 1; background: var(--cl-segment); }
 .cl-splash__line span + span { flex: 0 0 32px; background: var(--cl-frame-dim); }
 @keyframes cl-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Journal index (spec 005): years and months, one thumb-sized row each. Tokens only. */
+.cl-index { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.cl-index__year { display: grid; gap: 0.25rem; }
+.cl-index__toggle, .cl-index__link {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  width: 100%; min-height: 48px; padding: 0.4rem 0.75rem; box-sizing: border-box;
+  border: 1px solid var(--cl-frame-dim); border-radius: 12px; background: var(--cl-panel-raised);
+  color: var(--cl-text); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer;
+}
+.cl-index__toggle { font-family: var(--cl-font-display); font-size: 1.125rem; letter-spacing: 0.04em; border-left: 6px solid var(--cl-frame); }
+.cl-index__toggle::after { content: '▾'; color: var(--cl-accent); transition: transform 0.15s; transform: rotate(-90deg); }
+.cl-index__toggle[aria-expanded="true"]::after { transform: rotate(0deg); }
+.cl-index__months { list-style: none; margin: 0; padding: 0 0 0 0.75rem; display: grid; gap: 0.25rem; }
+.cl-index__months[hidden] { display: none; }
+.cl-index__month { margin: 0; }
+.cl-index__link { justify-content: flex-start; }
+.cl-index__gone { display: block; min-height: 48px; padding: 0.75rem; box-sizing: border-box; color: var(--cl-text-muted); overflow-wrap: anywhere; }
+.cl-index__tag { color: var(--cl-text-muted); }
+@media (prefers-reduced-motion: reduce) { .cl-index__toggle::after { transition: none; } }

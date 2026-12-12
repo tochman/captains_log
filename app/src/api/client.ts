@@ -1,6 +1,7 @@
 import {
   DiscardPreview,
   Flag,
+  JournalIndex,
   PrivacyInfo,
   ErrorBody,
   ItemStatus,
@@ -90,6 +91,8 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
     listItems: () => call('/api/items', PendingListItem.array().parse),
     privacy: () => call('/api/privacy', PrivacyInfo.parse),
     flags: () => call('/api/flags', Flag.array().parse),
+    /** The journal by year and month (specs/005-journal-index). Metadata and links only. */
+    journalIndex: () => call('/api/journal/index', JournalIndex.parse),
     acknowledgeFlag: (documentId: string) =>
       call(`/api/flags/${encodeURIComponent(documentId)}/acknowledge`, none, { method: 'POST' }),
     retry: (id: string) => call(`/api/items/${id}/retry`, ItemStatus.parse, { method: 'POST' }),

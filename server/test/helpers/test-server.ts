@@ -15,6 +15,7 @@ import { registerGoogleRoutes } from '../../src/http/routes/google';
 import { registerMeRoutes } from '../../src/http/routes/me';
 import { logSink } from '../setup/log-leak';
 import { registerFlagRoutes } from '../../src/http/routes/flags';
+import { registerJournalRoutes } from '../../src/http/routes/journal';
 import { registerPrivacyRoutes } from '../../src/http/routes/privacy';
 import { createRevisionTrust } from '../../src/journal/revision-trust';
 import { createGoogleConnection, REQUIRED_SCOPES } from '../../src/auth/google-connection';
@@ -81,6 +82,7 @@ export async function buildTestServer(
       registerMeRoutes(a, { db, connection });
       registerItemRoutes(a, pipeline);
       registerPrivacyRoutes(a);
+      registerJournalRoutes(a, { journal, rootFolderId: () => ensureJournalRoot(root), now: clock.now });
       registerFlagRoutes(a, { trust, journal, rootFolderId: () => ensureJournalRoot(root), pending, retry: (id) => pipeline.retry(id), journalLock: pipeline.journalLock });
     },
   });

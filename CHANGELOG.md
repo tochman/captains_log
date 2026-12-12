@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The Journal screen shows an index of the journal by year and month. The newest year is open, each month opens its Google Doc, and a month whose document is gone is shown as unavailable. If Google is not connected or the journal cannot be read, it says so with a next action (US-0308; `GET /api/journal/index`). Linking to a single day is a separate, later story (US-0309).
+
 ## [0.0.1] - 2026-12-12
 
 First tagged release: 24 stories, all released. What was left open became six planned stories for v0.0.2 in EPIC-00. Contents and stories: [docs/releases/0.0.1.md](docs/releases/0.0.1.md).

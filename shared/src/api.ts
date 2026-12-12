@@ -135,3 +135,20 @@ export const FAILURE_MESSAGES: Record<FailureKind, string> = {
   RETRIES_EXHAUSTED: 'Automatic retries did not succeed. Retry now or discard.',
   UNKNOWN: 'Something went wrong. Retry now or discard.',
 };
+
+/**
+ * GET /api/journal/index (specs/005-journal-index): the journal by year and month. Metadata only,
+ * never entry text; `url` is there exactly when the monthly document is still available (FR-J06).
+ */
+export const IndexMonth = z.strictObject({
+  month: z.number().int().min(1).max(12),
+  available: z.boolean(),
+  current: z.boolean(),
+  url: z.url().optional(),
+}).refine((m) => m.available === (m.url !== undefined), { message: 'a link is present exactly when the document is available' });
+export type IndexMonth = z.infer<typeof IndexMonth>;
+
+export const JournalIndex = z.strictObject({
+  years: z.array(z.strictObject({ year: z.number().int(), months: z.array(IndexMonth) })),
+});
+export type JournalIndex = z.infer<typeof JournalIndex>;

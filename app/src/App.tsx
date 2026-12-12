@@ -1,4 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
+import type { Me } from '@captains-log/shared';
 import '@fontsource/antonio/600.css';
 import '@fontsource/antonio/700.css';
 import './ui/tokens.css';
@@ -19,6 +20,7 @@ export function App({
   attention = 0,
   notice,
   owner = null,
+  googleStatus,
 }: {
   screens: Record<ScreenName, ComponentType>;
   attention?: number;
@@ -26,12 +28,14 @@ export function App({
   notice?: ReactNode;
   /** The owner's Google display name, shown in the header. */
   owner?: string | null;
+  /** Drives the green badge beside the owner name; the destination card lives in Settings. */
+  googleStatus?: Me['google']['status'];
 }) {
   const [current, setCurrent] = useState<ScreenName>('record');
   const Screen = screens[current];
   return (
     <div className="cl-shell" data-screen={current}>
-      <LcarsFrame title="Captain's Log" owner={owner}>
+      <LcarsFrame title="Captain's Log" owner={owner} googleStatus={googleStatus}>
         {notice}
         <Screen />
       </LcarsFrame>

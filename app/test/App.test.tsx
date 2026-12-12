@@ -42,6 +42,20 @@ describe('App shell', () => {
     expect(within(screen.getByRole('banner')).queryByText('Fictional Owner')).toBeNull();
     expect(within(screen.getByRole('banner')).getByText('Personal journal · Voice first')).toBeInTheDocument();
   });
+
+  it('marks Google Docs with a green badge beside the owner name only while connected', () => {
+    const header = () => screen.getByRole('banner');
+    const { rerender } = render(
+      <App screens={screens} owner="Fictional Owner" googleStatus="CONNECTED" />,
+    );
+    const badge = within(header()).getByRole('img', { name: 'Google Docs connected' });
+    expect(badge).toHaveClass('cl-header__google');
+    expect(badge.closest('.cl-header__owner')).toHaveTextContent('Fictional Owner');
+    rerender(<App screens={screens} owner="Fictional Owner" googleStatus="REVOKED" />);
+    expect(within(header()).queryByRole('img', { name: 'Google Docs connected' })).toBeNull();
+    rerender(<App screens={screens} owner={null} googleStatus="CONNECTED" />);
+    expect(within(header()).queryByRole('img', { name: 'Google Docs connected' })).toBeNull();
+  });
 });
 
 describe('app notices (found on a device, 2026-12-11)', () => {

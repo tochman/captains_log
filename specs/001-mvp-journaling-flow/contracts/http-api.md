@@ -15,7 +15,7 @@ Base path `/api`, JSON, HTTPS only (in production plain HTTP gets 308 to HTTPS, 
 
 | Method & path | Purpose | Notes |
 |---|---|---|
-| `GET /auth/signin/start` | 302 to Google sign-in (`openid email profile`; `profile` only for the display name in the header, owner decision 2026-12-11) | Opened in Custom Tabs; `state` + PKCE |
+| `GET /auth/signin/start` | 302 to Google sign-in (`openid profile`; `profile` only for the display name in the header, owner decision 2026-12-11; `email` dropped 2026-12-12) | Opened in Custom Tabs; `state` + PKCE |
 | `GET /auth/signin/callback` | Verifies state, checks `sub == OWNER_GOOGLE_SUB` | Non-owner → `FORBIDDEN` page; owner → 302 to App Link with single-use 60 s code; cancelled at Google → App Link `?error=cancelled` |
 | `POST /auth/session` `{code}` | Exchange code for session cookie | Code single-use; 204 sets `cl_session` (HttpOnly, Secure, SameSite=Strict); invalid/expired → 401 |
 | `POST /auth/signout` | Revoke session | 204 |

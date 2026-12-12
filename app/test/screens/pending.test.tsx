@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { PendingListItem } from '@captains-log/shared';
 import { Pending } from '../../src/screens/Pending';
 import { App } from '../../src/App';
 
@@ -14,14 +15,14 @@ const items = [
   { ...base, id: C, stage: 'SAVE_NEEDS_ACTION', lastFailure: 'AUTH_REVOKED', action: 'RECONNECT_GOOGLE' },
 ];
 
-function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleStatus: 'CONNECTED' | 'REVOKED'; kept: string[]; onLoaded: () => void }> = {}) {
+function setup(over: Partial<{ remindersOn: boolean; localCount: number; kept: string[]; onLoaded: () => void; items: PendingListItem[] }> = {}) {
   const audio = {
     kept: vi.fn(async (pendingIds: string[]) => (over.kept ?? []).filter((id) => pendingIds.includes(id))),
     load: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' })),
     remove: vi.fn(async () => {}),
   };
   const api = {
-    listItems: vi.fn(async () => items),
+    listItems: vi.fn(async () => over.items ?? items),
     retry: vi.fn(async () => ({ id: A, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE' })),
     discardPreview: vi.fn(async () => ({ deletes: ['AUDIO', 'TRANSCRIPT'] })),
     discard: vi.fn(async () => {}),
@@ -36,7 +37,6 @@ function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleS
       localCount={over.localCount ?? 0}
       uploadLocal={uploadLocal}
       syncReminders={syncReminders}
-      googleStatus={over.googleStatus}
       audio={audio}
       onLoaded={over.onLoaded}
     />,
@@ -122,7 +122,7 @@ describe('Pending screen (FR-038, FR-039)', () => {
 });
 
 describe('recordings kept on the phone (owner request 2026-12-11)', () => {
-  it('offers playback only for entries whose recording is still on the phone, and tidies the rest', async () => {
+  it('offers playback for every entry whose recording is still on the phone, and tidies the rest', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:fake');
     URL.revokeObjectURL = vi.fn();
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
@@ -163,13 +163,11 @@ describe('Journal screen follows the UI drafts', () => {
     expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent(/Voice note – \d{1,2} Dec, \d{2}:\d{2}/);
   });
 
-  it.each([
-    ['CONNECTED', 'Connected'],
-    ['REVOKED', 'Not connected'],
-  ] as const)('shows the Google Docs destination (%s) in words', async (googleStatus, text) => {
-    setup({ googleStatus });
+  it('leaves the Google Docs destination card to Settings', async () => {
+    setup();
     await screen.findByRole('list', { name: 'Pending entries' });
-    expect(screen.getByText('Google Docs').closest('.cl-destination')).toHaveTextContent(text);
+    expect(screen.queryByText('Google Docs')).toBeNull();
+    expect(document.querySelector('.cl-destination')).toBeNull();
   });
 });
 

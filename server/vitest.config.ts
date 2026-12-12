@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**'],
-      // main.ts only wires config → adapters → app; exercised by the integration smoke test.
+      // main.ts only loads the config, starts the scheduler and listens. The wiring is in compose.ts, which is covered (composition-root.test.ts).
       exclude: ['src/main.ts'],
       thresholds: coverageThresholds,
     },

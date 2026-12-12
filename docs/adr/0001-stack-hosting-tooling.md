@@ -26,7 +26,9 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 
 **Consequences**: one language, with shared validation on both ends of the API. The WebView limits low-level audio control, which is acceptable for dictation. Android lifecycle edge cases (backgrounding mid-recording) need manual emulator checks.
 
-**Open questions**: minimum Android version (proposed API 26 / Android 8.0); whether Capacitor's cookie handling meets FR-003 in practice (research.md §R2, verify in the first US2 task).
+**Minimum Android version** (owner, 2026-12-12): API 24 (Android 7.0), the Capacitor 8 template default and the floor of current AndroidX and Google Play services. Google's October 2026 data puts API 24 at 99.4% of devices and API 26 at 99.0%. It builds for API 24, but the app has only been run on Android 15 and 16.
+
+**Open questions**: whether Capacitor's cookie handling meets FR-003 in practice (research.md §R2, verify in the first US2 task).
 
 ## D2. Hosting (US-0002)
 
@@ -59,6 +61,8 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 
 **Proposal**: `openid email` for owner sign-in (plus `profile` since 2026-12-11, for the owner's display name in the header; the name is kept only with the session), and `drive.file` for the journal, granted separately (incremental authorization). All journal folders and documents are created by the app, so `drive.file` covers them. The existing journal document stays an untouched archive and needs no access.
 
+**Amended 2026-12-12 (owner)**: `email` is dropped, because nothing reads it and scopes must be the minimum (FR-005). Sign-in asks `openid profile`. The Drive grant asks `openid drive.file`; `openid` stays so the grant's `sub` can be matched to the owner. The owner reconnects Google once after the change, and it is checked against real Google because exact-scope handling has failed there before (T122).
+
 **Alternatives**: `documents` (sensitive; grants every Doc in the account); `drive` (restricted; needs a yearly security assessment, and refresh tokens in Testing mode expire after 7 days).
 
 **Consequence**: a document the owner creates by hand inside the Captain's Log folder is invisible to the app. If a later feature (e.g. find in the archive, EPIC-04) needs the archive, it adds a one-time Google Picker grant at that point.
@@ -68,6 +72,7 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 **Decision** (owner, 2026-12-11): **OpenAI** for transcription and **Anthropic Claude** for composition. Both sit behind the provider ports (`server/src/providers/openai/`, `server/src/providers/anthropic/`), so either can be replaced later.
 - Transcription defaults to the `gpt-transcribe` model; Composition defaults to `claude-opus-5-5`. Both can be changed with `TRANSCRIBE_MODEL` / `COMPOSE_MODEL`.
 - Anthropic's Covered Models (Fable, Mythos) are refused by configuration, because they require 30-day retention.
+- **Refusal fallback** (owner, 2026-12-12: keep): if the composition model's safety classifier declines a request, the API re-runs the same request once on a second model that the adapter names explicitly (`claude-opus-5-5` → `claude-opus-4-8`, `claude-sonnet-5-5` → `claude-sonnet-5`), using the `server-side-fallback-2026-07-01` beta. It never fires on rate limits or errors, never uses Anthropic's own "default" routing, and neither target is a Covered Model. The second model receives the same transcription and instructions and nothing else. Without it a declined entry stays stuck, because a retry meets the same refusal. Retention for the second model is the same open question as for the first (table below). The privacy screen says so.
 - The rejected alternative was Google Cloud Speech-to-Text (EU): stronger on data location, but its Swedish quality is unassessed.
 
 **Provider assessment** (official pages read on 2026-12-11; recheck before production):
@@ -95,5 +100,5 @@ Each decision can be accepted or rejected on its own. D1, D3 and D4 block implem
 | D1 Stack | ☑ | 2026-12-11 | Accepted by owner |
 | D2 Hosting | ☑ | 2026-12-11 | Owner chose Hetzner VM + Caddy |
 | D3 Tooling | ☑ | 2026-12-11 | Accepted by owner |
-| D4 OAuth scopes | ☑ | 2026-12-11 | Accepted by owner |
-| D5 Providers | ☑ (vendors) | 2026-12-11 | Owner chose OpenAI + Anthropic; production waits for the account checks under D5 |
+| D4 OAuth scopes | ☑ | 2026-12-11 | Accepted by owner; `email` dropped 2026-12-12 |
+| D5 Providers | ☑ (vendors) | 2026-12-11 | Owner chose OpenAI + Anthropic; production waits for the account checks under D5; refusal fallback kept 2026-12-12 |

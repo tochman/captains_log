@@ -10,13 +10,13 @@ Phase 0 output for [plan.md](plan.md). Every decision here is a **proposal** unt
 
 | Option | Scopes | Reaches existing docs? | Google verification | Notes |
 |---|---|---|---|---|
-| **A (recommended)** | `drive.file` (non-sensitive) + `openid email` | Not needed for this feature: the existing journal stays an untouched archive (spec Clarifications), and the root folder, year folders and monthly docs are all **app-created**, so `drive.file` covers them automatically | Light (non-sensitive) | Least privilege. If a later feature needs the archive (EPIC-04 find), add a one-time Google Picker grant then. Note: picking a folder grants access to the folder only, **not** its existing children (Google engineer on the Apps Script forum; consistent with Picker docs, not stated outright by Google) |
+| **A (recommended)** | `drive.file` (non-sensitive) + `openid` (`email` dropped 2026-12-12) | Not needed for this feature: the existing journal stays an untouched archive (spec Clarifications), and the root folder, year folders and monthly docs are all **app-created**, so `drive.file` covers them automatically | Light (non-sensitive) | Least privilege. If a later feature needs the archive (EPIC-04 find), add a one-time Google Picker grant then. Note: picking a folder grants access to the folder only, **not** its existing children (Google engineer on the Apps Script forum; consistent with Picker docs, not stated outright by Google) |
 | B | `drive.file` + `documents` (sensitive) | Docs yes (by ID, from manifest); folders only if app-created | Brand verification | `documents` grants every Doc in the account, which is broader than needed |
 | C | `drive` (restricted) | Yes | Restricted-scope verification + annual security assessment for production; in **Testing** mode refresh tokens expire after 7 days | Simplest code, worst privilege and operations |
 
 **Decision (proposed)**: Option A, with no Picker step. On first connection the app creates the `Captain's Log` root folder in My Drive (the owner can move it afterwards; it is tracked by ID) and writes the manifest. Year folders and monthly documents are created by the app as needed. A document or folder the owner creates by hand inside the root is invisible under `drive.file`. This feature never needs one, and manifest reconcile never creates a duplicate on the strength of what it cannot see: it only ever looks up IDs it created itself.
 
-**Owner sign-in**: use Google Sign-In (`openid email`) to identify the owner. The owner's account `sub` goes in an allow-list (FR-002). The Drive grant is a **separate, incremental** authorization (FR-004), which keeps the two concerns apart as EPIC-05 requires. Alternatives considered: a separate password or passkey system adds credential management for one user, and magic-link email adds an email provider.
+**Owner sign-in**: use Google Sign-In (`openid profile`) to identify the owner. The owner's account `sub` goes in an allow-list (FR-002). The Drive grant is a **separate, incremental** authorization (FR-004), which keeps the two concerns apart as EPIC-05 requires. Alternatives considered: a separate password or passkey system adds credential management for one user, and magic-link email adds an email provider.
 
 **OAuth in the app**: Google blocks OAuth inside embedded WebViews. The flow therefore opens in Android **Custom Tabs** (`@capacitor/browser`) and returns through a verified **Android App Link** (`https://<host>/app/oauth-return`) carrying a one-time code. The app exchanges that code for a session cookie (FR-003: no credential in the URL beyond a single-use, 60-second code).
 
@@ -96,7 +96,7 @@ The ports are fixed; only adapters vary ([contracts/provider-ports.md](contracts
 **Decision**:
 - **Vitest** everywhere. The app is Vite-based (CLAUDE.md §5), and using the same runner on the server keeps one config style.
 - `@vitest/coverage-v8` with `thresholds: {statements: 85, branches: 85, functions: 85, lines: 85}` per workspace.
-- **Coverage exclusions**, documented in config: `app/android/**` (generated) and `server/src/main.ts` (wiring only, exercised by an integration smoke test).
+- **Coverage exclusions**, documented in config: `app/android/**` (generated) and `server/src/main.ts` (only starts the server; the wiring in `server/src/compose.ts` is covered by `composition-root.test.ts`).
 - Testing Library + `vitest-axe` for UI and a11y assertions.
 - Fastify `inject()` for HTTP.
 - A log-capture test fails if any synthetic marker string from fixtures reaches the log output (SC-005).

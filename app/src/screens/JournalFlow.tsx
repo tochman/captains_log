@@ -2,9 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ItemStatus, PendingStage, ReviewPayload } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import type { Recorder, Recording, RecorderFailure } from '../capture/recorder';
-import type { Me } from '@captains-log/shared';
 import { Button } from '../ui/Button';
-import { Destination } from '../ui/Destination';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { Playback } from '../ui/Playback';
@@ -71,7 +69,6 @@ export function JournalFlow({
   local,
   pollMs = 1500,
   resumeId,
-  googleStatus,
   openAppSettings,
 }: {
   api: Api;
@@ -80,8 +77,6 @@ export function JournalFlow({
   pollMs?: number;
   /** Continue an existing item (from Pending) instead of recording. */
   resumeId?: string;
-  /** For the status panel and the destination card; unknown when not given. */
-  googleStatus?: Me['google']['status'];
   /** Opens this app's page in the system settings (Android); not offered where it is not given. */
   openAppSettings?: () => Promise<void>;
 }) {
@@ -215,10 +210,7 @@ export function JournalFlow({
         <ScreenTitle title="Review entry" />
         {alert}
         <StatusBadge state={state} label={label} />
-        <Panel title="Transcript (original)" icon="mic">
-          <Playback key={id} load={() => local.loadLocal(id)} />
-          <p className="cl-transcript">{phase.review.transcript}</p>
-        </Panel>
+        <Playback key={id} load={() => local.loadLocal(id)} />
         <Panel
           title={<label htmlFor="cl-draft">Journal draft (editable)</label>}
           icon="pencil"
@@ -232,6 +224,10 @@ export function JournalFlow({
           />
           <Uncertain review={phase.review} />
         </Panel>
+        <details className="cl-accordion">
+          <summary>Original transcription</summary>
+          <p className="cl-transcript">{phase.review.transcript}</p>
+        </details>
         {!confirmDiscard && (
           <div className="cl-actions">
             <Button onClick={() => setConfirmDiscard(true)}>
@@ -263,11 +259,6 @@ export function JournalFlow({
             <Button onClick={() => setConfirmDiscard(false)}>Keep it</Button>
           </div>
         )}
-        <Destination
-          title="Save to Google Docs"
-          detail="Captain’s Log journal"
-          status={googleStatus}
-        />
       </>
     );
   }
@@ -313,7 +304,7 @@ export function JournalFlow({
         {phase.name === 'stopped' && (
           <div className="cl-stage__choices">
             {phase.note && <p>{phase.note}</p>}
-            <Playback key={phase.rec.id} load={() => Promise.resolve(phase.rec.audio)} />
+            <Playback key={phase.rec.id} load={() => Promise.resolve(phase.rec.audio)} length={phase.rec.seconds} />
             <Button variant="primary" onClick={() => submit(phase.rec)}>
               Submit for transcription
             </Button>
@@ -331,12 +322,6 @@ export function JournalFlow({
         )}
         {(phase.name === 'processing' || phase.name === 'saving') && (
           <span className="cl-working" aria-hidden="true" />
-        )}
-      </section>
-
-      <section aria-label="Status" className="cl-strip">
-        {googleStatus !== undefined && (
-          <Destination title="Google Docs" detail="Captain’s Log journal" status={googleStatus} />
         )}
       </section>
     </>

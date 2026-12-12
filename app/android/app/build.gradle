@@ -14,8 +14,8 @@ android {
         applicationId "org.captainslog.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 3
+        versionName "1.2"
         // Set with -PappLinkHost=<server host> once hosting (D2) is chosen.
         manifestPlaceholders = [appLinkHost: project.findProperty("appLinkHost") ?: "captainslog.invalid"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

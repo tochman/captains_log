@@ -30,7 +30,7 @@ The only server-side state is one SQLite file holding pending items, sessions an
 
 **Testing**: Vitest + `@vitest/coverage-v8` in both workspaces, with the 85% thresholds for statements, branches, functions and lines enforced in config. The app uses Testing Library + jsdom. The server uses Fastify `inject()` for HTTP and in-memory fakes for Google, STT and the LLM. Synthetic Docs JSON fixtures drive the structure parser. A short manual emulator checklist covers what jsdom can't reach: mic permission, backgrounding, Custom Tabs return. See research.md §R9.
 
-**Target Platform**: Android phones, minimum API 26 (Android 8.0) *proposed*. The server is a Linux container in an EU region.
+**Target Platform**: Android phones, minimum API 24 (Android 7.0), decided 2026-12-12 (ADR 0001 D1); run so far on Android 15 and 16 only. The server is a Linux container in an EU region.
 
 **Project Type**: Mobile app (hybrid) + web API.
 
@@ -58,7 +58,7 @@ Gates are from the ratified constitution, `.specify/memory/constitution.md` v1.0
 | §6 Revision checks, idempotent writes | ✅ | ✅ | `requiredRevisionId` + named-range operation marker (research.md §R3, §R4) |
 | §6 Bounded retries, no silent discard | ✅ | ✅ | Retry policy + failure categories (data-model.md); retention §R7 |
 | §7 Owner-only auth, server-side secrets | ✅ | ✅ | Owner allow-list by Google account `sub`; HttpOnly cookie; refresh token encrypted at rest |
-| §7 Minimum OAuth scopes | ✅ | ✅ | `drive.file` + `openid email`; all journal files app-created; archive untouched (research.md §R1) |
+| §7 Minimum OAuth scopes | ✅ | ✅ | `drive.file` + `openid` (sign-in: `openid profile`); all journal files app-created; archive untouched (research.md §R1) |
 | §7 No sensitive data in logs | ✅ | ✅ | Pino redaction + log-capture test asserting no synthetic content leaks (SC-005) |
 | §7 Replaceable providers | ✅ | ✅ | `Transcriber` / `Composer` ports; no vendor SDK outside `server/src/providers/<vendor>/` |
 | §8 No unneeded infra | ✅ | ✅ | One process, one SQLite file, in-process scheduler; no queue/cache/extra DB |
@@ -141,7 +141,7 @@ Recorded in [docs/adr/0001-stack-hosting-tooling.md](../../docs/adr/0001-stack-h
 | D1 | Core stack (US-0001) | Capacitor + Vite/React app, Node/Fastify server, TypeScript throughout | All implementation |
 | D2 | Hosting (US-0002) | **Chosen**: Hetzner Cloud VM (EU) + Docker Compose + Caddy, pending data on a Hetzner Volume; `deploy/` (T105), research.md §R8 | Deploy only; dev runs locally |
 | D3 | Tooling (US-0003) | Vitest + coverage-v8, Testing Library, manual emulator checklist | Foundation |
-| D4 | Google OAuth scope (R1) | `drive.file` + `openid email`; no Picker needed (archive untouched) | US2 |
+| D4 | Google OAuth scope (R1) | `drive.file` + `openid` (sign-in `openid profile`; `email` dropped 2026-12-12); no Picker needed (archive untouched) | US2 |
 | D5 | STT + LLM providers (US-0505) | **Chosen**: OpenAI `gpt-transcribe` + Anthropic Claude (`claude-opus-5-5` default); assessment and pre-production checks in ADR 0001 D5 | Real adapters only (fakes unblock development) |
 | D8 | Drive names | Year folder `YYYY`; monthly doc `YYYY-MM Month` (English), data-model.md § Drive naming | T037, T051 only; trivial to change |
 | D6 | Day-30 grace period length | 7 days (FR-034 resolved; value is a default) | Expiry handler config only |

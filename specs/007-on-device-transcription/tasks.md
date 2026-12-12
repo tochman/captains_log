@@ -17,7 +17,7 @@ description: "Task list for on-device transcription with the cloud as fallback"
 
 ## Phase 0: Decision gate
 
-- [ ] T001 Measure the language-detection accuracy of the multilingual `tiny` model on the spike's recordings (the nine owner recordings and the eleven text-to-speech clips, Swedish, English and the mixed one): add a detect call to the spike harness in `spikes/whisper-android/`, record the result in research.md R4. Go if every owner recording is detected correctly (the mixed one as Swedish) and at most one TTS clip is wrong; otherwise return to the owner for the language-switch alternative
+- [x] T001 (DONE 2026-12-12 on the tablet: gate met with the Swedish-or-English rule, see research.md R4) Measure the language-detection accuracy of the multilingual `tiny` model on the spike's recordings (the nine owner recordings and the eleven text-to-speech clips, Swedish, English and the mixed one): add a detect call to the spike harness in `spikes/whisper-android/`, record the result in research.md R4. Go if every owner recording is detected correctly (the mixed one as Swedish) and at most one TTS clip is wrong; otherwise return to the owner for the language-switch alternative
 
 ## Phase 1: Foundational (server and shared)
 

@@ -114,10 +114,10 @@ index 0000000..a2daeae
 +}
 diff --git a/examples/whisper.android/app/src/main/java/com/whispercppdemo/BenchActivity.kt b/examples/whisper.android/app/src/main/java/com/whispercppdemo/BenchActivity.kt
 new file mode 100644
-index 0000000..090b3b3
+index 0000000..f586d02
 --- /dev/null
 +++ b/examples/whisper.android/app/src/main/java/com/whispercppdemo/BenchActivity.kt
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,86 @@
 +package com.whispercppdemo
 +
 +import android.app.Activity
@@ -144,9 +144,10 @@ index 0000000..090b3b3
 +        val lang = intent.getStringExtra("lang") ?: "sv"
 +        val threads = intent.getIntExtra("threads", 4)
 +        val runs = intent.getIntExtra("runs", 2)
++        val mode = intent.getStringExtra("mode") ?: "transcribe"
 +        Thread {
 +            try {
-+                run(model, audio, id, source, lang, threads, runs)
++                if (mode == "detect") detect(model, audio, id, source, threads) else run(model, audio, id, source, lang, threads, runs)
 +            } catch (t: Throwable) {
 +                Log.e(TAG, "BENCH_FAILED ${t.javaClass.simpleName}: ${t.message}")
 +                File(filesDir, "results").apply { mkdirs() }
@@ -178,6 +179,22 @@ index 0000000..090b3b3
 +            File(out, "${model.removeSuffix(".bin")}_t${threads}_${id}_${source}_${audio.substringAfterLast('.')}_r$r.json").writeText(json.toString())
 +            Log.i(TAG, "BENCH_RUN model=$model threads=$threads id=$id run=$r transcribeMs=$ms audioSeconds=$seconds")
 +        }
++        runBlocking { ctx.release() }
++        Log.i(TAG, "BENCH_DONE")
++    }
++
++    /** Language detection only: which language the multilingual model hears in the first 30 s. */
++    private fun detect(model: String, audio: String, id: String, source: String, threads: Int) {
++        val out = File(filesDir, "results").apply { mkdirs() }
++        val ctx = WhisperContext.createContextFromFile(File(filesDir, "models/$model").absolutePath)
++        val pcm = AudioDecoder.decode(File(filesDir, "audio/$audio").absolutePath)
++        val s = System.nanoTime()
++        val answer = runBlocking { ctx.detectLanguage(pcm, threads) }
++        val ms = (System.nanoTime() - s) / 1_000_000
++        val json = JSONObject().put("mode", "detect").put("model", model.removeSuffix(".bin")).put("scriptId", id)
++            .put("source", source).put("audio", audio).put("detected", answer).put("detectMs", ms)
++        File(out, "DETECT_${model.removeSuffix(".bin")}_${id}_${source}.json").writeText(json.toString())
++        Log.i(TAG, "BENCH_RUN detect id=$id source=$source answer=$answer ms=$ms")
 +        runBlocking { ctx.release() }
 +        Log.i(TAG, "BENCH_DONE")
 +    }
@@ -242,7 +259,7 @@ index e4779e2..5be1ad1 100644
          cmake {
              path = file("src/main/jni/whisper/CMakeLists.txt")
 diff --git a/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt b/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
-index 37ae0e9..cc8fa37 100644
+index 37ae0e9..e3e0cfa 100644
 --- a/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
 +++ b/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
 @@ -16,12 +16,17 @@ class WhisperContext private constructor(private var ptr: Long) {
@@ -267,12 +284,25 @@ index 37ae0e9..cc8fa37 100644
          return@withContext buildString {
              for (i in 0 until textCount) {
                  if (printTimestamp) {
-@@ -134,9 +139,10 @@ private class WhisperLib {
+@@ -35,6 +40,11 @@ class WhisperContext private constructor(private var ptr: Long) {
+         }
+     }
+ 
++    suspend fun detectLanguage(data: FloatArray, threads: Int): String = withContext(scope.coroutineContext) {
++        require(ptr != 0L)
++        return@withContext WhisperLib.detectLanguage(ptr, threads, data)
++    }
++
+     suspend fun benchMemory(nthreads: Int): String = withContext(scope.coroutineContext) {
+         return@withContext WhisperLib.benchMemcpy(nthreads)
+     }
+@@ -134,9 +144,11 @@ private class WhisperLib {
          external fun initContextFromAsset(assetManager: AssetManager, assetPath: String): Long
          external fun initContext(modelPath: String): Long
          external fun freeContext(contextPtr: Long)
 -        external fun fullTranscribe(contextPtr: Long, numThreads: Int, audioData: FloatArray)
 +        external fun fullTranscribe(contextPtr: Long, numThreads: Int, language: String, audioData: FloatArray)
++        external fun detectLanguage(contextPtr: Long, numThreads: Int, audioData: FloatArray): String
          external fun getTextSegmentCount(contextPtr: Long): Int
          external fun getTextSegment(contextPtr: Long, index: Int): String
 +        external fun getTextSegmentBytes(contextPtr: Long, index: Int): ByteArray
@@ -280,7 +310,7 @@ index 37ae0e9..cc8fa37 100644
          external fun getTextSegmentT1(contextPtr: Long, index: Int): Long
          external fun getSystemInfo(): String
 diff --git a/examples/whisper.android/lib/src/main/jni/whisper/jni.c b/examples/whisper.android/lib/src/main/jni/whisper/jni.c
-index da54c81..8b21c0c 100644
+index da54c81..6dba84e 100644
 --- a/examples/whisper.android/lib/src/main/jni/whisper/jni.c
 +++ b/examples/whisper.android/lib/src/main/jni/whisper/jni.c
 @@ -163,20 +163,21 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_freeContext(
@@ -308,15 +338,49 @@ index da54c81..8b21c0c 100644
      params.n_threads = num_threads;
      params.offset_ms = 0;
      params.no_context = true;
-@@ -191,6 +192,7 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
+@@ -191,6 +192,41 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
          whisper_print_timings(context);
      }
      (*env)->ReleaseFloatArrayElements(env, audio_data, audio_data_arr, JNI_ABORT);
 +    (*env)->ReleaseStringUTFChars(env, language, lang_chars);
++}
++
++// Spike: language detection on the first 30 seconds. Returns "code:probability" for the best language,
++// then the next best, e.g. "sv:0.93,en:0.03".
++JNIEXPORT jstring JNICALL
++Java_com_whispercpp_whisper_WhisperLib_00024Companion_detectLanguage(
++        JNIEnv *env, jobject thiz, jlong context_ptr, jint num_threads, jfloatArray audio_data) {
++    UNUSED(thiz);
++    struct whisper_context *context = (struct whisper_context *) context_ptr;
++    jfloat *audio = (*env)->GetFloatArrayElements(env, audio_data, NULL);
++    jsize n = (*env)->GetArrayLength(env, audio_data);
++    if (n > 30 * 16000) n = 30 * 16000;
++    char out[256] = "";
++    if (whisper_pcm_to_mel(context, audio, n, num_threads) == 0) {
++        int max_id = whisper_lang_max_id();
++        float *probs = (float *) calloc(max_id + 1, sizeof(float));
++        if (whisper_lang_auto_detect(context, 0, num_threads, probs) >= 0) {
++            char both[64];
++            snprintf(both, sizeof(both), "sv=%.3f,en=%.3f|", probs[whisper_lang_id("sv")], probs[whisper_lang_id("en")]);
++            strncat(out, both, sizeof(out) - strlen(out) - 1);
++            for (int k = 0; k < 3; k++) {
++                int best = -1; float bp = -1;
++                for (int i = 0; i <= max_id; i++) if (probs[i] > bp) { bp = probs[i]; best = i; }
++                if (best < 0) break;
++                char one[32];
++                snprintf(one, sizeof(one), "%s%s:%.3f", k ? "," : "", whisper_lang_str(best), bp);
++                strncat(out, one, sizeof(out) - strlen(out) - 1);
++                probs[best] = -2;
++            }
++        }
++        free(probs);
++    }
++    (*env)->ReleaseFloatArrayElements(env, audio_data, audio, JNI_ABORT);
++    return (*env)->NewStringUTF(env, out);
  }
  
  JNIEXPORT jint JNICALL
-@@ -212,6 +214,21 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_getTextSegment(
+@@ -212,6 +248,21 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_getTextSegment(
      return string;
  }
  

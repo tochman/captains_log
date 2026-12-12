@@ -5,6 +5,8 @@ import type { PendingListItem } from '@captains-log/shared';
 import { JournalScreen } from '../../src/screens/JournalScreen';
 
 const ID = '11111111-1111-4111-8111-111111111111';
+const HELD = '33333333-3333-4333-8333-333333333333';
+const QUEUED = '44444444-4444-4444-8444-444444444444';
 const item: PendingListItem = {
   id: ID,
   stage: 'READY_FOR_REVIEW',
@@ -18,8 +20,10 @@ const item: PendingListItem = {
 };
 const flag = { documentId: 'd1', flaggedAt: '2026-12-11T10:00:00.000Z', modifiedTime: null, modifiedByOwner: false, historyMayBeIncomplete: true as const };
 
-function setup(over: { flags?: unknown[] } = {}) {
+function setup(over: { flags?: unknown[]; held?: string[]; queued?: string[] } = {}) {
   const flags = [...(over.flags ?? [])];
+  const held = [...(over.held ?? [])];
+  const queued = [...(over.queued ?? [])];
   const api = {
     listItems: vi.fn(async () => [item]),
     retry: vi.fn(),
@@ -29,19 +33,20 @@ function setup(over: { flags?: unknown[] } = {}) {
     acknowledgeFlag: vi.fn(async () => void flags.pop()),
     getItem: vi.fn(async () => ({ id: ID, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE' })),
     getReview: vi.fn(async () => ({ id: ID, transcript: 'a thought', composed: 'A thought.', uncertainSpans: [] })),
-    uploadAudio: vi.fn(),
+    uploadAudio: vi.fn(async () => ({ id: HELD, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' })),
     approve: vi.fn(),
   };
   const deps = {
     api: api as never,
     recorder: { start: vi.fn(), stop: vi.fn(), state: () => 'idle' as const, level: () => 0, on: () => {} } as never,
-    local: { saveLocal: vi.fn(), markReceived: vi.fn(), loadLocal: vi.fn(async () => null), deleteLocal: vi.fn(async () => {}) } as never,
+    local: { saveLocal: vi.fn(async () => {}), holdLocal: vi.fn(), markReceived: vi.fn(async () => {}), loadLocal: vi.fn(async () => new Blob(['fictional audio'])), deleteLocal: vi.fn(async () => {}) } as never,
     audio: { kept: vi.fn(async () => []), load: vi.fn(async () => null), remove: vi.fn(async () => {}) },
-    listLocal: vi.fn(async () => ['a', 'b']),
-    uploadLocal: vi.fn(async () => {}),
+    listLocal: vi.fn(async () => queued),
+    listHeld: vi.fn(async () => held),
     syncReminders: vi.fn(async () => ({ enabled: true })),
     refreshAccount: vi.fn(async () => {}),
     onItemsChanged: vi.fn(),
+    onLocalChanged: vi.fn(),
   };
   render(<JournalScreen {...deps} />);
   return { fake: api, ...deps };
@@ -55,11 +60,35 @@ describe('the Journal screen (US3, FR-039)', () => {
     expect(s.syncReminders).toHaveBeenCalledWith([item]);
   });
 
-  it('offers recordings still waiting on the phone, uploads them, and counts again', async () => {
-    const s = setup();
-    await userEvent.click(await screen.findByRole('button', { name: 'Upload 2 recordings' }));
-    expect(s.uploadLocal).toHaveBeenCalledOnce();
-    await waitFor(() => expect(s.listLocal.mock.calls.length).toBeGreaterThanOrEqual(2)); // at the start, and after the upload
+  it('lists each recording on the phone, stopped-but-unsubmitted and queued alike, above the pending entries', async () => {
+    setup({ held: [HELD], queued: [QUEUED] });
+    const list = await screen.findByRole('list', { name: 'Recordings on this phone' });
+    expect(list).toHaveTextContent('Not yet submitted');
+    expect(list).toHaveTextContent('Waiting to upload');
+    expect(await screen.findByRole('list', { name: 'Pending entries' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Upload \d recording/ })).toBeNull(); // the old all-or-nothing button is gone
+  });
+
+  it('shows no such list when nothing is waiting on the phone', async () => {
+    setup();
+    await screen.findByRole('list', { name: 'Pending entries' });
+    expect(screen.queryByRole('list', { name: 'Recordings on this phone' })).toBeNull();
+  });
+
+  it('submitting a held recording sends it and opens it for review', async () => {
+    const s = setup({ held: [HELD] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Submit for transcription' }));
+    await waitFor(() => expect(s.fake.uploadAudio).toHaveBeenCalledWith(HELD, expect.any(Blob)));
+    expect(await screen.findByRole('textbox', { name: 'Journal draft (editable)' })).toBeInTheDocument();
+    expect(s.onLocalChanged).toHaveBeenCalled(); // the count follows
+  });
+
+  it('uploading a queued recording again reloads the pending list', async () => {
+    const s = setup({ queued: [QUEUED] });
+    await screen.findByRole('list', { name: 'Pending entries' });
+    const loads = s.fake.listItems.mock.calls.length;
+    await userEvent.click(await screen.findByRole('button', { name: 'Upload again' }));
+    await waitFor(() => expect(s.fake.listItems.mock.calls.length).toBeGreaterThan(loads));
   });
 
   it('opens an entry for review, and goes back to the list', async () => {

@@ -34,12 +34,13 @@ function fakeApi(stages: string[] = ['READY_FOR_REVIEW', 'SAVED']) {
 
 const local = () => ({
   saveLocal: vi.fn(async () => {}),
+  holdLocal: vi.fn<(id: string, audio: Blob) => Promise<void>>(async () => {}),
   deleteLocal: vi.fn(async () => {}),
   markReceived: vi.fn(async () => {}),
   loadLocal: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' }) as Blob | null),
 });
 
-type Extra = { attentionCount?: number; openAppSettings?: () => Promise<void>; onItemsChanged?: () => void };
+type Extra = { attentionCount?: number; openAppSettings?: () => Promise<void>; onItemsChanged?: () => void; onLocalChanged?: () => void };
 function renderFlow(over: Partial<{ api: ReturnType<typeof fakeApi>; recorder: ReturnType<typeof fakeRecorder>; local: ReturnType<typeof local> }> = {}, extra: Extra = {}) {
   const deps = { api: fakeApi(), recorder: fakeRecorder(), local: local(), ...over };
   render(<JournalFlow {...(deps as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} {...extra} />);
@@ -257,6 +258,57 @@ describe('record → review → save failure paths', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/No microphone/);
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Recording could not start');
+  });
+});
+
+describe('a recording that is stopped but not yet submitted survives the app closing (T133, T143, Constitution VI)', () => {
+  it('is written to storage the moment it stops, before the owner chooses anything', async () => {
+    const changed = vi.fn();
+    const { local: l } = renderFlow({}, { onLocalChanged: changed });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    expect(l.holdLocal).toHaveBeenCalledOnce();
+    expect(l.holdLocal.mock.calls[0]![0]).toBe(ID);
+    expect(l.saveLocal).not.toHaveBeenCalled(); // not in the upload queue: submitting is still the owner's choice
+    expect(changed).toHaveBeenCalled();
+  });
+
+  it('also when the 10-minute limit stops it', async () => {
+    const { recorder, local: l } = renderFlow();
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    act(() => recorder.emit('limit', { id: ID, audio: new Blob(['a']), seconds: 600 }));
+    await waitFor(() => expect(l.holdLocal).toHaveBeenCalledOnce());
+  });
+
+  it('can still be submitted or discarded if it could not be written (the audio is in memory)', async () => {
+    const { local: l, api } = renderFlow();
+    l.holdLocal.mockRejectedValueOnce(new Error('disk full'));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Recording stopped'); // no error, no lost recording
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
+    expect(api.uploadAudio).toHaveBeenCalledOnce();
+  });
+
+  it('is removed from storage when the owner discards it, and the app is told', async () => {
+    const changed = vi.fn();
+    const { local: l } = renderFlow({}, { onLocalChanged: changed });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    changed.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Discard recording' }));
+    expect(l.deleteLocal).toHaveBeenCalledWith(ID);
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it('moves to the upload queue on submit, and the app is told again once the server has it', async () => {
+    const changed = vi.fn();
+    renderFlow({}, { onLocalChanged: changed });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    changed.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(2)); // queued, then received
   });
 });
 

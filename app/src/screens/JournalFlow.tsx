@@ -11,7 +11,10 @@ import { StatusBadge, type StatusState } from '../ui/StatusBadge';
 
 type Api = Pick<ApiClient, 'uploadAudio' | 'getItem' | 'getReview' | 'approve' | 'discard'>;
 export type Local = {
+  /** Queue for upload (the owner submitted it). */
   saveLocal: (id: string, a: Blob) => Promise<void>;
+  /** Keep a recording that was just stopped, before the owner chooses to submit or discard it. */
+  holdLocal: (id: string, a: Blob) => Promise<void>;
   /** The server has it: keep the phone copy for playback until saved or discarded. */
   markReceived: (id: string) => Promise<void>;
   loadLocal: (id: string) => Promise<Blob | null>;
@@ -75,6 +78,7 @@ export function JournalFlow({
   resumeId,
   openAppSettings,
   onItemsChanged,
+  onLocalChanged,
 }: {
   api: Api;
   recorder: Recorder;
@@ -86,6 +90,8 @@ export function JournalFlow({
   openAppSettings?: () => Promise<void>;
   /** An entry stopped being pending (saved or discarded): the device reminders for it must go (FR-034). */
   onItemsChanged?: () => void;
+  /** Recordings on the phone changed (held, queued, received, deleted): counts and lists need a refresh. */
+  onLocalChanged?: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>(
     resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' },
@@ -105,13 +111,14 @@ export function JournalFlow({
       setError('Recording was interrupted and was not saved. Tap to record again.');
       setPhase({ name: 'idle' });
     });
-    recorder.on('limit', (rec) =>
+    recorder.on('limit', (rec) => {
+      void hold(rec);
       setPhase({
         name: 'stopped',
         rec,
         note: 'Recording stopped at the 10-minute limit. You can submit it now.',
-      }),
-    );
+      });
+    });
     return () => {
       alive.current = false;
     };
@@ -155,7 +162,22 @@ export function JournalFlow({
       }
     });
 
-  const stop = () => guarded(async () => setPhase({ name: 'stopped', rec: await recorder.stop() }));
+  /** Written to storage at stop so it survives the app closing; if that fails it still lives in memory. */
+  async function hold(rec: Recording) {
+    try {
+      await local.holdLocal(rec.id, rec.audio);
+      onLocalChanged?.();
+    } catch {
+      // Not stored: the owner can still submit or discard it from here.
+    }
+  }
+
+  const stop = () =>
+    guarded(async () => {
+      const rec = await recorder.stop();
+      await hold(rec);
+      setPhase({ name: 'stopped', rec });
+    });
 
   async function toReview(id: string) {
     setPhase({ name: 'processing', id });
@@ -177,8 +199,10 @@ export function JournalFlow({
   const submit = (rec: Recording) =>
     guarded(async () => {
       await local.saveLocal(rec.id, rec.audio);
+      onLocalChanged?.(); // out of the held folder, into the upload queue
       await api.uploadAudio(rec.id, rec.audio);
       await local.markReceived(rec.id); // the server has it; kept on the phone for playback
+      onLocalChanged?.();
       await toReview(rec.id);
     });
 
@@ -330,6 +354,7 @@ export function JournalFlow({
               onClick={() =>
                 guarded(async () => {
                   await local.deleteLocal(phase.rec.id);
+                  onLocalChanged?.();
                   setPhase({ name: 'idle' });
                 })
               }

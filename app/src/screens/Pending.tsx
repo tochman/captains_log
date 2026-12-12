@@ -33,8 +33,6 @@ const listWords = (w: string[]) => (w.length > 1 ? `${w.slice(0, -1).join(', ')}
 export function Pending({
   api,
   onOpen,
-  localCount,
-  uploadLocal,
   syncReminders,
   audio,
   onLoaded,
@@ -42,8 +40,6 @@ export function Pending({
 }: {
   api: Api;
   onOpen: (id: string) => void;
-  localCount: number;
-  uploadLocal: () => Promise<unknown>;
   syncReminders: (items: PendingListItem[]) => Promise<{ enabled: boolean }>;
   /** Recordings kept on the phone until saved or discarded: playback and tidying. */
   audio?: {
@@ -99,11 +95,6 @@ export function Pending({
         <p role="alert" className="cl-error">
           {error}
         </p>
-      )}
-      {localCount > 0 && (
-        <Button variant="primary" onClick={() => guard(async () => (await uploadLocal(), await load()))}>
-          {`Upload ${localCount} recording${localCount > 1 ? 's' : ''}`}
-        </Button>
       )}
       <Panel title="Pending entries" icon="clock" tone={count ? 'attention' : undefined} className="cl-pending-panel">
         {count > 0 && <span className="cl-panel-count">{count === 1 ? '1 item' : `${count} items`}</span>}

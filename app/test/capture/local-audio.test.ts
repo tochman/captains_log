@@ -31,7 +31,7 @@ vi.mock('@capacitor/filesystem', () => ({
   },
 }));
 
-const { saveLocal, loadLocal, deleteLocal, listLocal, markReceived, listKept, pruneKept } = await import('../../src/capture/local-audio');
+const { saveLocal, loadLocal, deleteLocal, listLocal, markReceived, listKept, pruneKept, holdLocal, listHeld } = await import('../../src/capture/local-audio');
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -92,5 +92,34 @@ describe('kept for playback until saved or discarded (owner decision 2026-12-11)
     await pruneKept([OTHER]);
     expect(await listKept()).toEqual([OTHER]);
     expect(await listLocal()).toEqual([unsent]);
+  });
+});
+
+describe('stopped but not yet submitted (T133, T143)', () => {
+  beforeEach(() => files.clear());
+
+  it('is written to storage at stop, in a folder that is never uploaded on its own', async () => {
+    await holdLocal(ID, new Blob(['fictional audio'], { type: 'audio/webm' }));
+    expect([...files.keys()]).toEqual([`held-audio/${ID}.webm`]);
+    expect(await listHeld()).toEqual([ID]);
+    expect(await listLocal()).toEqual([]); // the upload queue is not touched: submitting is the owner's choice
+    expect(await (await loadLocal(ID))!.text()).toBe('fictional audio'); // and it can be played
+  });
+
+  it('moves to the upload queue when the owner submits it', async () => {
+    await holdLocal(ID, new Blob(['x']));
+    await saveLocal(ID, new Blob(['x']));
+    expect(await listHeld()).toEqual([]);
+    expect(await listLocal()).toEqual([ID]);
+  });
+
+  it('is deleted with the recording when the owner discards it', async () => {
+    await holdLocal(ID, new Blob(['x']));
+    await deleteLocal(ID);
+    expect(files.size).toBe(0);
+  });
+
+  it('lists none when the folder is missing', async () => {
+    expect(await listHeld()).toEqual([]);
   });
 });

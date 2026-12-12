@@ -15,7 +15,7 @@ const items = [
   { ...base, id: C, stage: 'SAVE_NEEDS_ACTION', lastFailure: 'AUTH_REVOKED', action: 'RECONNECT_GOOGLE' },
 ];
 
-function setup(over: Partial<{ remindersOn: boolean; localCount: number; kept: string[]; onLoaded: () => void; items: PendingListItem[] }> = {}) {
+function setup(over: Partial<{ remindersOn: boolean; kept: string[]; onLoaded: () => void; items: PendingListItem[] }> = {}) {
   const audio = {
     kept: vi.fn(async (pendingIds: string[]) => (over.kept ?? []).filter((id) => pendingIds.includes(id))),
     load: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' })),
@@ -28,20 +28,17 @@ function setup(over: Partial<{ remindersOn: boolean; localCount: number; kept: s
     discard: vi.fn(async () => {}),
   };
   const onOpen = vi.fn();
-  const uploadLocal = vi.fn(async () => ({ uploaded: 1, remaining: 0 }));
   const syncReminders = vi.fn(async () => ({ enabled: over.remindersOn ?? true }));
   render(
     <Pending
       api={api as unknown as Parameters<typeof Pending>[0]['api']}
       onOpen={onOpen}
-      localCount={over.localCount ?? 0}
-      uploadLocal={uploadLocal}
       syncReminders={syncReminders}
       audio={audio}
       onLoaded={over.onLoaded}
     />,
   );
-  return { api, onOpen, uploadLocal, syncReminders, audio };
+  return { api, onOpen, syncReminders, audio };
 }
 
 describe('Pending screen (FR-038, FR-039)', () => {
@@ -103,17 +100,15 @@ describe('Pending screen (FR-038, FR-039)', () => {
     expect(api.discard).toHaveBeenCalledWith(A);
   });
 
-  it('uploads recordings kept on the phone, and leaves the reminders-off notice to the shell so it is not shown twice', async () => {
-    const { uploadLocal } = setup({ remindersOn: false, localCount: 2 });
+  it('leaves the reminders-off notice to the shell so it is not shown twice', async () => {
+    setup({ remindersOn: false });
     await screen.findByRole('list', { name: 'Pending entries' });
     expect(screen.queryByText(/reminders are off/i)).toBeNull(); // the notice on every screen says it, with the way to turn them on
-    await userEvent.click(screen.getByRole('button', { name: 'Upload 2 recordings' }));
-    expect(uploadLocal).toHaveBeenCalled();
   });
 
   it('shows a plain empty state and errors', async () => {
     const api = { listItems: vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('x')), retry: vi.fn(), discardPreview: vi.fn(), discard: vi.fn() };
-    const props = { onOpen: vi.fn(), localCount: 0, uploadLocal: vi.fn(), syncReminders: vi.fn(async () => ({ enabled: true })) };
+    const props = { onOpen: vi.fn(), syncReminders: vi.fn(async () => ({ enabled: true })) };
     const { unmount } = render(<Pending api={api as unknown as Parameters<typeof Pending>[0]['api']} {...props} />);
     expect(await screen.findByText('Nothing is waiting.')).toBeInTheDocument();
     unmount();

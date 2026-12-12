@@ -45,6 +45,8 @@ const schema = z.object({
     if (e.PROVIDERS === 'vendor' && !e.ANTHROPIC_API_KEY) fail('ANTHROPIC_API_KEY');
     if (e.NODE_ENV !== 'production') return;
     if (e.PROVIDERS === 'fake') fail('PROVIDERS');
+    // The in-memory store would report entries as saved and lose them on restart (Constitution V).
+    if (e.JOURNAL_STORE !== 'google') fail('JOURNAL_STORE');
     if (!e.PUBLIC_URL.startsWith('https://')) fail('PUBLIC_URL');
     if (!e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');
     if (e.ANDROID_CERT_SHA256.length === 0) fail('ANDROID_CERT_SHA256');

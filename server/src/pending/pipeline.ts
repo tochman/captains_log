@@ -60,7 +60,11 @@ export function createPipeline(deps: {
   const status = (item: PendingItem): ItemStatus => ({ id: item.id, stage: item.stage, lastFailure: item.lastFailure, action: actionFor(item) });
   const must = (id: string) => pending.get(id) ?? (() => { throw notFound(); })();
 
+  /** The item is still at the stage this step started in: not discarded or expired while a provider call was open. */
+  const stillAt = (item: PendingItem) => pending.get(item.id)?.stage === item.stage;
+
   function fail(item: PendingItem, err: unknown) {
+    if (!stillAt(item)) return; // discarded or expired meanwhile: there is nothing left to mark
     const outcome = afterFailure(item, classify(err), deps.now());
     if (outcome.kind === 'schedule') pending.patch(item.id, outcome.patch);
     else pending.setStage(item.id, NEEDS_ACTION[item.stage]!, { lastFailure: outcome.lastFailure });
@@ -70,6 +74,7 @@ export function createPipeline(deps: {
     switch (item.stage) {
       case 'AWAITING_TRANSCRIPTION': {
         const { text } = await deps.transcriber.transcribe({ operationId: item.id, audio: blobs.get(item.id, 'AUDIO')!, mimeType: 'audio/webm', languageHint: 'auto' });
+        if (!stillAt(item)) return false; // discarded while the provider worked: keep nothing (FR-038)
         if (!text.trim()) {
           pending.setStage(item.id, 'TRANSCRIPTION_NEEDS_ACTION', { lastFailure: 'EMPTY_TRANSCRIPT' });
           return false;
@@ -82,6 +87,7 @@ export function createPipeline(deps: {
       case 'AWAITING_COMPOSITION': {
         const transcript = dec.decode(blobs.get(item.id, 'TRANSCRIPT')!);
         const composed = await deps.composer.compose(buildCompositionRequest(item.id, transcript, 'auto'));
+        if (!stillAt(item)) return false;
         blobs.put(item.id, 'COMPOSED', enc.encode(JSON.stringify(composed)));
         pending.setStage(item.id, 'READY_FOR_REVIEW', { lastFailure: null });
         return false;
@@ -89,14 +95,17 @@ export function createPipeline(deps: {
       case 'AWAITING_SAVE': {
         // One writer at a time: another entry's save may be creating the same folder or document, or
         // updating the manifest, right now.
-        const { revisionId } = await journalLock.run(async () => {
+        const saved = await journalLock.run(async () => {
+          if (!stillAt(item)) return null; // discarded while it waited its turn: never written
           const rootFolderId = await deps.rootFolderId();
           const documentId = item.targetDocumentId ?? (await resolveTarget(deps.journal, rootFolderId, item.saveDate!)).documentId;
           pending.patch(item.id, { targetDocumentId: documentId });
           const text = dec.decode(blobs.get(item.id, 'APPROVED')!);
           return saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust });
         });
-        pending.setStage(item.id, 'SAVED', { savedRevisionId: revisionId, lastFailure: null });
+        // Discarded during the write itself: Google may already hold the entry, but the item stays discarded.
+        if (!saved || !stillAt(item)) return false;
+        pending.setStage(item.id, 'SAVED', { savedRevisionId: saved.revisionId, lastFailure: null });
         blobs.prune(item.id, 'SAVED');
         return false;
       }
@@ -130,7 +139,13 @@ export function createPipeline(deps: {
   /** One run per item at a time: never overlap attempts for the same operation (FR-035). */
   function kick(id: string) {
     if (running.has(id)) return;
-    const p = run(id).finally(() => running.delete(id));
+    // Nothing may escape as an unhandled rejection: that would stop the server process.
+    const p = run(id)
+      .catch(() => {
+        const stage = pending.get(id)?.stage;
+        if (stage) deps.log?.({ event: 'stage', stage, code: 'UNEXPECTED', durationMs: 0, operationId: id });
+      })
+      .finally(() => running.delete(id));
     running.set(id, p);
   }
 

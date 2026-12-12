@@ -55,7 +55,7 @@ describe('loadConfig — sign-in and transport (US2)', () => {
   it('production requires an https PUBLIC_URL and Google credentials', () => {
     expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'http://x.test' })).toThrow(/PUBLIC_URL/);
     expect(() => loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test' })).toThrow(/GOOGLE_CLIENT_ID/);
-    const c = loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test/', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a', ANDROID_CERT_SHA256: FP });
+    const c = loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test/', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a', ANDROID_CERT_SHA256: FP, JOURNAL_STORE: 'google' });
     expect(c).toMatchObject({ production: true, publicUrl: 'https://x.test' });
   });
 });
@@ -118,7 +118,31 @@ describe('loadConfig — transcription and composition providers (D5, T104)', ()
   it('production refuses the fake providers', () => {
     const prod = { ...base, NODE_ENV: 'production', PUBLIC_URL: 'https://x.test', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's', ANDROID_CERT_SHA256: FP };
     expect(() => loadConfig(prod)).toThrow(/PROVIDERS/);
-    expect(loadConfig({ ...prod, PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' }).providers).toBe('vendor');
+    expect(loadConfig({ ...prod, PROVIDERS: 'vendor', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a', JOURNAL_STORE: 'google' }).providers).toBe('vendor');
+  });
+});
+
+describe('production needs the real journal store (Constitution V "saved means confirmed", FR-028)', () => {
+  const prod = {
+    ...base,
+    NODE_ENV: 'production',
+    PUBLIC_URL: 'https://x.test',
+    GOOGLE_CLIENT_ID: 'i',
+    GOOGLE_CLIENT_SECRET: 's',
+    ANDROID_CERT_SHA256: FP,
+    PROVIDERS: 'vendor',
+    OPENAI_API_KEY: 'o',
+    ANTHROPIC_API_KEY: 'a',
+  };
+
+  it('refuses to start without it: the in-memory store would report entries as saved and lose them on restart', () => {
+    expect(() => loadConfig(prod)).toThrow('Invalid configuration: JOURNAL_STORE');
+    expect(() => loadConfig({ ...prod, JOURNAL_STORE: 'fake' })).toThrow('Invalid configuration: JOURNAL_STORE');
+    expect(loadConfig({ ...prod, JOURNAL_STORE: 'google' }).journalStore).toBe('google');
+  });
+
+  it('still defaults to the in-memory store in development', () => {
+    expect(loadConfig(base).journalStore).toBe('fake');
   });
 });
 

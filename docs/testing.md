@@ -28,7 +28,7 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | – | Required with `PROVIDERS=vendor`; server-side only |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Set to `https://eu.api.openai.com/v1` with a Europe-region OpenAI project (must be `https://`) |
 | `TRANSCRIBE_MODEL` / `COMPOSE_MODEL` | `gpt-transcribe` / `claude-opus-5-5` | Model overrides. Anthropic Covered Models (Fable, Mythos) are refused because they require 30-day retention |
-| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model; `google` (Drive/Docs) arrives with T091 and is refused until then |
+| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model; `google` (Drive/Docs) arrives with T091 and  |
 | `FAKE_FAIL` | – | Comma-separated fault injection for fakes, e.g. `stt:transient:2`, `stt:quota`, `llm:transient:1`, `docs:lost-confirmation`, `docs:changed-by-other` |
 | `PENDING_GRACE_DAYS` | `7` | Days after the day-30 notice before an unresolved pending item is deleted (FR-034) |
 | `NODE_ENV` | `development` | `production` requires an `https://` `PUBLIC_URL` and Google credentials, refuses plain HTTP (308) and sends HSTS |

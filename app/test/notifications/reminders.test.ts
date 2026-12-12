@@ -22,7 +22,7 @@ function fakeLn(permission: 'granted' | 'denied' | 'prompt', pending: number[] =
     checkPermissions: vi.fn(async () => ({ display: permission })),
     requestPermissions: vi.fn(async () => ({ display: permission === 'prompt' ? ('granted' as const) : permission })),
     getPending: vi.fn(async () => ({ notifications: pending.map((id) => ({ id })) })),
-    schedule: vi.fn<(o: { notifications: { id: number; title: string; body: string; schedule: { at: Date } }[] }) => Promise<void>>(async () => {}),
+    schedule: vi.fn<(o: { notifications: { id: number; title: string; body: string; schedule: { at: Date }; isExactNotification?: boolean }[] }) => Promise<void>>(async () => {}),
     cancel: vi.fn<(o: { notifications: { id: number }[] }) => Promise<void>>(async () => {}),
   };
 }
@@ -38,6 +38,12 @@ describe('device reminders (research.md § Reminder delivery)', () => {
     ]);
     expect(sent[0]!.body).toBe('A journal entry is waiting for you.');
     expect(sent[1]!.body).toBe('A waiting journal entry will be deleted in 7 days.');
+  });
+
+  it('schedules day-level reminders as inexact, so Android never sends the owner to the "Alarms & reminders" settings (found on a tablet, 2026-12-12)', async () => {
+    const ln = fakeLn('granted');
+    await syncReminders([item(A)], ln, NOW);
+    expect(ln.schedule.mock.calls[0]![0].notifications.every((n) => n.isExactNotification === false)).toBe(true);
   });
 
   it('does not reschedule existing ones, skips past times, and cancels resolved items', async () => {

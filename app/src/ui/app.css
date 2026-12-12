@@ -62,7 +62,8 @@
 .cl-frame__segment--dim { flex: 2 1 0; background: var(--cl-frame-dim); }
 .cl-frame__segment--foot { flex: 1 1 0; }
 .cl-main {
-  flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  overflow-wrap: anywhere; /* long unbroken text wraps instead of widening the screen */
   display: flex; flex-direction: column; gap: 0.6rem;
   padding: 0.6rem 0.6rem 0.6rem 0.7rem; background: var(--cl-canvas); border-radius: 18px 0 0 18px;
 }
@@ -181,7 +182,8 @@
 .cl-uncertain mark { background: var(--cl-segment); color: var(--cl-canvas); padding: 0 0.25rem; margin-right: 0.25rem; border-radius: 4px; }
 .cl-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .cl-actions > .lcars-button { flex: 1 1 8rem; }
-.cl-confirm { display: grid; gap: 0.5rem; border-top: 2px solid var(--cl-frame-dim); padding-top: 0.5rem; }
+.cl-confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; border-top: 2px solid var(--cl-frame-dim); padding-top: 0.5rem; }
+.cl-confirm > p { grid-column: 1 / -1; margin: 0; } /* buttons side by side: the confirmation fits where the action row was */
 
 /* Destination card (Google Docs) */
 .cl-destination {
@@ -229,19 +231,21 @@
   transition: opacity 250ms ease-out;
 }
 .cl-splash.is-leaving { opacity: 0; pointer-events: none; }
-.cl-splash__top, .cl-splash__bottom { display: flex; gap: 6px; height: 22px; flex: none; }
-.cl-splash__top { height: 40px; align-items: flex-start; }
+.cl-splash__top, .cl-splash__bottom { display: flex; gap: 6px; height: 40px; flex: none; }
+.cl-splash__top { align-items: flex-start; }
 .cl-splash__cap { width: 72px; height: 40px; background: var(--cl-frame); border-top-left-radius: 32px; flex: none; }
 .cl-splash__bar { flex: 4; height: 16px; background: var(--cl-frame); }
 .cl-splash__bar--dim { flex: 1; background: var(--cl-frame-dim); }
 .cl-splash__bottom .cl-splash__bar { height: 16px; }
 .cl-splash__bar--deep { background: var(--cl-frame-dim); }
-.cl-splash__bottom { padding-left: 78px; }
+.cl-splash__bottom { align-items: flex-end; }
+/* Mirrors the top cap: the rail turns into the bottom bar at the outer corner */
+.cl-splash__foot { width: 72px; height: 40px; flex: none; background: var(--cl-frame-dim); border-bottom-left-radius: 32px; }
 .cl-splash__mid { flex: 1; display: flex; gap: 6px; min-height: 0; }
 .cl-splash__arm { width: 72px; display: flex; flex-direction: column; gap: 6px; flex: none; }
 .cl-splash__arm span { flex: 3; background: var(--cl-frame); }
 .cl-splash__arm span:nth-child(2) { flex: 0 0 32px; background: var(--cl-segment); }
-.cl-splash__arm span:nth-child(3) { flex: 2; background: var(--cl-frame-dim); border-bottom-left-radius: 32px; }
+.cl-splash__arm span:nth-child(3) { flex: 2; background: var(--cl-frame-dim); }
 .cl-splash__center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; min-width: 0; }
 .cl-splash__mark { width: min(180px, 50vw); height: auto; animation: cl-rise 400ms ease-out both; }
 .cl-splash__name {

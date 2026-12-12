@@ -135,6 +135,12 @@ describe('screens: accessibility (FR-048, SC-008)', () => {
     expect(widths.every((w) => w <= 320)).toBe(true);
     expect(css).toMatch(/\.cl-main\s*\{[^}]*min-width:\s*0/);
   });
+
+  it('breaks long unbroken text (URLs, odd transcriptions) inside the frame instead of widening it', () => {
+    // Found on a tablet (2026-12-12): a transcript with no spaces pushed the review screen sideways.
+    expect(css).toMatch(/\.cl-main\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(css).toMatch(/\.cl-main\s*\{[^}]*overflow-x:\s*hidden/);
+  });
 });
 
 describe('LCARS frame (FR-047, EPIC-06)', () => {

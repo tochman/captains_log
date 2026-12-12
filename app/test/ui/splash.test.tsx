@@ -36,6 +36,29 @@ describe('splash (Thadeus-style, short enough not to hold up recording)', () => 
     expect(splash.querySelector('button, a, [tabindex]')).toBeNull();
   });
 
+  it('closes the frame in the bottom-left corner like the top: the rail turns into the bottom bar (owner, 2026-12-12)', async () => {
+    vi.useFakeTimers();
+    const { container } = render(<Splash ready={false} />);
+    const bottom = container.querySelector('.cl-splash__bottom')!;
+    expect(bottom.firstElementChild).toHaveClass('cl-splash__foot');
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(__dirname, '../../src/ui/app.css'), 'utf8');
+    // All declarations that apply to a selector, from every rule that lists it.
+    const rule = (sel: string) =>
+      [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]
+        .filter((m) => m[1]!.split(',').some((x) => x.trim() === sel))
+        .map((m) => m[2])
+        .join(';');
+    // Same width as the rail and the top cap, rounded at the outer corner, bars on its bottom edge.
+    expect(rule('.cl-splash__foot')).toMatch(/width:\s*72px/);
+    expect(rule('.cl-splash__foot')).toMatch(/border-bottom-left-radius:\s*32px/);
+    expect(rule('.cl-splash__bottom')).toMatch(/align-items:\s*flex-end/);
+    expect(rule('.cl-splash__bottom')).not.toMatch(/padding-left/);
+    // The rail's last segment is square: the corner belongs to the foot.
+    expect(css).not.toMatch(/\.cl-splash__arm span:nth-child\(3\)\s*\{[^}]*radius/);
+  });
+
   it('stays long enough to be seen even when the app is ready at once (found on a device)', () => {
     vi.useFakeTimers();
     const { container } = render(<Splash ready />);

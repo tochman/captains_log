@@ -29,11 +29,13 @@ type Phase =
   | { name: 'saving'; id: string };
 
 const MIC_MESSAGES: Record<RecorderFailure, string> = {
-  denied: "Captain's Log needs microphone access to record. Allow it in Settings › Apps › Captain's Log › Permissions, then try again.",
+  denied:
+    "Captain's Log needs microphone access to record. Allow it in Settings › Apps › Captain's Log › Permissions, then try again.",
   unavailable: 'No microphone is available. Check that no other app is using it, then try again.',
   failed: 'Recording could not start. Please try again.',
 };
-const NEEDS_ACTION = 'This entry could not be finished right now. It is kept safely and you can retry it from Pending.';
+const NEEDS_ACTION =
+  'This entry could not be finished right now. It is kept safely and you can retry it from Pending.';
 
 const STATUS: Record<Phase['name'], [StatusState, string]> = {
   idle: ['idle', 'Ready to record'],
@@ -44,7 +46,10 @@ const STATUS: Record<Phase['name'], [StatusState, string]> = {
   saving: ['saving', 'Saving'],
 };
 
-const errorText = (e: unknown) => (e instanceof Error && e.name === 'ApiError' ? e.message : 'Something went wrong. Please try again.');
+const errorText = (e: unknown) =>
+  e instanceof Error && e.name === 'ApiError'
+    ? e.message
+    : 'Something went wrong. Please try again.';
 
 /** Uncertain passages from the composed text, shown highlighted for the owner to check (FR-017). */
 function Uncertain({ review }: { review: ReviewPayload }) {
@@ -77,7 +82,9 @@ export function JournalFlow({
   /** For the status panel and the destination card; unknown when not given. */
   googleStatus?: Me['google']['status'];
 }) {
-  const [phase, setPhase] = useState<Phase>(resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' });
+  const [phase, setPhase] = useState<Phase>(
+    resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' },
+  );
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -92,7 +99,13 @@ export function JournalFlow({
       setError('Recording was interrupted and was not saved. Tap to record again.');
       setPhase({ name: 'idle' });
     });
-    recorder.on('limit', (rec) => setPhase({ name: 'stopped', rec, note: 'Recording stopped at the 10-minute limit. You can submit it now.' }));
+    recorder.on('limit', (rec) =>
+      setPhase({
+        name: 'stopped',
+        rec,
+        note: 'Recording stopped at the 10-minute limit. You can submit it now.',
+      }),
+    );
     return () => {
       alive.current = false;
     };
@@ -173,7 +186,10 @@ export function JournalFlow({
       setError(NEEDS_ACTION);
     });
 
-  const [state, label] = phase.name === 'idle' && phase.saved ? (['saved', 'Saved to your journal'] as const) : STATUS[phase.name];
+  const [state, label] =
+    phase.name === 'idle' && phase.saved
+      ? (['saved', 'Saved to your journal'] as const)
+      : STATUS[phase.name];
 
   const alert = error && (
     <p role="alert" className="cl-error">
@@ -192,20 +208,31 @@ export function JournalFlow({
           <Playback key={id} load={() => local.loadLocal(id)} />
           <p className="cl-transcript">{phase.review.transcript}</p>
         </Panel>
-        <Panel title={<label htmlFor="cl-draft">Journal draft (editable)</label>} icon="pencil" className="cl-review">
-          <textarea id="cl-draft" rows={8} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <Panel
+          title={<label htmlFor="cl-draft">Journal draft (editable)</label>}
+          icon="pencil"
+          className="cl-review"
+        >
+          <textarea
+            id="cl-draft"
+            rows={8}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
           <Uncertain review={phase.review} />
         </Panel>
-        <div className="cl-actions">
-          <Button onClick={() => setConfirmDiscard(true)}>
-            <Icon name="trash" />
-            Discard
-          </Button>
-          <Button variant="primary" disabled={!draft.trim()} onClick={() => approve(id)}>
-            <Icon name="check" />
-            Approve &amp; save
-          </Button>
-        </div>
+        {!confirmDiscard && (
+          <div className="cl-actions">
+            <Button onClick={() => setConfirmDiscard(true)}>
+              <Icon name="trash" />
+              Discard
+            </Button>
+            <Button variant="primary" disabled={!draft.trim()} onClick={() => approve(id)}>
+              <Icon name="check" />
+              Approve &amp; save
+            </Button>
+          </div>
+        )}
         {confirmDiscard && (
           <div role="group" aria-label="Confirm discard" className="cl-confirm">
             <p>This permanently deletes the recording, the transcription and the draft.</p>
@@ -225,7 +252,11 @@ export function JournalFlow({
             <Button onClick={() => setConfirmDiscard(false)}>Keep it</Button>
           </div>
         )}
-        <Destination title="Save to Google Docs" detail="Captain’s Log journal" status={googleStatus} />
+        <Destination
+          title="Save to Google Docs"
+          detail="Captain’s Log journal"
+          status={googleStatus}
+        />
       </>
     );
   }
@@ -236,7 +267,11 @@ export function JournalFlow({
       <ScreenTitle title="Today" meta={today()} />
       <section className="cl-stage" data-phase={phase.name} aria-label="Log entry">
         <StatusBadge state={state} label={label} />
-        {phase.name === 'idle' && !phase.saved && <p className="cl-stage__hint">Capture thoughts, ideas, reflections and daily notes — just talk.</p>}
+        {phase.name === 'idle' && !phase.saved && (
+          <p className="cl-stage__hint">
+            Capture thoughts, ideas, reflections and daily notes — just talk.
+          </p>
+        )}
         {recording && (
           <div className="cl-stage__meter">
             <span className="cl-wave" aria-hidden="true">
@@ -282,11 +317,15 @@ export function JournalFlow({
             </Button>
           </div>
         )}
-        {(phase.name === 'processing' || phase.name === 'saving') && <span className="cl-working" aria-hidden="true" />}
+        {(phase.name === 'processing' || phase.name === 'saving') && (
+          <span className="cl-working" aria-hidden="true" />
+        )}
       </section>
 
       <section aria-label="Status" className="cl-strip">
-        {googleStatus !== undefined && <Destination title="Google Docs" detail="Captain’s Log journal" status={googleStatus} />}
+        {googleStatus !== undefined && (
+          <Destination title="Google Docs" detail="Captain’s Log journal" status={googleStatus} />
+        )}
       </section>
     </>
   );
@@ -318,12 +357,24 @@ function useLevels(active: boolean, recorder: { level?: () => number }) {
   useEffect(() => {
     if (!active) return;
     setLevels(SILENT);
-    const t = setInterval(() => setLevels((prev) => [...prev.slice(1), recorder.level?.() ?? 0]), SAMPLE_MS);
+    const t = setInterval(
+      () => setLevels((prev) => [...prev.slice(1), recorder.level?.() ?? 0]),
+      SAMPLE_MS,
+    );
     return () => clearInterval(t);
   }, [active, recorder]);
   return active ? levels : SILENT;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const clock = (s: number) => `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
-const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/,/g, '');
+const clock = (s: number) =>
+  `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+const today = () =>
+  new Date()
+    .toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+    .replace(/,/g, '');

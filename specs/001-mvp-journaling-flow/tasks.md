@@ -229,7 +229,7 @@ description: "Task list for MVP Core Journaling Flow"
 
 - [x] T097 [P] [US6] Write failing responsive and a11y tests in app/test/ui/screens-a11y.test.tsx. Every screen at 320 px and 412 px width has no horizontal overflow, passes vitest-axe contrast and labels, has visible focus, and has no animation under `prefers-reduced-motion` (FR-048, SC-008)
 - [x] T098 [US6] Apply the LCARS framing (segmented bars, rounded elbows, panel hierarchy) to all screens against the design references in docs/*.png, in app/src/ui/LcarsFrame.tsx and the app/src/screens/*.tsx files
-- [ ] T099 [US6] Manual TalkBack and reduced-motion pass on the emulator per quickstart.md § Manual emulator checklist; record the results in docs/testing.md
+- [ ] T099 [US6] Manual TalkBack and reduced-motion pass on the emulator per quickstart.md § Manual emulator checklist; record the results in docs/testing.md *(Reduced motion and the accessibility tree checked on a tablet on 2026-12-12; listening with TalkBack on is still to do.)*
 
 ---
 
@@ -241,7 +241,7 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T103 [P] Build a synthetic (fictional) Swedish/English dictation set and a manual evaluation script for the real composer in server/test/eval/ (SC-007). It is not part of `npm test`
 - [x] T104 Real STT and composer adapters in server/src/providers/<vendor>/ with contract tests against mocked HTTP. **Blocked on D5** (provider assessment, US-0505). *(D5 chosen 2026-12-11: `server/src/providers/openai/transcriber.ts` and `server/src/providers/anthropic/composer.ts`, with `PROVIDERS=vendor`. The provider-aware privacy list and the assessment are in ADR 0001 D5. Production use waits for the owner's account checks listed there.)*
 - [x] T105 Deployment config (container, volume, secrets, HTTPS) per accepted D2 in deploy/. **Blocked on D2**. *(D2 chosen 2026-12-11: Hetzner VM + Docker Compose + Caddy, see deploy/README.md. The image steps were checked without Docker; the Docker build and a real VM run are not done, see docs/testing.md.)*
-- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done, see docs/testing.md; the manual emulator checklist is not done.)*
+- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done. Manual checklist run on a tablet on 2026-12-12, see docs/testing.md; still open: item 5 (device clock, needs an emulator), item 6 TalkBack listening, and T120.)*
 - [x] T107 Update docs: README development status, docs/FEATURES.md story statuses, and the plan/research if implementation diverged
 
 ---
@@ -260,6 +260,11 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T113 [US6] One LCARS frame (rail, elbow, top bar, foot; steel blue, amber only for attention), a screen-high layout, compact destination strip without a voice-capture row, folded privacy entries; checked on a Galaxy A56 (FR-047, FR-048)
 - [x] T114 [P] Privacy list states that the display name is kept with the session, in server/src/http/routes/privacy.ts (FR-045)
 - [x] T115 [P] Write a failing manifest test, then set `android:allowBackup="false"` so pending and kept recordings are never copied by Android backup, in app/android/app/src/main/AndroidManifest.xml (FR-012, FR-044)
+- [x] T116 [US6] Write a failing test, then wrap long unbroken text inside the frame (`overflow-wrap: anywhere`, no sideways scroll) in app/src/ui/app.css (FR-048; found on a tablet)
+- [x] T117 [US3] Write failing tests, then schedule day-23/day-30 reminders inexact and remove the plugin's `SCHEDULE_EXACT_ALARM` permission, so opening Journal never opens Android's "Alarms & reminders" settings, in app/src/notifications/reminders.ts and app/android/app/src/main/AndroidManifest.xml (FR-034)
+- [x] T118 [US1] Write a failing test, then show the discard confirmation at review in place of the action row, buttons side by side, in app/src/screens/JournalFlow.tsx and app/src/ui/app.css (FR-046; found on a tablet)
+- [x] T119 [US6] Write a failing test, then close the splash frame's bottom-left corner like the top (rounded foot, bars on its bottom edge) in app/src/ui/Splash.tsx and app/src/ui/app.css (FR-047; owner)
+- [ ] T120 [US1] After a denied microphone, offer a button that opens the app's Android settings (quickstart manual checklist item 1); needs a small native bridge or plugin, so decide the approach first (FR-009)
 
 ---
 

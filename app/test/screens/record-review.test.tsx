@@ -103,6 +103,10 @@ describe('record → review → save screens', () => {
     expect(api.discard).not.toHaveBeenCalled(); // destructive: confirm first (CLAUDE.md §6, US-0604)
     const confirm = screen.getByRole('group', { name: 'Confirm discard' });
     expect(confirm).toHaveTextContent('permanently deletes the recording, the transcription and the draft');
+    // The confirmation takes the place of the action row, so it is on screen where the owner tapped
+    // (found on a tablet, 2026-12-12: below the fold otherwise).
+    expect(screen.queryByRole('button', { name: 'Approve & save' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(screen.queryByRole('group', { name: 'Confirm discard' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Discard' }));

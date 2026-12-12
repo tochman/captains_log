@@ -5,7 +5,7 @@ export interface LocalNotificationsPort {
   checkPermissions(): Promise<{ display: string }>;
   requestPermissions(): Promise<{ display: string }>;
   getPending(): Promise<{ notifications: { id: number }[] }>;
-  schedule(o: { notifications: { id: number; title: string; body: string; schedule: { at: Date } }[] }): Promise<unknown>;
+  schedule(o: { notifications: { id: number; title: string; body: string; schedule: { at: Date }; isExactNotification?: boolean }[] }): Promise<unknown>;
   cancel(o: { notifications: { id: number }[] }): Promise<unknown>;
 }
 
@@ -39,7 +39,15 @@ export async function syncReminders(items: PendingListItem[], ln: LocalNotificat
   if (stale.length) await ln.cancel({ notifications: stale.map((id) => ({ id })) });
   const fresh = wanted.filter((w) => !scheduled.has(w.id) && w.at > now);
   if (fresh.length) {
-    await ln.schedule({ notifications: fresh.map((w) => ({ id: w.id, title: "Captain's Log", body: w.body, schedule: { at: w.at } })) });
+    await ln.schedule({ notifications: fresh.map((w) => ({
+        id: w.id,
+        title: "Captain's Log",
+        body: w.body,
+        schedule: { at: w.at },
+        // Day-level reminders: inexact is enough, and exact would send the owner to Android's
+        // "Alarms & reminders" settings on Android 12+.
+        isExactNotification: false,
+      })) });
   }
   return { enabled: true };
 }

@@ -17,6 +17,11 @@ describe('Android manifest', () => {
     expect(main).not.toContain('android:allowBackup="true"');
   });
 
+  it('removes the exact-alarm permission the notifications plugin declares: reminders are day-level and inexact', () => {
+    expect(main).toMatch(/<uses-permission android:name="android\.permission\.SCHEDULE_EXACT_ALARM" tools:node="remove" \/>/);
+    expect(main).toContain('xmlns:tools="http://schemas.android.com/tools"');
+  });
+
   it('allows no cleartext HTTP in the main (release) manifest', () => {
     expect(main).not.toMatch(/usesCleartextTraffic="true"|networkSecurityConfig/);
     expect(main).not.toMatch(/android:scheme="http"/);

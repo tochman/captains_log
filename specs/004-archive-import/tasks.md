@@ -12,3 +12,8 @@ Tests first for every behaviour (constitution I). Tests use synthetic, fictional
 - [x] T008 Sign in on the owner's computer through a loopback redirect, check the owner and scopes, keep tokens in memory, in `server/src/archive/login.ts` (FR-A01, FR-A11)
 - [x] T009 The command: `npm run import-archive -w server -- --doc <id> [--apply] [--drop=...]`, in `server/scripts/import-archive.ts`
 - [x] T010 Instructions for the owner: `deploy/ARCHIVE-IMPORT.md`
+
+## Phase 1: Convergence
+
+- [x] T011 Record `null` as the trusted revision for a month that was adopted (found by name, not written by this run), and keep the written revision for created and completed months, with a test that fails first, in `server/src/archive/import.ts` per FR-A04 and spec 001 FR-040 (contradicts)
+- [x] T012 State in `spec.md` that the command makes sure the journal root has a valid manifest (creating or rebuilding it as the app does) before writing or undoing, and pin it with a test in `server/test/archive/cli.test.ts`, per FR-A12 (unrequested)

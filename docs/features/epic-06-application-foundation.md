@@ -8,7 +8,7 @@
 
 **Stories:** US-0601, US-0602, US-0603, US-0604, US-0605, US-0606, US-0607
 
-**Status (2026-12-12):** ✅ US-0601 released in v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. ✅ US-0605 released in v0.0.1. 📋 US-0606 planned. 📋 US-0607 planned.
+**Status (2026-12-12):** ✅ US-0601 released in v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. ✅ US-0605 released in v0.0.1. ✅ US-0606 done, for v0.0.3. 📋 US-0607 planned.
 
 ## Accepted Platform Scope
 
@@ -72,27 +72,28 @@
   - [ ] Tests verify that the awake-state request is active during recording and reliably released after normal stop, cancellation, errors and app lifecycle transitions.
 - **Dependencies:** US-0101, US-0601
 
-**US-0606: Generate a software bill of materials for each Android build** 📋 Planned, for v0.0.3 (spec 008)
+**US-0606: Generate a software bill of materials for each Android build** ✅ Done, for v0.0.3 (spec 008)
 - As a **journal owner and application maintainer**, in order to **know what software components are included in the app and identify the exact build I am using**, I would like **each distributable Android build to have an accompanying machine-readable software bill of materials (SBOM) containing the app's version and build information**.
 - **Epic:** EPIC-06
 - **Priority:** Medium
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The Android build process automatically generates an SBOM for the application; producing it does not depend on a manual step.
-  - [ ] The SBOM uses a documented, machine-readable standard format (CycloneDX JSON) and a declared schema version.
-  - [ ] The inventory covers the components and dependencies included in the built Android application, including transitive dependencies, with available component names, versions, package identifiers and licence information.
-  - [ ] The SBOM identifies the application and records its version name, version code, build timestamp in UTC and source commit identifier.
-  - [ ] The SBOM is unambiguously associated with the exact APK it describes; the APK's SHA-256 checksum is recorded so the two artefacts can be matched and verified.
-  - [ ] The SBOM is produced as a separate file alongside the corresponding APK and is included in the build/release artefacts made available for installation.
-  - [ ] The generated SBOM is validated against the declared format/schema, and the build fails or clearly reports an error if generation or validation fails; it must not publish an incomplete SBOM as valid.
-  - [ ] The SBOM contains no credentials, signing keys, environment secrets or personal journal data.
-  - [ ] The build information and dependency inventory can be inspected without installing or running the application.
-  - [ ] The app exposes a **Software information** view under Settings (for example, Settings → About → Software information); this information is available from within the installed app, not only from release files or developer tools.
-  - [ ] The view presents the app version name and version code, build timestamp, source commit identifier and APK SHA-256 checksum, using the same build metadata recorded in the accompanying SBOM.
-  - [ ] The view presents the SBOM component inventory, including available component names, versions, package identifiers and licence information. The displayed inventory must correspond to the SBOM generated for that exact app build.
-  - [ ] The information is presented as a compact, secondary technical view, using small typography and restrained visual emphasis so it does not compete with the journal workflow. Long inventories can be scrolled and/or grouped; technical values must remain selectable or copyable where practical.
-  - [ ] Small typography must remain legible and accessible: text can be enlarged through supported system/app text scaling, contrast remains sufficient, and information is not conveyed by colour alone.
-  - [ ] The SBOM remains available as a separate machine-readable file in the build/release artefacts; the in-app view is a readable presentation of the same data, not a replacement for the file.
+  - [x] The Android build process automatically generates an SBOM for the application; producing it does not depend on a manual step.
+  - [x] The SBOM uses a documented, machine-readable standard format (CycloneDX JSON) and a declared schema version.
+  - [x] The inventory covers the components and dependencies included in the built Android application, including transitive dependencies, with available component names, versions, package identifiers and licence information.
+  - [x] The SBOM identifies the application and records its version name, version code, build timestamp in UTC and source commit identifier.
+  - [x] The SBOM is unambiguously associated with the exact APK it describes; the APK's SHA-256 checksum is recorded so the two artefacts can be matched and verified.
+  - [x] The SBOM is produced as a separate file alongside the corresponding APK and is included in the build/release artefacts made available for installation.
+  - [x] The generated SBOM is validated against the declared format/schema, and the build fails or clearly reports an error if generation or validation fails; it must not publish an incomplete SBOM as valid.
+  - [x] The SBOM contains no credentials, signing keys, environment secrets or personal journal data.
+  - [x] The build information and dependency inventory can be inspected without installing or running the application.
+  - [x] The app exposes a **Software information** view under Settings (for example, Settings → About → Software information); this information is available from within the installed app, not only from release files or developer tools.
+  - [x] The view presents the app version name and version code, build timestamp, source commit identifier and APK SHA-256 checksum, using the same build metadata recorded in the accompanying SBOM.
+  - [x] The view presents the SBOM component inventory, including available component names, versions, package identifiers and licence information. The displayed inventory must correspond to the SBOM generated for that exact app build.
+  - [x] The information is presented as a compact, secondary technical view, using small typography and restrained visual emphasis so it does not compete with the journal workflow. Long inventories can be scrolled and/or grouped; technical values must remain selectable or copyable where practical.
+  - [x] Small typography must remain legible and accessible: text can be enlarged through supported system/app text scaling, contrast remains sufficient, and information is not conveyed by colour alone.
+  - [x] The SBOM remains available as a separate machine-readable file in the build/release artefacts; the in-app view is a readable presentation of the same data, not a replacement for the file.
+- **Status (2026-12-12):** done. Every release build writes `app-release.cdx.json` beside the APK (CycloneDX 1.6, validated, with the APK's SHA-256); a copy without that checksum is built into the app and Settings > Software information shows it, with the checksum of the installed package worked out on the phone. Checked on the Galaxy A56 (checksum in the app equals the file and `adb shell sha256sum`; text size 1.3). Not run: TalkBack, the tablet, airplane mode and a build without the file, on a device. See `docs/testing.md`.
 - **Spec:** [specs/008-software-bill-of-materials](../../specs/008-software-bill-of-materials/spec.md)
 - **Dependencies:** US-0601, US-0603
 

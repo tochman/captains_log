@@ -8,9 +8,9 @@ No server data and nothing stored at run time. Two JSON documents and one native
 |---|---|
 | `bomFormat`, `specVersion`, `serialNumber`, `version` | `CycloneDX`, `1.6`, a UUID per build, `1` |
 | `metadata.timestamp` | the build's UTC time (from build-info, identical in both documents) |
-| `metadata.component` | the application: `type: application`, name `Captain's Log`, `bom-ref` `app`, version name, `purl pkg:generic/org.captainslog.app@<versionName>?versionCode=<code>`, properties `captainslog:versionCode`, `captainslog:revision`, `captainslog:treeClean`, `captainslog:signed` (final only) |
+| `metadata.component` | the application: `type: application`, name `Captain's Log`, `bom-ref` `app`, version name, `purl pkg:generic/org.captainslog.app@<versionName>?versionCode=<code>`, properties `captainslog:versionCode`, `captainslog:revision`, `captainslog:treeClean`, `captainslog:signed` |
 | application `hashes` | `SHA-256` of the APK (final only) |
-| `components[]` | Android libraries (`purl pkg:maven/...`), bundled web packages (`pkg:npm/...`), `whisper.cpp` and `ggml` (`pkg:github/ggml-org/whisper.cpp@<commit>`), each with `name`, `version`, `licenses`, and a property `captainslog:source` of `android`, `web`, `native` or `font` |
+| `components[]` | Android libraries (`purl pkg:maven/...`), bundled web packages (`pkg:npm/...`), `whisper.cpp` and `ggml` (`pkg:generic/whisper.cpp@<version>`, the commit in `captainslog:commit` and the source in a `vcs` reference), each with `name`, `version`, `licenses`, and a property `captainslog:source` of `android`, `web`, `native` or `font` |
 | downloadable models | `type: machine-learning-model`, `scope: optional`, SHA-256, size, source address, licence, `captainslog:installedWithApp = false` |
 | `dependencies[]` | the resolved graph from Gradle where available |
 
@@ -22,6 +22,6 @@ Derived from the embedded document: version name, version code, build time, sour
 
 ## Rules
 
-- The embedded and the final document come from the same build-info file and the same inventory; they differ only in the application hash and the signed flag.
+- The embedded and the final document come from the same build-info file and the same inventory; they differ only in the application's SHA-256 hash (the signed flag is in both, because the build knows it).
 - A component without a licence is listed with `unknown`.
 - No environment values, paths on the maintainer's computer, account details or journal text appear anywhere.

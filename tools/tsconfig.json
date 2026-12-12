@@ -1,0 +1,1 @@
+{ "extends": "../tsconfig.base.json", "compilerOptions": { "types": ["node"] }, "include": ["sbom", "test", "vitest.config.ts", "../app/src/transcribe/catalogue.ts", "../app/src/transcribe/types.ts"] }

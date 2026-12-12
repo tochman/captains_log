@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppSettingsPlugin.class);
         registerPlugin(TranscribePlugin.class);
+        registerPlugin(BuildInfoPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

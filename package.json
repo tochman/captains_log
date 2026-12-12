@@ -5,7 +5,8 @@
   "workspaces": [
     "shared",
     "server",
-    "app"
+    "app",
+    "tools"
   ],
   "engines": {
     "node": ">=22"

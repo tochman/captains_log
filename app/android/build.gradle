@@ -5,10 +5,13 @@ buildscript {
     repositories {
         google()
         mavenCentral()
+        gradlePluginPortal() // the CycloneDX plugin is published there
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:8.13.0'
         classpath 'com.google.gms:google-services:4.4.4'
+        // Builds the Android part of the software bill of materials (spec 008). Build-time only; not in the app.
+        classpath 'org.cyclonedx.bom:org.cyclonedx.bom.gradle.plugin:3.6.1'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files

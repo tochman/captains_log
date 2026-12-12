@@ -4,7 +4,7 @@
 
 ---
 
-> Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and insert each new entry at the top of the current day's section, so the newest entry is always the first entry shown.
+> Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and append each new entry to the end of the current day's section, so a day reads in the order it was recorded while the newest day stays at the top.
 
 **Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
 
@@ -40,14 +40,14 @@
   - [ ] Existing manually written journal content is preserved; the application does not replace or reformat the entire document.
 - **Dependencies:** US-0301
 
-**US-0303: Insert a new entry at the top of the current day's entries** 🚧 In progress
-- As a **journal user**, in order to **keep the newest journal content at the top**, I would like to **have each approved entry inserted under today's date and before older entries**.
+**US-0303: Append a new entry to the current day's entries** 🚧 In progress
+- As a **journal user**, in order to **read each day in the order I recorded it**, I would like to **have each approved entry inserted under today's date and after earlier entries for that day**.
 - **Epic:** EPIC-03
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
   - [ ] The application locates the current day's date marker in the monthly document.
-  - [ ] A new, separate entry is inserted immediately below the current day's date marker and before earlier entries for that day.
+  - [ ] A new, separate entry is appended to the end of the current day's date section, after earlier entries for that day.
   - [ ] If today's date marker does not exist, it is created at the top of the journal content, below the fixed introduction and before the most recent existing date marker.
   - [ ] If today's date marker already exists, the application reuses it and does not create a duplicate date marker.
   - [ ] A supplementary addition is not treated as a new entry: it is appended to the end of the explicitly selected existing entry. The target entry must be confirmed when it is not unambiguous; existing text must remain intact.

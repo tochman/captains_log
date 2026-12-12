@@ -29,8 +29,9 @@ describe('error mapper (contracts/http-api.md § Error shape)', () => {
     expect(big.json().error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
-  it('leaves non-API paths unguarded (no journal functions there)', async () => {
-    const { app } = await buildTestApp((a) => a.get('/healthz', async () => 'ok'));
-    expect((await app.inject({ url: '/healthz' })).statusCode).toBe(200);
+  it('guards non-API routes too unless they are on the public list (default deny, FR-001)', async () => {
+    const { app, ownerCookie } = await buildTestApp((a) => a.get('/healthz', async () => 'ok'));
+    expect((await app.inject({ url: '/healthz' })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/healthz', headers: { cookie: ownerCookie } })).statusCode).toBe(200);
   });
 });

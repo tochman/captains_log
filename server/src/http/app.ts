@@ -3,6 +3,7 @@ import type { ErrorBody } from '@captains-log/shared';
 import type { SessionStore } from '../auth/sessions';
 import type { Logger } from '../log';
 import { HttpError } from '../errors';
+import { FAKE_CONSENT_PATH } from './routes/dev-fake-google';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -15,6 +16,13 @@ declare module 'fastify' {
 }
 
 export const SESSION_COOKIE = 'cl_session';
+
+/**
+ * The routes that answer without a session: the sign-in flow, the App Links statement Android
+ * fetches, and the development consent page (registered only with no Google project configured).
+ */
+export const isPublicRoute = (route: string) =>
+  route.startsWith('/api/auth/') || route === '/.well-known/assetlinks.json' || route === FAKE_CONSENT_PATH;
 
 export function readCookie(header: string | undefined, name: string) {
   for (const part of (header ?? '').split(';')) {
@@ -60,9 +68,13 @@ export async function buildApp(deps: {
     });
   }
 
-  // Owner-session guard on every /api route except the sign-in flow (FR-001).
+  // Owner-session guard (FR-001). Decided on the route that matched, never on the raw URL: Fastify
+  // decodes the path before matching, so `/%61pi/items` reaches the `/api/items` handler. Default
+  // deny: every matched route needs the owner session unless it is on PUBLIC_ROUTES. A path that
+  // matches no route is a plain 404.
   app.addHook('onRequest', async (req, reply) => {
-    if (!req.url.startsWith('/api/') || req.url.startsWith('/api/auth/')) return;
+    const route = req.routeOptions.url;
+    if (route === undefined || isPublicRoute(route)) return;
     req.ownerSession = deps.sessions.verify(readCookie(req.headers.cookie, SESSION_COOKIE));
     if (!req.ownerSession) return reply.code(401).send(unauthenticated);
   });

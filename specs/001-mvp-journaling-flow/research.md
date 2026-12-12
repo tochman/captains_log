@@ -96,7 +96,7 @@ The ports are fixed; only adapters vary ([contracts/provider-ports.md](contracts
 **Decision**:
 - **Vitest** everywhere. The app is Vite-based (CLAUDE.md §5), and using the same runner on the server keeps one config style.
 - `@vitest/coverage-v8` with `thresholds: {statements: 85, branches: 85, functions: 85, lines: 85}` per workspace.
-- **Coverage exclusions**, documented in config: `app/android/**` (generated) and `server/src/main.ts` (wiring only, exercised by an integration smoke test).
+- **Coverage exclusions**, documented in config: `app/android/**` (generated) and `server/src/main.ts` (only starts the server; the wiring in `server/src/compose.ts` is covered by `composition-root.test.ts`).
 - Testing Library + `vitest-axe` for UI and a11y assertions.
 - Fastify `inject()` for HTTP.
 - A log-capture test fails if any synthetic marker string from fixtures reaches the log output (SC-005).

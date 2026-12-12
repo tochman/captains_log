@@ -6,9 +6,9 @@
 
 > Allow the user to manage journal content through simple spoken commands as part of the initial MVP. The supported command set covers creating a new entry, adding a supplementary update to an existing entry, finding journal content, editing a selected paragraph and deleting a selected paragraph. Commands that change existing content must be resolved against the latest document structure, previewed and applied safely.
 
-**Stories:** US-0401, US-0403, US-0404, US-0405
+**Stories:** US-0401, US-0403, US-0404, US-0405, US-0406
 
-**Status (2026-12-12):** 📋 US-0401 planned. 📋 US-0403 planned. 📋 US-0404 planned. 📋 US-0405 planned.
+**Status (2026-12-12):** 📋 US-0401 planned. 📋 US-0403 planned. 📋 US-0404 planned. 📋 US-0405 planned. 📋 US-0406 planned.
 
 ## User Stories
 
@@ -74,6 +74,28 @@
   - [ ] The application verifies the current document revision before applying the change and confirms success only after the update is accepted.
   - [ ] The journal document is not given extra “Supplementary” headings or labels solely to represent this command.
 - **Dependencies:** US-0401, US-0304, US-0303
+
+
+**US-0406: Create a journal entry for a specified past date** 📋 Planned
+
+- **MVP scope:** Required. The user can assign a new entry to a date other than the current date, including dates in earlier months or years.
+- As a **journal user**, in order to **record something that happened on an earlier date**, I would like to **say which date the new journal entry belongs to and have it saved under that date**.
+- **Epic:** EPIC-04
+- **Priority:** High
+- **Complexity:** High
+- **Acceptance Criteria:**
+  - [ ] The user can state a target date as part of a spoken command to create a new, separate journal entry, for example: “Create a journal entry for 14 October 2024.”
+  - [ ] The specified journal date, not the recording date or save date, determines the date heading and the year/month journal document in which the entry is stored.
+  - [ ] The feature supports dates in the past across existing journal years and months, not only the current month or a short recent period.
+  - [ ] If the required year/month document does not yet exist, the application uses the established journal organisation to locate or create the correct document without creating duplicates.
+  - [ ] The entry is inserted under the correct date marker in chronological order, preserving the journal's newest-day-first structure. If entries already exist for that date, the new entry is appended after them.
+  - [ ] The review step clearly displays the target journal date before saving. The user can correct the date before approving the entry.
+  - [ ] If the spoken date is incomplete, ambiguous or could refer to more than one calendar date, the application asks a concise clarification question; it never silently assumes a year or interprets an ambiguous numeric date.
+  - [ ] Relative date expressions such as “last Tuesday” are accepted only when they can be resolved unambiguously using the user's configured journal timezone and a clearly established reference date.
+  - [ ] The date assigned to the entry is kept separate from technical timestamps such as recording, processing and save timestamps; those timestamps must not change the journal date.
+  - [ ] Existing journal entries and manually written content are preserved. The application reads the latest document structure and handles revision conflicts safely before inserting the entry.
+  - [ ] The application confirms success only after Google Docs confirms that the entry was saved in the intended month document and under the intended date.
+- **Dependencies:** US-0401, US-0302, US-0303, US-0304
 
 ## MVP command scope
 

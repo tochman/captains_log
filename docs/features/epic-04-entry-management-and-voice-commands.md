@@ -76,7 +76,7 @@
 - **Dependencies:** US-0401, US-0304, US-0303
 
 
-**US-0406: Create a journal entry for a specified past date** 📋 Planned
+**US-0406: Create a journal entry for a specified past date** 📋 Planned, spec 009 (the date said at the start of the recording and a date control in the review; the general command layer stays US-0401)
 
 - **MVP scope:** Required. The user can assign a new entry to a date other than the current date, including dates in earlier months or years.
 - As a **journal user**, in order to **record something that happened on an earlier date**, I would like to **say which date the new journal entry belongs to and have it saved under that date**.

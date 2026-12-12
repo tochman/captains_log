@@ -110,6 +110,57 @@ describe('recorder (FR-008–FR-010)', () => {
   });
 });
 
+describe('interruptions that do not background the app (FR-010)', () => {
+  function rig() {
+    const track = { stop: vi.fn(), onended: null as null | (() => void) };
+    const mrs: FakeMediaRecorder[] = [];
+    const recorder = createRecorder({
+      getUserMedia: async () => ({ getTracks: () => [track] }) as unknown as MediaStream,
+      createMediaRecorder: () => {
+        const mr = new FakeMediaRecorder();
+        mrs.push(mr);
+        return mr as unknown as MediaRecorder;
+      },
+      onAppBackground: () => () => {},
+      setTimer: () => 1,
+      clearTimer: () => {},
+    });
+    const interrupted = vi.fn();
+    recorder.on('interrupted', interrupted);
+    return { recorder, track, mr: () => mrs[0]!, interrupted };
+  }
+
+  it('a microphone that ends (taken by a call or another app) is an interruption, not a captured recording', async () => {
+    const { recorder, track, interrupted } = rig();
+    await recorder.start();
+    track.onended!();
+    expect(interrupted).toHaveBeenCalledOnce();
+    expect(recorder.state()).toBe('idle');
+    await expect(recorder.stop()).rejects.toThrow('not recording');
+  });
+
+  it('a MediaRecorder error is an interruption too', async () => {
+    const { recorder, mr, interrupted } = rig();
+    await recorder.start();
+    (mr() as unknown as { onerror: () => void }).onerror();
+    expect(interrupted).toHaveBeenCalledOnce();
+    expect(recorder.state()).toBe('idle');
+  });
+
+  it('reports one interruption however many signals arrive, and none once the recording is stopped', async () => {
+    const { recorder, track, mr, interrupted } = rig();
+    await recorder.start();
+    track.onended!();
+    (mr() as unknown as { onerror: () => void }).onerror();
+    expect(interrupted).toHaveBeenCalledOnce();
+
+    await recorder.start();
+    await recorder.stop();
+    track.onended?.();
+    expect(interrupted).toHaveBeenCalledOnce(); // the normal stop ended the track; that is not an interruption
+  });
+});
+
 describe('voice level for the waveform (owner request 2026-12-11)', () => {
   it('reports the live microphone level while recording and 0 otherwise, and closes the meter at stop', async () => {
     const close = vi.fn();
@@ -131,6 +182,32 @@ describe('voice level for the waveform (owner request 2026-12-11)', () => {
     await recorder.stop();
     expect(close).toHaveBeenCalledOnce();
     expect(recorder.level()).toBe(0);
+  });
+
+  it('still records when the meter fails after it has started: the level reads 0 and the recording is intact (FR-009a)', async () => {
+    let broken = false;
+    const recorder = createRecorder({
+      getUserMedia: async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream,
+      createMediaRecorder: () => new FakeMediaRecorder() as unknown as MediaRecorder,
+      onAppBackground: () => () => {},
+      setTimer: () => 1,
+      clearTimer: () => {},
+      createLevelMeter: () => ({
+        level: () => {
+          if (broken) throw new Error('analyser closed');
+          return 0.5;
+        },
+        close: () => {
+          throw new Error('already closed'); // closing a dead meter must not lose the recording either
+        },
+      }),
+    });
+    await recorder.start();
+    expect(recorder.level()).toBe(0.5);
+    broken = true;
+    expect(() => recorder.level()).not.toThrow();
+    expect(recorder.level()).toBe(0);
+    expect((await recorder.stop()).audio.size).toBeGreaterThan(0);
   });
 
   it('still records when the meter cannot start', async () => {

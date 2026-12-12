@@ -242,10 +242,10 @@ index e4779e2..5be1ad1 100644
          cmake {
              path = file("src/main/jni/whisper/CMakeLists.txt")
 diff --git a/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt b/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
-index 37ae0e9..466b3b0 100644
+index 37ae0e9..cc8fa37 100644
 --- a/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
 +++ b/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
-@@ -16,11 +16,11 @@ class WhisperContext private constructor(private var ptr: Long) {
+@@ -16,12 +16,17 @@ class WhisperContext private constructor(private var ptr: Long) {
          Executors.newSingleThreadExecutor().asCoroutineDispatcher()
      )
  
@@ -259,9 +259,15 @@ index 37ae0e9..466b3b0 100644
 +        Log.d(LOG_TAG, "Selecting $numThreads threads, language $language")
 +        WhisperLib.fullTranscribe(ptr, numThreads, language, data)
          val textCount = WhisperLib.getTextSegmentCount(ptr)
++        if (!printTimestamp) {
++            val bytes = java.io.ByteArrayOutputStream()
++            for (i in 0 until textCount) bytes.write(WhisperLib.getTextSegmentBytes(ptr, i))
++            return@withContext String(bytes.toByteArray(), Charsets.UTF_8)
++        }
          return@withContext buildString {
              for (i in 0 until textCount) {
-@@ -134,7 +134,7 @@ private class WhisperLib {
+                 if (printTimestamp) {
+@@ -134,9 +139,10 @@ private class WhisperLib {
          external fun initContextFromAsset(assetManager: AssetManager, assetPath: String): Long
          external fun initContext(modelPath: String): Long
          external fun freeContext(contextPtr: Long)
@@ -269,9 +275,12 @@ index 37ae0e9..466b3b0 100644
 +        external fun fullTranscribe(contextPtr: Long, numThreads: Int, language: String, audioData: FloatArray)
          external fun getTextSegmentCount(contextPtr: Long): Int
          external fun getTextSegment(contextPtr: Long, index: Int): String
++        external fun getTextSegmentBytes(contextPtr: Long, index: Int): ByteArray
          external fun getTextSegmentT0(contextPtr: Long, index: Int): Long
+         external fun getTextSegmentT1(contextPtr: Long, index: Int): Long
+         external fun getSystemInfo(): String
 diff --git a/examples/whisper.android/lib/src/main/jni/whisper/jni.c b/examples/whisper.android/lib/src/main/jni/whisper/jni.c
-index da54c81..54ba6cc 100644
+index da54c81..8b21c0c 100644
 --- a/examples/whisper.android/lib/src/main/jni/whisper/jni.c
 +++ b/examples/whisper.android/lib/src/main/jni/whisper/jni.c
 @@ -163,20 +163,21 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_freeContext(
@@ -307,3 +316,25 @@ index da54c81..54ba6cc 100644
  }
  
  JNIEXPORT jint JNICALL
+@@ -212,6 +214,21 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_getTextSegment(
+     return string;
+ }
+ 
++// Spike: a segment can end in the middle of a multi-byte character (Swedish å, ä, ö), and
++// NewStringUTF aborts the VM on invalid UTF-8. Hand back the raw bytes so Java can join the segments
++// before decoding them once.
++JNIEXPORT jbyteArray JNICALL
++Java_com_whispercpp_whisper_WhisperLib_00024Companion_getTextSegmentBytes(
++        JNIEnv *env, jobject thiz, jlong context_ptr, jint index) {
++    UNUSED(thiz);
++    struct whisper_context *context = (struct whisper_context *) context_ptr;
++    const char *text = whisper_full_get_segment_text(context, index);
++    jsize n = (jsize) strlen(text);
++    jbyteArray bytes = (*env)->NewByteArray(env, n);
++    (*env)->SetByteArrayRegion(env, bytes, 0, n, (const jbyte *) text);
++    return bytes;
++}
++
+ JNIEXPORT jlong JNICALL
+ Java_com_whispercpp_whisper_WhisperLib_00024Companion_getTextSegmentT0(
+         JNIEnv *env, jobject thiz, jlong context_ptr, jint index) {

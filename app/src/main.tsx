@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App as CapApp } from '@capacitor/app';
@@ -13,15 +13,16 @@ import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
 import { createReminderKeeper } from './notifications/keep-current';
 import { ReminderStatus } from './notifications/ReminderStatus';
-import { Pending as PendingScreen } from './screens/Pending';
-import { Flags } from './screens/Flags';
+import { createTurnOnReminders } from './notifications/turn-on';
+import { createAppLinkListener } from './auth/listen-app-link';
+import { JournalScreen } from './screens/JournalScreen';
 import { Privacy } from './screens/Privacy';
-import { Button } from './ui/Button';
 import { JournalFlow } from './screens/JournalFlow';
 import { AccountScreen, AuthGate, type Account } from './screens/SignIn';
 import { Splash } from './ui/Splash';
 
-// Composition root: real browser/Capacitor dependencies (not unit-tested; see vitest coverage exclude).
+// Composition root: builds the real browser and Capacitor dependencies and hands them to screens and
+// modules that are tested with fakes. It holds no logic of its own (see the coverage exclude).
 const baseUrl = import.meta.env.VITE_API_BASE_URL || location.origin;
 const api = createApiClient(baseUrl);
 const recorder = createRecorder({
@@ -36,26 +37,19 @@ const recorder = createRecorder({
   createLevelMeter: (s) => createLevelMeter(s),
 });
 
-// Google blocks OAuth in WebViews, so it runs in Custom Tabs and returns through the App Link.
-// In a plain browser (local development) the same tab navigates and returns to /app/oauth-return.
+// Sign-in runs in Custom Tabs and returns through the App Link (createAppLinkListener).
 const native = Capacitor.isNativePlatform();
-const openBrowser = (url: string) =>
-  native ? Browser.open({ url }) : Promise.resolve(location.assign(url));
-const onAppLink = (cb: (url: string) => void) => {
-  if (!native) {
-    if (location.pathname === '/app/oauth-return') {
-      const url = location.href;
-      history.replaceState(null, '', '/'); // drop the single-use code from the address bar
-      cb(url);
-    }
-    return () => {};
-  }
-  const handle = CapApp.addListener('appUrlOpen', ({ url }) => {
-    void Browser.close().catch(() => {}); // not supported on every platform
-    cb(url);
-  });
-  return () => void handle.then((h) => h.remove());
-};
+const openBrowser = (url: string) => (native ? Browser.open({ url }) : Promise.resolve(location.assign(url)));
+const onAppLink = createAppLinkListener({
+  native,
+  location,
+  history,
+  onUrlOpen: (cb) => {
+    const handle = CapApp.addListener('appUrlOpen', ({ url }) => cb(url));
+    return () => void handle.then((h) => h.remove());
+  },
+  closeBrowser: () => Browser.close(),
+});
 
 // Local plugin in android/app/src/main/java (AppSettingsPlugin): opens this app's page in the system settings.
 const AppSettings = registerPlugin<{ open: () => Promise<void> }>('AppSettings');
@@ -77,12 +71,11 @@ const reminders = createReminderKeeper({
     return () => void handle.then((h) => h.remove());
   },
 });
-// Asks for notification permission; if Android will not ask again, opens this app's settings page.
-async function turnOnReminders() {
-  const { display } = await LocalNotifications.requestPermissions();
-  if (display !== 'granted') await openAppSettings?.();
-  await reminders.refresh();
-}
+const turnOnReminders = createTurnOnReminders({
+  requestPermissions: () => LocalNotifications.requestPermissions(),
+  openSettings: openAppSettings,
+  refresh: () => reminders.refresh(),
+});
 
 const uploadLocal = () => uploadLocalRecordings(api, local);
 void uploadLocal().catch(() => {}); // recordings kept after an interrupted upload (US3); listed on Pending if still here
@@ -114,36 +107,18 @@ function Settings() {
 }
 function Journal() {
   const account = useAccount();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [localCount, setLocalCount] = useState(0);
-  const [reloads, setReloads] = useState(0); // an acknowledged flag resumes paused entries: reload the list
-  useEffect(() => void listLocal().then((ids) => setLocalCount(ids.length)), [openId]);
-  if (openId) {
-    return (
-      <>
-        <Button onClick={() => setOpenId(null)}>Back to Journal</Button>
-        <JournalFlow api={api} recorder={recorder} local={local} resumeId={openId} onItemsChanged={() => void reminders.refresh()} />
-      </>
-    );
-  }
   return (
-    <>
-      <PendingScreen
-        key={reloads}
-        api={api}
-        audio={keptAudio}
-        onOpen={setOpenId}
-        localCount={localCount}
-        uploadLocal={async () => {
-          await uploadLocal();
-          setLocalCount((await listLocal()).length);
-        }}
-        syncReminders={(items) => syncReminders(items, LocalNotifications)}
-        onLoaded={() => void account?.refresh()}
-      >
-        <Flags api={api} onChange={() => setReloads((n) => n + 1)} />
-      </PendingScreen>
-    </>
+    <JournalScreen
+      api={api}
+      recorder={recorder}
+      local={local}
+      audio={keptAudio}
+      listLocal={listLocal}
+      uploadLocal={uploadLocal}
+      syncReminders={(items) => syncReminders(items, LocalNotifications)}
+      refreshAccount={async () => void (await account?.refresh())}
+      onItemsChanged={() => void reminders.refresh()}
+    />
   );
 }
 

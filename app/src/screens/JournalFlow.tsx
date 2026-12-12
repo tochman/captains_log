@@ -10,7 +10,7 @@ import { ScreenTitle } from '../ui/ScreenTitle';
 import { StatusBadge, type StatusState } from '../ui/StatusBadge';
 
 type Api = Pick<ApiClient, 'uploadAudio' | 'getItem' | 'getReview' | 'approve' | 'discard'>;
-type Local = {
+export type Local = {
   saveLocal: (id: string, a: Blob) => Promise<void>;
   /** The server has it: keep the phone copy for playback until saved or discarded. */
   markReceived: (id: string) => Promise<void>;

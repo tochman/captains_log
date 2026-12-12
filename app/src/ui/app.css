@@ -308,3 +308,13 @@
 .cl-index__gone { display: block; min-height: 48px; padding: 0.75rem; box-sizing: border-box; color: var(--cl-text-muted); overflow-wrap: anywhere; }
 .cl-index__tag { color: var(--cl-text-muted); }
 @media (prefers-reduced-motion: reduce) { .cl-index__toggle::after { transition: none; } }
+
+/* Settings › Transcription (spec 007): the speech models and the switches. Tokens only. */
+.cl-models { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.5rem; }
+.cl-models__item { display: grid; gap: 0.35rem; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--cl-panel-raised); }
+.cl-progress { width: 100%; height: 0.75rem; accent-color: var(--cl-accent); }
+.cl-switches { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
+.cl-switch { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; padding: 0.25rem 0; cursor: pointer; }
+.cl-switch input { width: 1.5rem; height: 1.5rem; accent-color: var(--cl-accent); flex: none; }
+.cl-transcribed-by { margin: 0; color: var(--cl-text-muted); }
+.cl-notice-line { margin: 0; border-left: 6px solid var(--cl-segment); padding-left: 0.75rem; }

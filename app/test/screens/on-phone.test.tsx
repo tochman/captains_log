@@ -99,3 +99,48 @@ describe('recordings on this phone (FR-012a, FR-038, FR-039, T143)', () => {
     expect(s.onChanged).toHaveBeenCalled();
   });
 });
+
+describe('recordings on this phone go through the same road as the Record screen (spec 007)', () => {
+  function withDeliver(deliver: (id: string, audio: Blob) => Promise<unknown>, over: { held?: string[]; queued?: string[] } = {}) {
+    const calls: string[] = [];
+    const local = {
+      loadLocal: vi.fn(async () => blob),
+      saveLocal: vi.fn(async () => void calls.push('saveLocal')),
+      deleteLocal: vi.fn(async () => {}),
+      markReceived: vi.fn(async () => void calls.push('markReceived')),
+    };
+    const api = { uploadAudio: vi.fn() };
+    const d = vi.fn(async (id: string, audio: Blob) => (calls.push('deliver'), deliver(id, audio)));
+    const onUploaded = vi.fn();
+    render(<OnPhone held={over.held ?? [HELD]} queued={over.queued ?? [QUEUED]} local={local} api={api as never} deliver={d as never} onUploaded={onUploaded} onChanged={vi.fn()} />);
+    return { local, api, d, calls, onUploaded };
+  }
+
+  it('delivers a submitted held recording (the phone first, the cloud if it cannot) instead of uploading it', async () => {
+    const s = withDeliver(async () => ({ via: 'phone' }));
+    await userEvent.click(within(row(HELD)).getByRole('button', { name: 'Submit for transcription' }));
+    await waitFor(() => expect(s.onUploaded).toHaveBeenCalledWith(HELD, 'held'));
+    expect(s.calls).toEqual(['saveLocal', 'deliver']); // delivery marks it received itself
+    expect(s.d).toHaveBeenCalledWith(HELD, blob);
+    expect(s.api.uploadAudio).not.toHaveBeenCalled();
+  });
+
+  it('delivers a queued recording again, so a recording that was waiting to be transcribed carries on after a restart', async () => {
+    const s = withDeliver(async () => ({ via: 'phone' }));
+    await userEvent.click(within(row(QUEUED)).getByRole('button', { name: 'Upload again' }));
+    await waitFor(() => expect(s.onUploaded).toHaveBeenCalledWith(QUEUED, 'queued'));
+    expect(s.calls).toEqual(['deliver']);
+    expect(s.api.uploadAudio).not.toHaveBeenCalled();
+  });
+
+  it('says so in plain words when delivery fails, and keeps the recording', async () => {
+    const s = withDeliver(async () => {
+      throw new ApiError('NETWORK', 'RETRY', 0, 'No connection. Check your network and try again.');
+    });
+    await userEvent.click(within(row(QUEUED)).getByRole('button', { name: 'Upload again' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No connection. Check your network and try again.');
+    expect(s.local.deleteLocal).not.toHaveBeenCalled();
+    expect(s.onUploaded).not.toHaveBeenCalled();
+  });
+});
+

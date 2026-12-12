@@ -31,7 +31,7 @@ vi.mock('@capacitor/filesystem', () => ({
   },
 }));
 
-const { saveLocal, loadLocal, deleteLocal, listLocal, markReceived, listKept, pruneKept, holdLocal, listHeld } = await import('../../src/capture/local-audio');
+const { saveLocal, loadLocal, deleteLocal, listLocal, markReceived, listKept, pruneKept, holdLocal, listHeld, saveTranscript, loadTranscript, queuedRecordingPath } = await import('../../src/capture/local-audio');
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -123,3 +123,39 @@ describe('stopped but not yet submitted (T133, T143)', () => {
     expect(await listHeld()).toEqual([]);
   });
 });
+
+describe('a transcript kept until the server has it (spec 007)', () => {
+  beforeEach(() => files.clear());
+
+  it('is kept only in app-private storage, so a failed upload sends the text again without transcribing again', async () => {
+    await saveTranscript(ID, { text: 'Fictional words, with åäö.', language: 'sv' });
+    expect([...files.keys()]).toEqual([`pending-transcript/${ID}.json`]);
+    expect(await loadTranscript(ID)).toEqual({ text: 'Fictional words, with åäö.', language: 'sv' });
+    expect(await loadTranscript(OTHER)).toBeNull();
+  });
+
+  it('is deleted with the recording, and once the server has the recording', async () => {
+    await saveLocal(ID, new Blob(['fictional audio']));
+    await saveTranscript(ID, { text: 'Fictional words.', language: 'en' });
+    await markReceived(ID);
+    expect(await loadTranscript(ID)).toBeNull();
+    await saveTranscript(OTHER, { text: 'Fictional words.', language: 'en' });
+    await deleteLocal(OTHER);
+    expect(await loadTranscript(OTHER)).toBeNull();
+  });
+
+  it('ignores a damaged file, as if there were no transcript', async () => {
+    files.set(`pending-transcript/${ID}.json`, btoa('not json'));
+    expect(await loadTranscript(ID)).toBeNull();
+  });
+});
+
+describe('where the speech engine finds a recording (spec 007)', () => {
+  beforeEach(() => files.clear());
+  it('is the queued recording\'s own path, which exists once it has been queued', async () => {
+    await saveLocal(ID, new Blob(['fictional audio']));
+    expect(queuedRecordingPath(ID)).toBe(`pending-audio/${ID}.webm`);
+    expect(files.has(queuedRecordingPath(ID))).toBe(true);
+  });
+});
+

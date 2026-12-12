@@ -7,7 +7,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from './App';
 import { createApiClient } from './api/client';
 import { createRecorder } from './capture/recorder';
-import { saveLocal, holdLocal, deleteLocal, listLocal, listHeld, loadLocal, markReceived, listKept, pruneKept } from './capture/local-audio';
+import { saveLocal, holdLocal, deleteLocal, listLocal, listHeld, loadLocal, markReceived, listKept, pruneKept, saveTranscript, loadTranscript, queuedRecordingPath } from './capture/local-audio';
 import { createLevelMeter } from './capture/level-meter';
 import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
@@ -21,6 +21,14 @@ import { Privacy } from './screens/Privacy';
 import { JournalFlow } from './screens/JournalFlow';
 import { AccountScreen, AuthGate, type Account } from './screens/SignIn';
 import { Splash } from './ui/Splash';
+import { SettingsTranscription } from './screens/SettingsTranscription';
+import { TranscriptionOffer } from './screens/TranscriptionOffer';
+import { createDeliverer } from './transcribe/deliver';
+import { createModelManager } from './transcribe/manager';
+import { createNativeEngine, type TranscribePlugin } from './transcribe/native-engine';
+import { createOfferFlag } from './transcribe/offer';
+import { createSettingsStore } from './transcribe/settings';
+import { createLocalTranscriber } from './transcribe/transcriber';
 
 // Composition root: builds the real browser and Capacitor dependencies and hands them to screens and
 // modules that are tested with fakes. It holds no logic of its own (see the coverage exclude).
@@ -59,6 +67,19 @@ const AppSettings = registerPlugin<{ open: () => Promise<void> }>('AppSettings')
 const openAppSettings = native ? () => AppSettings.open() : undefined;
 
 const local = { saveLocal, holdLocal, deleteLocal, listLocal, loadLocal, markReceived };
+
+// Transcribing on the phone (spec 007): the native plugin (Android) behind the engine port, the owner's
+// choices, the models, and the one road every recording takes to the server: the phone first, the cloud if it cannot.
+const transcriptionSettings = createSettingsStore(localStorage);
+const engine = createNativeEngine(native ? registerPlugin<TranscribePlugin>('Transcribe') : null);
+const modelManager = createModelManager({ engine, settings: transcriptionSettings });
+const deliver = createDeliverer({
+  api,
+  local: { markReceived, saveTranscript, loadTranscript },
+  transcriber: createLocalTranscriber({ engine, settings: transcriptionSettings.get }),
+  recordingPath: queuedRecordingPath,
+});
+const transcriptionOffer = createOfferFlag(localStorage);
 // Kept recordings for playback on Journal; copies of entries no longer pending are deleted here.
 const keptAudio = {
   kept: async (pendingIds: string[]) => (await pruneKept(pendingIds), listKept()),
@@ -82,7 +103,7 @@ const turnOnReminders = createTurnOnReminders({
 
 // Recordings on the phone that the server does not have yet: counted for the attention badge, and the
 // upload queue is tried at start-up and again every time the app returns to the front (US3, FR-012).
-const uploadLocal = () => uploadLocalRecordings(api, local);
+const uploadLocal = () => uploadLocalRecordings(api, local, deliver);
 void uploadLocal().catch(() => {});
 const unsent = createUnsentTracker({
   listHeld,
@@ -105,6 +126,7 @@ function Record() {
       api={api}
       recorder={recorder}
       local={local}
+      deliver={deliver}
       openAppSettings={openAppSettings}
       onItemsChanged={() => void reminders.refresh()}
       onLocalChanged={() => void unsent.refresh()}
@@ -116,6 +138,7 @@ function Settings() {
   return account ? (
     <>
       <AccountScreen account={account} />
+      <SettingsTranscription manager={modelManager} settings={transcriptionSettings} />
       <Privacy api={api} />
     </>
   ) : null;
@@ -135,6 +158,7 @@ function Journal() {
       onItemsChanged={() => void reminders.refresh()}
       onLocalChanged={() => void unsent.refresh()}
       openLink={openLink}
+      deliver={deliver}
     />
   );
 }
@@ -160,6 +184,7 @@ function SignedIn({ account }: { account: Account }) {
           <>
             {account.notice}
             <ReminderStatus keeper={reminders} turnOn={turnOnReminders} />
+            <TranscriptionOffer manager={modelManager} settings={transcriptionSettings} offer={transcriptionOffer} />
           </>
         }
         owner={account.name}

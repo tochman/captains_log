@@ -166,3 +166,25 @@ describe('journal index (spec 005)', () => {
   });
 });
 
+describe('transcript from the phone (spec 007)', () => {
+  it('sends only the text and its language as JSON with PUT, and reads who transcribed', async () => {
+    const fetchImpl = vi.fn(async () => json(202, { id: ID, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE', transcribedBy: 'PHONE' }));
+    const api = createApiClient('https://example.test', fetchImpl);
+    const status = await api.uploadTranscript(ID, 'Fictional words.', 'sv');
+    expect(status.transcribedBy).toBe('PHONE');
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`https://example.test/api/items/${ID}/transcript`);
+    expect(init.method).toBe('PUT');
+    expect(new Headers(init.headers).get('content-type')).toBe('application/json');
+    expect(JSON.parse(init.body as string)).toEqual({ text: 'Fictional words.', language: 'sv' });
+  });
+  it('reads an older server\'s item as transcribed in the cloud', async () => {
+    const api = createApiClient('', async () => json(200, { id: ID, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE' }));
+    expect((await api.getItem(ID)).transcribedBy).toBe('CLOUD');
+  });
+  it('turns a conflict into an ApiError the caller can tell apart', async () => {
+    const api = createApiClient('', async () => json(409, { error: { code: 'CONFLICT', message: 'This entry already started from a recording.', action: 'NONE' } }));
+    await expect(api.uploadTranscript(ID, 'x', 'en')).rejects.toMatchObject({ code: 'CONFLICT', status: 409 });
+  });
+});
+

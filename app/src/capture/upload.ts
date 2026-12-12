@@ -12,16 +12,25 @@ type Local = {
  * (US3 scenario 1). Once the server confirms receipt the copy is kept for playback (not queued
  * again); when it answers that it already handled that recording (409 on a tombstoned id) it is deleted.
  */
-export async function uploadLocalRecordings(api: Pick<ApiClient, 'uploadAudio'>, local: Local) {
+export async function uploadLocalRecordings(
+  api: Pick<ApiClient, 'uploadAudio'>,
+  local: Local,
+  /** The same road as the Record screen (spec 007): the phone first, the cloud if it cannot. It marks the recording received itself. */
+  deliver?: (id: string, audio: Blob) => Promise<unknown>,
+) {
   let uploaded = 0;
   let remaining = 0;
   for (const id of await local.listLocal()) {
     const audio = await local.loadLocal(id);
     if (!audio) continue;
     try {
-      await api.uploadAudio(id, audio);
+      if (deliver) {
+        await deliver(id, audio);
+      } else {
+        await api.uploadAudio(id, audio);
+        await local.markReceived(id);
+      }
       uploaded++;
-      await local.markReceived(id);
     } catch (e) {
       if ((e as { code?: string }).code === 'CONFLICT') await local.deleteLocal(id);
       else remaining++;

@@ -20,7 +20,7 @@ const item: PendingListItem = {
 };
 const flag = { documentId: 'd1', flaggedAt: '2026-12-11T10:00:00.000Z', modifiedTime: null, modifiedByOwner: false, historyMayBeIncomplete: true as const };
 
-function setup(over: { flags?: unknown[]; held?: string[]; queued?: string[] } = {}) {
+function setup(over: { flags?: unknown[]; held?: string[]; queued?: string[]; deliver?: (id: string, audio: Blob) => Promise<unknown> } = {}) {
   const flags = [...(over.flags ?? [])];
   const held = [...(over.held ?? [])];
   const queued = [...(over.queued ?? [])];
@@ -49,6 +49,7 @@ function setup(over: { flags?: unknown[]; held?: string[]; queued?: string[] } =
     onItemsChanged: vi.fn(),
     onLocalChanged: vi.fn(),
     openLink: vi.fn(async () => {}),
+    ...(over.deliver ? { deliver: over.deliver } : {}),
   };
   render(<JournalScreen {...deps} />);
   return { fake: api, ...deps };
@@ -126,5 +127,12 @@ describe('the Journal screen (US3, FR-039)', () => {
     await user.click(await screen.findByRole('button', { name: 'Back to Journal' }));
     expect(await screen.findByRole('list', { name: 'Journal index' })).toBeInTheDocument();
     expect(s.fake.journalIndex).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the recordings waiting on the phone through the same road as the Record screen (spec 007)', async () => {
+    const deliver = vi.fn(async () => ({ via: 'phone' }));
+    setup({ queued: [QUEUED], deliver });
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Upload again' }));
+    await waitFor(() => expect(deliver).toHaveBeenCalledWith(QUEUED, expect.any(Blob)));
   });
 });

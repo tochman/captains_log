@@ -8,7 +8,7 @@
 
 **Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206
 
-**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1. ✅ US-0205 done, for v0.0.2. 🚧 US-0206 built for v0.0.3 and checked on the Galaxy A56; the end-to-end save through a redeployed server, the tablet and the quality numbers are still to check.
+**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1. ✅ US-0205 done, for v0.0.2. 🚧 US-0206 built for v0.0.3 and checked on the Galaxy A56; the tablet and the quality numbers are still to check.
 
 ## User Stories
 

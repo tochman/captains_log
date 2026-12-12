@@ -18,10 +18,10 @@ async function signinReturn(s: S, sub = OWNER_SUB, name?: string) {
 const codeFrom = (location: string) => new URL(location).searchParams.get('code')!;
 
 describe('US2 owner sign-in (FR-001…FR-003)', () => {
-  it('asks Google only for openid email profile (the name shown in the header), with state and S256 PKCE', async () => {
+  it('asks Google only for openid profile (the name shown in the header), with state and S256 PKCE', async () => {
     const s = await buildTestServer();
     const u = new URL(await startSignin(s));
-    expect(u.searchParams.get('scope')).toBe('openid email profile');
+    expect(u.searchParams.get('scope')).toBe('openid profile');
     expect(u.searchParams.get('code_challenge_method')).toBe('S256');
     expect(u.searchParams.get('state')!.length).toBeGreaterThanOrEqual(32);
     expect(u.searchParams.get('redirect_uri')).toBe(`${PUBLIC_URL}/api/auth/signin/callback`);

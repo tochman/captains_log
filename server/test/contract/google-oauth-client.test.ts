@@ -50,6 +50,12 @@ describe('Google OAuth client (contract against mocked HTTP)', () => {
     expect(Object.fromEntries(new URLSearchParams(init.body as string))).toMatchObject({ grant_type: 'authorization_code', code_verifier: 'v', client_secret: 'secret-1' });
   });
 
+  it('normalises the long name Google uses for the profile scope', async () => {
+    const { c } = client([[200, { id_token: idToken(good), scope: 'openid https://www.googleapis.com/auth/userinfo.profile' }]]);
+    const r = await c.exchangeCode({ code: 'c', codeVerifier: 'v', redirectUri: 'https://h/cb' });
+    expect(r.scopes).toEqual(['openid', 'profile']);
+  });
+
   it.each([
     ['a name claim (profile scope)', { name: '  Fictional Owner ' }, 'Fictional Owner'],
     ['no name claim', {}, null],

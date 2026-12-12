@@ -17,7 +17,7 @@ async function connect(s: S, o: { sub?: string; scopes?: string[] } = {}) {
 const tokenRow = (s: S) => s.db.prepare('SELECT * FROM google_connection').get() as Record<string, unknown>;
 
 describe('US2 Google connection (FR-004…FR-007)', () => {
-  it('requests exactly drive.file + openid email, incrementally', async () => {
+  it('requests exactly drive.file + openid (no email), incrementally', async () => {
     const s = await buildTestServer({ connected: false });
     const { url } = await connect(s);
     expect(new URL(url).searchParams.get('scope')!.split(' ').sort()).toEqual([...REQUIRED_SCOPES].sort());
@@ -46,7 +46,10 @@ describe('US2 Google connection (FR-004…FR-007)', () => {
     expect(extra.res.headers.location).toBe(`${PUBLIC_URL}/app/oauth-return?google=error`);
     expect(s.google.revokeCalls).toHaveLength(1);
     expect(tokenRow(s).status).toBe('NOT_CONNECTED');
-    const missing = await connect(s, { scopes: ['openid', 'email'] });
+    const withEmail = await connect(s, { scopes: [...REQUIRED_SCOPES, 'email'] }); // the account email is not needed (FR-005)
+    expect(withEmail.res.headers.location).toBe(`${PUBLIC_URL}/app/oauth-return?google=error`);
+    expect(tokenRow(s).refresh_token_enc).toBeNull();
+    const missing = await connect(s, { scopes: ['openid'] });
     expect(missing.res.headers.location).toBe(`${PUBLIC_URL}/app/oauth-return?google=error`);
     expect(tokenRow(s).refresh_token_enc).toBeNull();
   });

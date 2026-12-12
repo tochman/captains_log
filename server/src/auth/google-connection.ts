@@ -4,8 +4,11 @@ import type { Clock } from '../clock';
 import { ProviderError } from '../errors';
 import type { GoogleOAuth } from './oauth';
 
-/** research.md §R1, option A: the minimum set; anything more or less is refused (FR-005). */
-export const REQUIRED_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'] as const;
+/**
+ * research.md §R1, option A: the minimum set; anything more or less is refused (FR-005). `openid`
+ * stays so the grant's account `sub` can be matched to the owner; the email is not needed (ADR 0001 D4).
+ */
+export const REQUIRED_SCOPES = ['openid', 'https://www.googleapis.com/auth/drive.file'] as const;
 // Google reports an expired and a revoked grant the same way (invalid_grant), so both end as REVOKED.
 // EXPIRED stays in the contract for a distinction Google does not let us make.
 export type GoogleStatus = 'NOT_CONNECTED' | 'CONNECTED' | 'EXPIRED' | 'REVOKED';

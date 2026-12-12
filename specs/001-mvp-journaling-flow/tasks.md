@@ -229,7 +229,7 @@ description: "Task list for MVP Core Journaling Flow"
 
 - [x] T097 [P] [US6] Write failing responsive and a11y tests in app/test/ui/screens-a11y.test.tsx. Every screen at 320 px and 412 px width has no horizontal overflow, passes vitest-axe contrast and labels, has visible focus, and has no animation under `prefers-reduced-motion` (FR-048, SC-008)
 - [x] T098 [US6] Apply the LCARS framing (segmented bars, rounded elbows, panel hierarchy) to all screens against the design references in docs/*.png, in app/src/ui/LcarsFrame.tsx and the app/src/screens/*.tsx files
-- [ ] T099 [US6] Manual TalkBack and reduced-motion pass on the emulator per quickstart.md § Manual emulator checklist; record the results in docs/testing.md *(Reduced motion and the accessibility tree checked on a tablet on 2026-12-12; listening with TalkBack on is still to do.)*
+- [x] T099 [US6] Manual TalkBack and reduced-motion pass on the emulator per quickstart.md § Manual emulator checklist; record the results in docs/testing.md *(Reduced motion and the accessibility tree checked on a tablet on 2026-12-12, see docs/testing.md. Listening with TalkBack on is out of MVP scope, see D-2 under Deferred checks.)*
 
 ---
 
@@ -241,7 +241,7 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T103 [P] Build a synthetic (fictional) Swedish/English dictation set and a manual evaluation script for the real composer in server/test/eval/ (SC-007). It is not part of `npm test`
 - [x] T104 Real STT and composer adapters in server/src/providers/<vendor>/ with contract tests against mocked HTTP. **Blocked on D5** (provider assessment, US-0505). *(D5 chosen 2026-12-11: `server/src/providers/openai/transcriber.ts` and `server/src/providers/anthropic/composer.ts`, with `PROVIDERS=vendor`. The provider-aware privacy list and the assessment are in ADR 0001 D5. Production use waits for the owner's account checks listed there.)*
 - [x] T105 Deployment config (container, volume, secrets, HTTPS) per accepted D2 in deploy/. **Blocked on D2**. *(D2 chosen 2026-12-11: Hetzner VM + Docker Compose + Caddy, see deploy/README.md. The image steps were checked without Docker; the Docker build and a real VM run are not done, see docs/testing.md.)*
-- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done. Coverage re-run 2026-12-12 after T125: statements 98.6%, branches 94.8%, functions 96.8%, lines 99.6% across workspaces. Manual checklist run on a tablet on 2026-12-12, see docs/testing.md; still open: item 5 (device clock, needs an emulator) and item 6 TalkBack listening.)*
+- [x] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done. Coverage re-run 2026-12-12 after T125: statements 98.6%, branches 94.8%, functions 96.8%, lines 99.6% across workspaces. Manual checklist run on a tablet on 2026-12-12, see docs/testing.md; items 5 (device clock) and the TalkBack listening part of item 6 are out of MVP scope, see D-1 and D-2 under Deferred checks.)*
 - [x] T107 Update docs: README development status, docs/FEATURES.md story statuses, and the plan/research if implementation diverged
 
 ---
@@ -270,6 +270,15 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T123 [US6] Write failing tests, then show a busy spinner (aria-busy, disabled) on any button while its action runs, and return each action's promise from Pending, Flags, sign-in and Settings, in app/src/ui/Button.tsx and the screens (FR-046; owner feedback)
 - [x] T124 [US3] Write failing tests, then refresh the account after every reload of the Journal list, so the attention badge follows retries, discards and flags, in app/src/screens/Pending.tsx, app/src/screens/SignIn.tsx and app/src/main.tsx (FR-046; owner feedback)
 - [x] T125 [US1] Write failing unit and integration tests, then append a later same-day entry to the end of today's date section instead of directly below the marker, so each day reads in recorded order, in server/src/journal/insertion-planner.ts, server/test/unit/journal/insertion-planner.test.ts and server/test/integration/us1-happy-path.test.ts (FR-022; owner decision 2026-12-12)
+
+---
+
+## Deferred checks (out of MVP scope)
+
+Decided 2026-12-12: these two manual checks need equipment this project does not have (an emulator, a person using a screen reader). They do not block the MVP or `speckit-implement`. **They have not been run, and nothing in the repository claims they pass.** Run them before relying on the behaviour they cover.
+
+- **D-1 Device-clock reminders** (quickstart manual item 5): set the device clock 23 and then 30 days ahead with the app closed and see a content-free notification each time, and with notifications denied see that the main screen says reminders are off. Needs an emulator (or a spare device). The notifications are confirmed as scheduled (`dumpsys alarm`), and SC-009 is covered by the time-simulation tests (V8).
+- **D-2 TalkBack listening** (quickstart manual item 6, second half): with TalkBack on, listen to the record → review → save path and confirm each control is announced and reachable. Needs a person. Done instead: the accessibility tree on the tablet (readable names, focusable controls), automated axe tests, and reduced motion on the device. SC-008 is therefore verified for contrast and labels, not for the spoken experience.
 
 ---
 

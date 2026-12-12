@@ -43,7 +43,7 @@ New to servers? [SETUP-GUIDE.md](SETUP-GUIDE.md) walks through the same steps wi
    - Create an OAuth client of type *Web application*. Its redirect URIs are `https://<domain>/api/auth/signin/callback` and `https://<domain>/api/auth/google/callback`.
    - Enable the Google Docs and Google Drive APIs.
    - Add yourself as a test user on the consent screen.
-10. **The app.** Build the release APK against the domain, then install it:
+10. **The app.** Full instructions for building, installing on tablets and phones, and updating are in [DEVICE-GUIDE.md](DEVICE-GUIDE.md). In short, build the release APK against the domain, then install it:
     ```sh
     VITE_API_BASE_URL=https://<domain> npm run android -w app
     (cd app/android && ./gradlew assembleRelease -PappLinkHost=<domain>)

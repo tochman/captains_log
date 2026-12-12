@@ -8,9 +8,9 @@
 
 From v0.0.2 this epic also holds the follow-up checks and settings that v0.0.1 left open (US-0004 to US-0009), so that every released story is complete.
 
-**Stories:** US-0001, US-0002, US-0003, US-0004, US-0005, US-0006, US-0007, US-0008, US-0009
+**Stories:** US-0001, US-0002, US-0003, US-0004, US-0005, US-0006, US-0007, US-0008, US-0009, US-0010
 
-**Status (2026-12-12):** ✅ US-0001 released in v0.0.1. 📋 US-0002 planned. ✅ US-0003 released in v0.0.1. 📋 US-0004 planned, for v0.0.2. 📋 US-0005 planned, for v0.0.2. 📋 US-0006 planned, for v0.0.2. 📋 US-0007 planned, for v0.0.2. 📋 US-0008 planned, for v0.0.2. 📋 US-0009 planned, for v0.0.2.
+**Status (2026-12-12):** ✅ US-0001 released in v0.0.1. 📋 US-0002 planned. ✅ US-0003 released in v0.0.1. 📋 US-0004 planned, for v0.0.2. 📋 US-0005 planned, for v0.0.2. 📋 US-0006 planned, for v0.0.2. 📋 US-0007 planned, for v0.0.2. 📋 US-0008 planned, for v0.0.2. 📋 US-0009 planned, for v0.0.2. 📋 US-0010 planned.
 
 ## User Stories
 
@@ -123,6 +123,25 @@ From v0.0.2 this epic also holds the follow-up checks and settings that v0.0.1 l
 - **Acceptance Criteria:**
   - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles.
 - **Dependencies:** US-0304
+
+
+**US-0010: Prepare the project for public release under the MIT License** 📋 Planned
+- As a **project owner and maintainer**, in order to **publish Captain's Log as an open-source project that others can use, modify and distribute**, I would like **the repository and its release process to be ready for public distribution under the MIT License**.
+- **Epic:** EPIC-00
+- **Priority:** High
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The MIT License is present at the repository root, contains the complete approved license text and identifies the copyright holder and year(s) as explicitly confirmed by the project owner.
+  - [ ] The README clearly identifies the project as open source under the MIT License and links to the root license file.
+  - [ ] Source files, documentation, tests, design assets, images, icons, fonts and other material intended for distribution have been reviewed for ownership, permission and applicable license terms; material without a clear right to redistribute is removed, replaced or separately identified with its terms.
+  - [ ] Third-party dependencies and bundled components are inventoried and their licenses reviewed for compatibility with distribution of the project under MIT; required notices and attribution are included.
+  - [ ] The repository is reviewed for secrets, credentials, access tokens, private journal content, personal data and other material that must not be made public; sensitive material is removed and any exposed credentials are rotated where necessary.
+  - [ ] The contribution policy explains how contributions are submitted and the licensing terms under which they are contributed; the policy does not claim that contributors transfer copyright unless a separate agreement explicitly says so.
+  - [ ] The repository includes accessible contribution, code-of-conduct, security-reporting and support guidance appropriate for a public project.
+  - [ ] Setup, configuration, build, test and deployment documentation is reviewed so an external developer can understand the requirements without access to private accounts, secrets or unpublished internal material.
+  - [ ] The repository's public visibility, default branch, issue/discussion settings and release assets are checked before the public announcement; no private deployment configuration or production data is included in release artefacts.
+  - [ ] The first public release identifies the project version and links to the MIT License and relevant third-party notices.
+- **Dependencies:** US-0001, US-0003
 
 ## Outstanding Questions
 

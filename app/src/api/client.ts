@@ -109,8 +109,9 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
     uploadTranscript: (id: string, text: string, language: 'sv' | 'en') =>
       call(`/api/items/${id}/transcript`, ItemStatus.parse, json('PUT', { text, language })),
     getReview: (id: string) => call(`/api/items/${id}/review`, ReviewPayload.parse),
-    approve: (id: string, text: string) =>
-      call(`/api/items/${id}/approve`, ItemStatus.parse, json('POST', { text })),
+    /** `journalDate` (YYYY-MM-DD) is the date the entry is saved under; left out, the server uses the one it heard, else today's (spec 009). */
+    approve: (id: string, text: string, journalDate?: string) =>
+      call(`/api/items/${id}/approve`, ItemStatus.parse, json('POST', journalDate ? { text, journalDate } : { text })),
     discard: (id: string) => call(`/api/items/${id}`, none, json('DELETE', { confirm: true })),
   };
 }

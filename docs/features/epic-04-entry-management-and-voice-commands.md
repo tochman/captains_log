@@ -8,7 +8,7 @@
 
 **Stories:** US-0401, US-0403, US-0404, US-0405, US-0406
 
-**Status (2026-12-12):** 📋 US-0401 planned. 📋 US-0403 planned. 📋 US-0404 planned. 📋 US-0405 planned. 📋 US-0406 planned.
+**Status (2026-12-12):** 📋 US-0401 planned. 📋 US-0403 planned. 📋 US-0404 planned. 📋 US-0405 planned. ✅ US-0406 done, for v0.0.3 (spec 009).
 
 ## User Stories
 
@@ -76,7 +76,7 @@
 - **Dependencies:** US-0401, US-0304, US-0303
 
 
-**US-0406: Create a journal entry for a specified past date** 📋 Planned, spec 009 (the date said at the start of the recording and a date control in the review; the general command layer stays US-0401)
+**US-0406: Create a journal entry for a specified past date** ✅ Done, for v0.0.3 (spec 009)
 
 - **MVP scope:** Required. The user can assign a new entry to a date other than the current date, including dates in earlier months or years.
 - As a **journal user**, in order to **record something that happened on an earlier date**, I would like to **say which date the new journal entry belongs to and have it saved under that date**.
@@ -84,17 +84,19 @@
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] The user can state a target date as part of a spoken command to create a new, separate journal entry, for example: “Create a journal entry for 14 October 2024.”
-  - [ ] The specified journal date, not the recording date or save date, determines the date heading and the year/month journal document in which the entry is stored.
-  - [ ] The feature supports dates in the past across existing journal years and months, not only the current month or a short recent period.
-  - [ ] If the required year/month document does not yet exist, the application uses the established journal organisation to locate or create the correct document without creating duplicates.
-  - [ ] The entry is inserted under the correct date marker in chronological order, preserving the journal's newest-day-first structure. If entries already exist for that date, the new entry is appended after them.
-  - [ ] The review step clearly displays the target journal date before saving. The user can correct the date before approving the entry.
-  - [ ] If the spoken date is incomplete, ambiguous or could refer to more than one calendar date, the application asks a concise clarification question; it never silently assumes a year or interprets an ambiguous numeric date.
-  - [ ] Relative date expressions such as “last Tuesday” are accepted only when they can be resolved unambiguously using the user's configured journal timezone and a clearly established reference date.
-  - [ ] The date assigned to the entry is kept separate from technical timestamps such as recording, processing and save timestamps; those timestamps must not change the journal date.
-  - [ ] Existing journal entries and manually written content are preserved. The application reads the latest document structure and handles revision conflicts safely before inserting the entry.
-  - [ ] The application confirms success only after Google Docs confirms that the entry was saved in the intended month document and under the intended date.
+  - [x] The user can state a target date as part of a spoken command to create a new, separate journal entry, for example: “Create a journal entry for 14 October 2024.”
+  - [x] The specified journal date, not the recording date or save date, determines the date heading and the year/month journal document in which the entry is stored.
+  - [x] The feature supports dates in the past across existing journal years and months, not only the current month or a short recent period.
+  - [x] If the required year/month document does not yet exist, the application uses the established journal organisation to locate or create the correct document without creating duplicates.
+  - [x] The entry is inserted under the correct date marker in chronological order, preserving the journal's newest-day-first structure. If entries already exist for that date, the new entry is appended after them.
+  - [x] The review step clearly displays the target journal date before saving. The user can correct the date before approving the entry.
+  - [x] If the spoken date is incomplete, ambiguous or could refer to more than one calendar date, the application asks a concise clarification question; it never silently assumes a year or interprets an ambiguous numeric date.
+  - [x] Relative date expressions such as “last Tuesday” are accepted only when they can be resolved unambiguously using the user's configured journal timezone and a clearly established reference date.
+  - [x] The date assigned to the entry is kept separate from technical timestamps such as recording, processing and save timestamps; those timestamps must not change the journal date.
+  - [x] Existing journal entries and manually written content are preserved. The application reads the latest document structure and handles revision conflicts safely before inserting the entry.
+  - [x] The application confirms success only after Google Docs confirms that the entry was saved in the intended month document and under the intended date.
+- **Spec:** [specs/009-past-date-entry](../../specs/009-past-date-entry/spec.md)
+- **Status (2026-12-12):** done on the server and in the app, tested with the fake journal store and fake providers. What is covered of the voice command: a date said in a short sentence at the start of the recording (Swedish and English, read by ordinary code), plus the date control in the review; the rest of the command layer (find, edit, delete, supplementary update) stays US-0401. Weekday phrases ("last Tuesday", "förra tisdagen") are always asked about, since they mean different days to different speakers. Not run: dictating a date on a device against the real server and a test journal; see `docs/testing.md`.
 - **Dependencies:** US-0401, US-0302, US-0303, US-0304
 
 ## MVP command scope

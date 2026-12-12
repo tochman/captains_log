@@ -49,7 +49,7 @@ Disconnect: revoke at Google, then delete `refreshTokenEnc`, `grantedScopes` and
 | `PendingItem.attemptLeaseUntil` | timestamp | Nullable; while in the future, no other attempt may start (FR-035) |
 | `PendingItem.lastFailure` | enum | Nullable; see Failure categories |
 | `PendingItem.approvedAt` | timestamp | Nullable; set on approval |
-| `PendingItem.saveDate` | date (YYYY-MM-DD) | Nullable; set on approval in `Owner.timezone`; never changed afterwards |
+| `PendingItem.saveDate` | date (YYYY-MM-DD) | Nullable; **the entry's journal date** (spec 009): set on approval in `Owner.timezone` to the date the owner chose, else the date heard in the recording, else today's; never changed afterwards |
 | `PendingItem.targetDocumentId` | string | Nullable; monthly doc for `saveDate`, resolved on approval |
 | `PendingItem.savedRevisionId` | string | Nullable; revision returned by the confirmed write |
 

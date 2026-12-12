@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft
+**Status**: Implemented (2026-12-12); device check not run
 
 **Input**: User description: "Implement US-0406: Create a journal entry for a specified past date." Decided by the owner on 2026-12-12: the date can be said at the start of the recording and is then recognised and filled in; the review step always shows the date and lets the owner change it; Swedish and English; the date is read by ordinary code, not by an AI, so every reading can be tested and nothing is guessed.
 

@@ -62,6 +62,8 @@ Found and fixed in the same run (tests first):
 
 Found against the live server on the same tablet (release build, 2026-12-12): "Connect Google" and "Retry" showed "The request was not valid." Capacitor's native HTTP layer sent these body-less requests in a form Fastify refused before the route ran. The server now treats an empty or missing body as no body (T121).
 
+After that fix, Google's consent screen opened, but the app reported "Google access was not granted as needed." The authorization request asked Google to include previously granted scopes (sign-in's `profile` came back too, which the exact-scope check refuses), and Google returns a refresh token only on consent, which sign-in had already used up. Connecting Drive now asks for exactly its scopes with offline access and consent; sign-in asks for neither (T122).
+
 ## Layout and accessibility checks (US6, T097)
 
 Automated (`app/test/ui/screens-a11y.test.tsx`): axe on every screen inside the app shell (colour contrast is excluded there because jsdom has no layout), WCAG AA contrast computed from the colour tokens for every foreground/background pair in use, visible focus, motion switched off under `prefers-reduced-motion`, no CSS width above 320 px, and the decorative LCARS frame hidden from assistive tech.

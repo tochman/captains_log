@@ -41,7 +41,7 @@ export function registerAuthRoutes(app: FastifyInstance, d: AuthDeps & { session
   app.get('/api/auth/signin/start', async (_req, reply: FastifyReply) => {
     const { verifier, challenge } = pkcePair();
     const state = states.issue({ verifier });
-    return reply.redirect(d.oauth.authorizeUrl({ state, codeChallenge: challenge, redirectUri, scopes: SIGNIN_SCOPES }));
+    return reply.redirect(d.oauth.authorizeUrl({ state, codeChallenge: challenge, redirectUri, scopes: SIGNIN_SCOPES, offline: false }));
   });
 
   app.get('/api/auth/signin/callback', async (req, reply) => {

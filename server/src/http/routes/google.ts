@@ -18,7 +18,7 @@ export function registerGoogleRoutes(app: FastifyInstance, d: AuthDeps & { conne
   app.post('/api/google/connect/start', async () => {
     const { verifier, challenge } = pkcePair();
     const state = states.issue({ verifier });
-    return { url: d.oauth.authorizeUrl({ state, codeChallenge: challenge, redirectUri, scopes: [...REQUIRED_SCOPES] }) };
+    return { url: d.oauth.authorizeUrl({ state, codeChallenge: challenge, redirectUri, scopes: [...REQUIRED_SCOPES], offline: true }) };
   });
 
   app.get('/api/auth/google/callback', async (req, reply) => {

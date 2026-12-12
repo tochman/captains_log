@@ -160,6 +160,6 @@ The owner may download the larger Swedish model (KB-Whisper small), which transc
 - The app is installed outside Google Play for now (US-0603 covers distribution); the design keeps to Play's rules (data downloaded, code bundled) so that a store release is possible later.
 - The default models are those measured in spec 006: KB-Whisper base (Swedish, Apache-2.0), OpenAI Whisper `base.en` (English, MIT) and `tiny` (multilingual, MIT), all 5-bit quantised. Their licences and checksums are fixed in the app.
 - Composition still runs on the server with the language model provider, so an entry still needs a connection to be composed and saved; only transcription becomes local.
-- The spike measured the tablet only. The phone is checked as part of this feature (FR-L12).
+- The spike measured the tablet and the phone (Galaxy A56). Per spec 006, a 60 s recording takes about 11 to 16 s on the tablet and about 6 to 7 s on the phone with the default models. KB-Whisper small takes about 16 to 17 s per 42 s recording on the phone but 42 s on the tablet, so it is offered as an option, not the default.
 - Language detection quality of the small multilingual model on the owner's speech has not been measured yet; it is measured before the feature relies on it (see the plan).
 - The OpenAI transcription settings (US-0007) still matter, because the cloud path stays.

@@ -69,7 +69,7 @@ description: "Task list for on-device transcription with the cloud as fallback"
 ## Phase 5: User Story 4 - better Swedish (P3)
 
 - [ ] T024 [US4] Tests first, then the catalogue entry, the setting and the router rule: KB-Whisper small is used for Swedish only when downloaded and selected; the default otherwise
-- [ ] T025 [US4] Measure KB-Whisper small on the phone (spike harness) and record whether to offer it, in `docs/testing.md`
+- [x] T025 [US4] (DONE 2026-12-12: on the A56, KB-Whisper small takes 16 to 17 s for a 42 s recording and keeps the same quality, so it is worth offering; it is too slow on the tablet, 42 s. Recorded in specs/006-whisper-spike/results.md) Measure KB-Whisper small on the phone (spike harness) and record whether to offer it, in `docs/testing.md`
 
 ## Phase 6: Polish and documentation
 

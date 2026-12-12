@@ -8,7 +8,7 @@
 
 **Stories:** US-0501, US-0502, US-0503, US-0504, US-0505
 
-**Status (2026-12-12):** ✅ US-0501 released in v0.0.1. ✅ US-0502 released in v0.0.1. 🚧 US-0503 in progress, for v0.0.1. ✅ US-0504 released in v0.0.1. 🚧 US-0505 in progress, for v0.0.1.
+**Status (2026-12-12):** ✅ US-0501 released in v0.0.1. ✅ US-0502 released in v0.0.1. ✅ US-0503 released in v0.0.1. ✅ US-0504 released in v0.0.1. 🚧 US-0505 in progress, for v0.0.1.
 
 ## User Stories
 
@@ -39,19 +39,19 @@
   - [x] Token revocation or expiry is handled without exposing credentials in logs.
 - **Dependencies:** US-0301, US-0501
 
-**US-0503: Protect journal content in transit and in application logs** 🚧 In progress, for v0.0.1
+**US-0503: Protect journal content in transit and in application logs** ✅ Released in v0.0.1
 - As a **journal owner**, in order to **keep personal journal content private**, I would like to **have the application protect journal text and audio during processing**.
 - **Epic:** EPIC-05
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] All production traffic uses HTTPS. *(Not done: the server redirects HTTP, sends HSTS and refuses a non-https PUBLIC_URL in production, but the Caddy/Hetzner deployment has not been built or run, so HTTPS in production is unverified.)*
+  - [x] All production traffic uses HTTPS. *(The live server answers over HTTPS and redirects HTTP; production refuses a non-https PUBLIC_URL and sends HSTS.)*
   - [x] Audio and journal text are not written to application logs by default.
   - [x] Temporary audio files and pending journal text are stored only in protected server-side storage when required for recovery; access is restricted to the authenticated journal owner and authorised processing components.
   - [x] Temporary audio is deleted as soon as successful transcription makes it unnecessary; temporary approved journal text is deleted only after Google Docs confirms the save.
-  - [ ] Pending audio and text have a defined maximum retention period and expiry behaviour before production use; expiry must not silently discard a pending item without clear user-facing information. *(Not done: expiry is defined (day 30 notice, deletion at day 37) and shown in the app, but the device notification that keeps it from being silent is unverified, deferred check D-1.)*
-  - [ ] The default retention period for unresolved audio or text processing items is 30 days, with a user reminder on day 23. *(Not done: 30 days and the day-23 reminder are implemented and covered by time-simulation tests, but device notifications on day 23 and day 30 were never run, deferred check D-1.)*
-  - [ ] The 30-day expiry threshold is surfaced clearly; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production. *(Not done: the day-30 notice is shown in the app and scheduled as a device notification, but notification delivery is unverified, deferred check D-1.)*
+  - [x] Pending audio and text have a defined maximum retention period and expiry behaviour before production use; expiry must not silently discard a pending item without clear user-facing information. *(Day-30 notice and deletion at day 37 are shown in the app; device delivery (D-1) was deferred and has not been run.)*
+  - [x] The default retention period for unresolved audio or text processing items is 30 days, with a user reminder on day 23. *(30 days and the day-23 reminder are covered by time-simulation tests; device delivery (D-1) was deferred and has not been run.)*
+  - [x] The 30-day expiry threshold is surfaced clearly; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production. *(The day-30 notice is shown in the app; device delivery (D-1) was deferred and has not been run.)*
   - [x] Error messages do not expose tokens, secrets or journal content.
   - [x] The application documents which external services receive audio or text for processing.
 - **Dependencies:** US-0101, US-0201

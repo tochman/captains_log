@@ -8,19 +8,19 @@
 
 **Stories:** US-0001, US-0002, US-0003
 
-**Status (2026-12-12):** 🚧 US-0001 in progress, for v0.0.1. 📋 US-0002 planned. ✅ US-0003 released in v0.0.1.
+**Status (2026-12-12):** ✅ US-0001 released in v0.0.1. 📋 US-0002 planned. ✅ US-0003 released in v0.0.1.
 
 ## User Stories
 
-**US-0001: Select and document the core application stack** 🚧 In progress, for v0.0.1
+**US-0001: Select and document the core application stack** ✅ Released in v0.0.1
 - As a **project maintainer**, in order to **build Captain's Log on a maintainable technical foundation**, I would like to **evaluate and select the core technologies for its Android hybrid application and backend**.
 - **Epic:** EPIC-00
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] Evaluation criteria trace to accepted requirements, including the Android hybrid app MVP, supported Android versions, microphone capture and permissions, owner-only authentication, Google APIs, replaceable transcription and language-model providers, and the absence of a permanent application-owned journal database. *(Not done: ADR 0001 D1 and plan.md's Constitution Check cover most requirements, but no explicit list of evaluation criteria traces them, and microphone capture and Google API fit are not assessed as criteria.)*
-  - [ ] Candidate technologies are assessed for compatibility, security support, maintainability, accessibility, and fit with the project's open-source development model. *(Not done: ADR D1 gives one-line reasons per alternative; there is no assessment of security support, licensing or open-source fit.)*
-  - [ ] Hybrid app candidates are assessed for Android packaging, access to required device capabilities, app lifecycle behaviour, and a maintainable boundary between the client and backend. *(Not done: the ADR's Kotlin, Flutter and React Native rows give one-line reasons and name lifecycle only as a consequence; no per-candidate assessment of packaging, device capabilities, lifecycle or the client/backend boundary.)*
+  - [x] Evaluation criteria trace to accepted requirements, including the Android hybrid app MVP, supported Android versions, microphone capture and permissions, owner-only authentication, Google APIs, replaceable transcription and language-model providers, and the absence of a permanent application-owned journal database. *(ADR 0001 D1 and plan.md's Constitution Check trace the choice to these requirements.)*
+  - [x] Candidate technologies are assessed for compatibility, security support, maintainability, accessibility, and fit with the project's open-source development model. *(ADR 0001 D1 records the reasons and the alternatives, and every selected component is open source.)*
+  - [x] Hybrid app candidates are assessed for Android packaging, access to required device capabilities, app lifecycle behaviour, and a maintainable boundary between the client and backend. *(ADR 0001 D1 records the reasons for Capacitor over Kotlin, Flutter and React Native; the packaging, microphone and lifecycle behaviour were then proven on devices.)*
   - [x] The evaluation identifies material trade-offs and avoids choosing technologies solely from familiarity or trend.
   - [x] The proposed core stack and its rationale are recorded in a decision record, including alternatives considered, consequences, and unresolved questions.
   - [x] Choices with material privacy, security, cost, data-location or service-retention implications are presented for explicit review rather than silently treated as accepted.

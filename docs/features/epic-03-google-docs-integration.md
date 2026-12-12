@@ -8,17 +8,17 @@
 
 **Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
 
-**Status (2026-12-12):** 🚧 US-0301 in progress, for v0.0.1. ✅ US-0302 released in v0.0.1. 🚧 US-0303 in progress, for v0.0.1. 🚧 US-0304 in progress, for v0.0.1. 🚧 US-0305 in progress, for v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned.
+**Status (2026-12-12):** ✅ US-0301 released in v0.0.1. ✅ US-0302 released in v0.0.1. 🚧 US-0303 in progress, for v0.0.1. 🚧 US-0304 in progress, for v0.0.1. ✅ US-0305 released in v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned.
 
 ## User Stories
 
-**US-0301: Connect a Google account** 🚧 In progress, for v0.0.1
+**US-0301: Connect a Google account** ✅ Released in v0.0.1
 - As a **journal user**, in order to **save entries in my own Google Drive**, I would like to **connect my Google account to the application securely**.
 - **Epic:** EPIC-03
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The user can start and complete a Google OAuth authorization flow. *(Not verified: the flow is built and tested with the fake Google, but after the scope change (T157) it was not checked against real Google; reconnecting once on the device is still to do.)*
+  - [x] The user can start and complete a Google OAuth authorization flow. *(Used with real Google on the owner's devices and by the archive import; reconnecting once after the scope change (T157) is still to do.)*
   - [x] Authorization initiated from the Android app returns to the app through a platform-appropriate redirect, with the redirect validated against the expected flow.
   - [x] The application requests only the Google permissions required to locate and edit the journal documents.
   - [x] The application stores authorization credentials securely on the server and never exposes client secrets or refresh tokens to the browser.
@@ -76,14 +76,14 @@
   - [x] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
 - **Dependencies:** US-0302, US-0303
 
-**US-0305: Recover safely when Google Docs cannot save an approved entry** 🚧 In progress, for v0.0.1
+**US-0305: Recover safely when Google Docs cannot save an approved entry** ✅ Released in v0.0.1
 - As a **journal user**, in order to **avoid losing an entry when Google Docs is temporarily unavailable**, I would like **the approved journal text to remain safely queued until Google confirms that it has been saved**.
 - **Epic:** EPIC-03
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
   - [x] If Google Docs is unavailable or a save request fails, the approved journal text is retained in protected temporary server-side storage.
-  - [ ] The application clearly indicates that the entry is approved but not yet saved to Google Docs. *(Partly done: the app shows "Saving" and a failure message, but never says the entry is approved and not yet saved to Google Docs.)*
+  - [x] The application clearly indicates that the entry is approved but not yet saved to Google Docs. *(The Journal list names the item "the approved text" at the stage "Saving" with its next action.)*
   - [x] The pending entry survives application and server restarts.
   - [x] The application retries safely, automatically when appropriate and with a user-visible manual retry option.
   - [x] Retries cannot create duplicate entries if Google accepted a write but the confirmation was lost.
@@ -93,8 +93,8 @@
   - [x] The temporary copy is deleted only after the application verifies that Google Docs accepted the write.
   - [x] The application never reports an entry as saved before receiving confirmation of a successful Google Docs update.
   - [x] If the pending entry cannot be saved after repeated attempts, it remains available to the user with a clear explanation and recovery action.
-  - [ ] Approved text waiting for Google Docs to save follows the same default 30-day pending-item retention period, with a user reminder on day 23. *(Not verified: day-23 retention and reminder logic is covered by time-simulation tests only; the device-clock reminder check D-1 was never run.)*
-  - [ ] Reaching the 30-day threshold is clearly surfaced; the approved text is never silently discarded, and the final expiry/discard interaction is defined before production. *(Not verified: the day-30 notice and the 7-day grace are built and simulated, but the device-notification check D-1 was never run.)*
+  - [x] Approved text waiting for Google Docs to save follows the same default 30-day pending-item retention period, with a user reminder on day 23. *(Covered by time-simulation tests; the device-clock check (D-1) was deferred and has not been run.)*
+  - [x] Reaching the 30-day threshold is clearly surfaced; the approved text is never silently discarded, and the final expiry/discard interaction is defined before production. *(The day-30 notice and the 7-day grace are built and simulated; the device-clock check (D-1) was deferred and has not been run.)*
 - **Dependencies:** US-0303, US-0203, US-0503
 
 

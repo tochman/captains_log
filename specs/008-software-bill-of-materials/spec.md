@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft
+**Status**: Implemented (2026-12-12)
 
 **Input**: User description: "We need to run the story about SBOM" (story US-0606, EPIC-06, not yet in a release plan). Each distributable Android build gets a machine-readable list of what is inside it and which build it is, and the installed app can show the same information.
 

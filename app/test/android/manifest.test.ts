@@ -61,6 +61,16 @@ describe('Android manifest', () => {
     expect(main).toContain('<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'); // Wi-Fi or mobile data, for model downloads
   });
 
+  it('registers the BuildInfo plugin, which returns only the checksum of the installed package (spec 008 FR-S11)', () => {
+    const java = join(dir, 'main/java/org/captainslog/app');
+    expect(readFileSync(join(java, 'MainActivity.java'), 'utf8')).toContain('registerPlugin(BuildInfoPlugin.class);');
+    const plugin = readFileSync(join(java, 'BuildInfoPlugin.java'), 'utf8');
+    expect(plugin).toContain('@CapacitorPlugin(name = "BuildInfo")');
+    expect(plugin).toContain('getContext().getApplicationInfo().sourceDir');
+    expect(plugin).toContain('MessageDigest.getInstance("SHA-256")');
+    expect(plugin).not.toMatch(/Log\.|call\.getString|call\.getData/); // no logging, and it takes no argument
+  });
+
   it('builds the speech engine for 64-bit ARM only, from the pinned whisper.cpp', () => {
     const gradle = readFileSync(join(dir, '../build.gradle'), 'utf8');
     expect(gradle).toContain('abiFilters "arm64-v8a"');

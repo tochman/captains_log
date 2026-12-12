@@ -21,7 +21,10 @@ import { Privacy } from './screens/Privacy';
 import { JournalFlow } from './screens/JournalFlow';
 import { AccountScreen, AuthGate, type Account } from './screens/SignIn';
 import { Splash } from './ui/Splash';
+import { SettingsSoftware } from './screens/SettingsSoftware';
 import { SettingsTranscription } from './screens/SettingsTranscription';
+import { createChecksumReader, type BuildInfoPlugin } from './software/checksum';
+import { readSoftwareInfo } from './software/reader';
 import { TranscriptionOffer } from './screens/TranscriptionOffer';
 import { createDeliverer } from './transcribe/deliver';
 import { createModelManager } from './transcribe/manager';
@@ -80,6 +83,10 @@ const deliver = createDeliverer({
   recordingPath: queuedRecordingPath,
 });
 const transcriptionOffer = createOfferFlag(localStorage);
+
+// Software information (spec 008): the checksum of the installed package comes from the phone itself.
+const readChecksum = createChecksumReader(native ? registerPlugin<BuildInfoPlugin>('BuildInfo') : null);
+const copyText = (text: string) => navigator.clipboard.writeText(text);
 // Kept recordings for playback on Journal; copies of entries no longer pending are deleted here.
 const keptAudio = {
   kept: async (pendingIds: string[]) => (await pruneKept(pendingIds), listKept()),
@@ -140,6 +147,7 @@ function Settings() {
       <AccountScreen account={account} />
       <SettingsTranscription manager={modelManager} settings={transcriptionSettings} />
       <Privacy api={api} />
+      <SettingsSoftware read={() => readSoftwareInfo()} checksum={readChecksum} copy={copyText} />
     </>
   ) : null;
 }

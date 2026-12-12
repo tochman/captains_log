@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { FAILURE_MESSAGES, type Me, type PendingListItem, type PendingStage } from '@captains-log/shared';
+import { FAILURE_MESSAGES, type PendingListItem, type PendingStage } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import { Button } from '../ui/Button';
-import { Destination } from '../ui/Destination';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { Playback } from '../ui/Playback';
@@ -37,7 +36,6 @@ export function Pending({
   localCount,
   uploadLocal,
   syncReminders,
-  googleStatus,
   audio,
   onLoaded,
   children,
@@ -47,7 +45,6 @@ export function Pending({
   localCount: number;
   uploadLocal: () => Promise<unknown>;
   syncReminders: (items: PendingListItem[]) => Promise<{ enabled: boolean }>;
-  googleStatus?: Me['google']['status'];
   /** Recordings kept on the phone until saved or discarded: playback and tidying. */
   audio?: {
     /** Prunes copies of entries no longer pending; returns the ids still kept. */
@@ -167,7 +164,6 @@ export function Pending({
           </ul>
         )}
       </Panel>
-      <Destination title="Google Docs" detail="Captain’s Log journal" status={googleStatus} />
     </>
   );
 }

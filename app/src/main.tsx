@@ -75,13 +75,11 @@ const AccountContext = createContext<Account | null>(null);
 const useAccount = () => useContext(AccountContext);
 
 function Record() {
-  const account = useAccount();
   return (
     <JournalFlow
       api={api}
       recorder={recorder}
       local={local}
-      googleStatus={account?.googleStatus}
       openAppSettings={openAppSettings}
     />
   );
@@ -105,7 +103,7 @@ function Journal() {
     return (
       <>
         <Button onClick={() => setOpenId(null)}>Back to Journal</Button>
-        <JournalFlow api={api} recorder={recorder} local={local} resumeId={openId} googleStatus={account?.googleStatus} />
+        <JournalFlow api={api} recorder={recorder} local={local} resumeId={openId} />
       </>
     );
   }
@@ -113,7 +111,6 @@ function Journal() {
     <>
       <PendingScreen
         key={reloads}
-        googleStatus={account?.googleStatus}
         api={api}
         audio={keptAudio}
         onOpen={setOpenId}
@@ -142,7 +139,13 @@ function Root() {
       <AuthGate api={api} baseUrl={baseUrl} openBrowser={openBrowser} onAppLink={onAppLink} onSettled={settle}>
         {(account) => (
           <AccountContext.Provider value={account}>
-            <App attention={account.attentionCount} notice={account.notice} owner={account.name} screens={SCREENS} />
+            <App
+              attention={account.attentionCount}
+              notice={account.notice}
+              owner={account.name}
+              googleStatus={account.googleStatus}
+              screens={SCREENS}
+            />
           </AccountContext.Provider>
         )}
       </AuthGate>

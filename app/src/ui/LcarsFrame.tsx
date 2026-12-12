@@ -1,12 +1,28 @@
 import type { ReactNode } from 'react';
+import type { Me } from '@captains-log/shared';
+import { Icon } from './Icon';
 import { Mark } from './Mark';
 
 /**
  * LCARS framing shared by every screen (FR-047, EPIC-06; the UI drafts in docs/*.png): a header
  * with the condensed title, the owner's name (or the subtitle) and a segmented bar, then a thick
  * elbowed rail running down beside the content. The rail and bars are decorative.
+ *
+ * Google Docs is shown only as a small green badge beside the owner's name; the destination card
+ * with its connect action stays in Settings (owner request, 2026-12-12).
  */
-export function LcarsFrame({ title, owner, children }: { title: string; owner?: string | null; children: ReactNode }) {
+export function LcarsFrame({
+  title,
+  owner,
+  googleStatus,
+  children,
+}: {
+  title: string;
+  owner?: string | null;
+  googleStatus?: Me['google']['status'];
+  children: ReactNode;
+}) {
+  const googleConnected = googleStatus === 'CONNECTED';
   return (
     <>
       <header className="cl-header">
@@ -18,7 +34,21 @@ export function LcarsFrame({ title, owner, children }: { title: string; owner?: 
           </div>
           {!owner && <p className="cl-header__subtitle">Personal journal · Voice first</p>}
         </div>
-        {owner && <p className="cl-header__owner">{owner}</p>}
+        {owner && (
+          <p className="cl-header__owner">
+            <span className="cl-header__owner-name">{owner}</span>
+            {googleConnected && (
+              <span
+                className="cl-header__google"
+                role="img"
+                aria-label="Google Docs connected"
+                title="Google Docs connected"
+              >
+                <Icon name="check" size={14} />
+              </span>
+            )}
+          </p>
+        )}
         <span className="cl-header__pill" aria-hidden="true" />
       </header>
       <div className="cl-frame">

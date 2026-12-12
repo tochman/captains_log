@@ -11,7 +11,7 @@ function fakeRecorder() {
   const handlers: Record<string, (r?: unknown) => void> = {};
   return {
     start: vi.fn(async () => {}),
-    stop: vi.fn(async () => ({ id: ID, audio: new Blob(['a'], { type: 'audio/webm' }) })),
+    stop: vi.fn(async () => ({ id: ID, audio: new Blob(['a'], { type: 'audio/webm' }), seconds: 3 })),
     state: () => 'idle' as const,
     level: vi.fn(() => 0),
     on: (e: string, cb: (r?: unknown) => void) => {
@@ -39,7 +39,7 @@ const local = () => ({
   loadLocal: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' }) as Blob | null),
 });
 
-type Extra = { googleStatus?: 'CONNECTED' | 'NOT_CONNECTED' | 'EXPIRED' | 'REVOKED'; attentionCount?: number; openAppSettings?: () => Promise<void> };
+type Extra = { attentionCount?: number; openAppSettings?: () => Promise<void> };
 function renderFlow(over: Partial<{ api: ReturnType<typeof fakeApi>; recorder: ReturnType<typeof fakeRecorder>; local: ReturnType<typeof local> }> = {}, extra: Extra = {}) {
   const deps = { api: fakeApi(), recorder: fakeRecorder(), local: local(), ...over };
   render(<JournalFlow {...(deps as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} {...extra} />);
@@ -170,7 +170,7 @@ describe('record → review → save screens', () => {
     recorder.emit('interrupted');
     expect(await screen.findByRole('alert')).toHaveTextContent(/interrupted and was not saved/i);
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
-    recorder.emit('limit', { id: ID, audio: new Blob(['a']) });
+    recorder.emit('limit', { id: ID, audio: new Blob(['a']), seconds: 600 });
     expect(await screen.findByText(/10-minute limit/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit for transcription' })).toBeInTheDocument();
   });
@@ -255,7 +255,10 @@ describe('record and review screens follow the UI drafts', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'Review entry' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Transcript (original)' })).toHaveTextContent('i i walked to the ??bridge??');
+    const transcript = screen.getByText('Original transcription').closest('details');
+    expect(transcript).not.toBeNull();
+    expect(transcript).not.toHaveAttribute('open');
+    expect(transcript).toHaveTextContent('i i walked to the ??bridge??');
   });
 
   it('counts the recording time while recording', async () => {
@@ -272,25 +275,25 @@ describe('record and review screens follow the UI drafts', () => {
     }
   });
 
-  it('shows the destination under the stage, with no separate voice-capture row (owner: redundant)', async () => {
-    renderFlow({}, { googleStatus: 'CONNECTED' });
-    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Google Docs.*Connected/);
+  it('leaves Google Docs off the recording screen; only the header badge and Settings show it', () => {
+    renderFlow();
+    expect(screen.queryByText('Google Docs')).toBeNull();
     expect(screen.queryByText(/Voice capture/)).toBeNull();
+    expect(document.querySelector('.cl-destination')).toBeNull();
     expect(screen.queryByText(/attention/i)).toBeNull(); // the count is on the Journal tab
   });
 
-  it('says plainly when Google is not connected', () => {
-    renderFlow({}, { googleStatus: 'NOT_CONNECTED' });
-    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(/Google Docs.*Not connected/);
-  });
-
-  it('shows where the entry will be saved during review', async () => {
-    renderFlow({}, { googleStatus: 'CONNECTED' });
+  it('keeps the draft as the only editable text at review and folds the original away', async () => {
+    renderFlow();
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
     await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
     await screen.findByRole('heading', { level: 2, name: 'Review entry' });
-    expect(screen.getByText('Save to Google Docs').closest('.cl-destination')).toHaveTextContent('Connected');
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: 'Journal draft (editable)' })).toBeInTheDocument();
+    expect(screen.getByText('Original transcription').closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Play recording' })).toBeInTheDocument();
+    expect(document.querySelector('.cl-destination')).toBeNull();
   });
 });
 
@@ -319,6 +322,13 @@ describe('playback and a voice-driven waveform (owner request 2026-12-11)', () =
     await screen.findByRole('textbox', { name: 'Journal draft (editable)' });
     await userEvent.click(screen.getByRole('button', { name: 'Play recording' }));
     expect(l.loadLocal).toHaveBeenCalledWith(ID);
+  });
+
+  it('shows the length of the recording just made before it is played', async () => {
+    renderFlow({ recorder: Object.assign(fakeRecorder(), { stop: vi.fn(async () => ({ id: ID, audio: new Blob(['a'], { type: 'audio/webm' }), seconds: 83.4 })) }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    expect(await screen.findByText('0:00 / 1:23')).toBeInTheDocument();
   });
 
   it('moves the waveform bars with the voice level while recording', async () => {

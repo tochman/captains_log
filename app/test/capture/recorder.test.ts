@@ -16,7 +16,7 @@ class FakeMediaRecorder {
   }
 }
 
-function setup(getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream)) {
+function setup(getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream), now: () => number = Date.now) {
   let background: () => void = () => {};
   const timers: (() => void)[] = [];
   const recorder = createRecorder({
@@ -32,6 +32,7 @@ function setup(getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: vi.
       return timers.length;
     },
     clearTimer: () => {},
+    now,
   });
   return { recorder, getUserMedia, goBackground: () => background(), fireLimit: () => timers.at(-1)!() };
 }
@@ -52,6 +53,13 @@ describe('recorder (FR-008–FR-010)', () => {
     expect(r.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(r.audio.size).toBeGreaterThan(0);
     expect(recorder.state()).toBe('idle');
+  });
+
+  it('reports how long it recorded, since the WebM it writes carries no length', async () => {
+    const clock = vi.fn().mockReturnValueOnce(10_000).mockReturnValueOnce(13_500);
+    const { recorder } = setup(undefined, clock);
+    await recorder.start();
+    expect((await recorder.stop()).seconds).toBe(3.5);
   });
 
   it('maps denied and missing microphones to plain reasons', async () => {

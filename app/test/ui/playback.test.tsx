@@ -43,12 +43,34 @@ describe('recording playback', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fake');
   });
 
-  it('shows only the elapsed time while the length is unknown (streamed WebM)', async () => {
+  it('shows a known length before anything is played, and reads no audio for it', () => {
+    const load = vi.fn(async () => blob());
+    render(<Playback load={load} length={83.4} />);
+    expect(screen.getByText('0:00 / 1:23')).toBeInTheDocument();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('never shows a length of zero while the length is unknown', () => {
     render(<Playback load={async () => blob()} />);
+    expect(screen.getByText('0:00 / –:––')).toBeInTheDocument();
+  });
+
+  it('measures the length once played when the file has none (streamed WebM)', async () => {
+    const measure = vi.fn(async () => 65.2);
+    render(<Playback load={async () => blob()} measure={measure} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Play recording' }));
+    fire('loadedmetadata', { duration: Infinity });
+    fire('timeupdate', { currentTime: 5 });
+    expect(measure).toHaveBeenCalledWith('blob:fake');
+    expect(await screen.findByText('0:05 / 1:05')).toBeInTheDocument();
+  });
+
+  it('keeps showing the unknown length when it cannot be measured', async () => {
+    render(<Playback load={async () => blob()} measure={async () => null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Play recording' }));
     fire('loadedmetadata', { duration: Infinity });
     fire('timeupdate', { currentTime: 65 });
-    expect(screen.getByText('1:05')).toBeInTheDocument();
+    expect(screen.getByText('1:05 / –:––')).toBeInTheDocument();
   });
 
   it('says so when the recording is no longer on the phone, or cannot be played', async () => {

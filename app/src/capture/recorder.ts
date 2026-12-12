@@ -12,6 +12,8 @@ export interface Recording {
   /** PendingItem.id (UUID v4), generated when recording stops (FR-032). */
   id: string;
   audio: Blob;
+  /** How long it was recorded: the WebM itself carries no length. */
+  seconds: number;
 }
 
 export interface RecorderDeps {
@@ -22,6 +24,8 @@ export interface RecorderDeps {
   setTimer: (cb: () => void, ms: number) => unknown;
   clearTimer: (t: unknown) => void;
   /** Optional live level for the waveform; recording works without it. */
+  /** Clock in milliseconds; Date.now unless a test supplies one. */
+  now?: () => number;
   createLevelMeter?: (s: MediaStream) => { level(): number; close(): void };
 }
 
@@ -33,12 +37,14 @@ const REASONS: Record<string, RecorderFailure> = {
 };
 
 export function createRecorder(deps: RecorderDeps) {
+  const now = deps.now ?? Date.now;
   const handlers: { interrupted?: () => void; limit?: (r: Recording) => void } = {};
   let active: {
     mr: MediaRecorder;
     stream: MediaStream;
     chunks: Blob[];
     timer: unknown;
+    startedAt: number;
     unsubscribe: () => void;
     meter?: { level(): number; close(): void };
   } | null = null;
@@ -64,8 +70,9 @@ export function createRecorder(deps: RecorderDeps) {
   function stop(): Promise<Recording> {
     if (!active) return Promise.reject(new Error('not recording'));
     const a = end();
+    const seconds = (now() - a.startedAt) / 1000;
     return new Promise((resolve) => {
-      a.mr.onstop = () => resolve({ id: crypto.randomUUID(), audio: new Blob(a.chunks, { type: a.mr.mimeType }) });
+      a.mr.onstop = () => resolve({ id: crypto.randomUUID(), audio: new Blob(a.chunks, { type: a.mr.mimeType }), seconds });
       a.mr.stop();
     });
   }
@@ -92,6 +99,7 @@ export function createRecorder(deps: RecorderDeps) {
         mr,
         stream,
         chunks,
+        startedAt: now(),
         meter: startMeter(stream),
         timer: deps.setTimer(() => void stop().then((r) => handlers.limit?.(r)), RECORDING_LIMIT_MS),
         // Backgrounding mid-recording discards the partial audio; it is never reported as captured.

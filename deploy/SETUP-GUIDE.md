@@ -255,20 +255,42 @@ Expected: `600 root:root /etc/captains-log/server.env`. Do not use `cat` to prin
 
 **Keep the `BLOB_KEY` copy safe**: without it, nothing pending on the server can be read after a restore.
 
-## Part 10: Start and check
+## Part 10: Start and check the services (SERVER)
 
-On the server:
+First confirm that the repository, secrets file and data-volume mount exist. These commands do not display secret values:
+
+```sh
+test -d /opt/captains-log/.git && echo "Repository: OK"
+test -f /etc/captains-log/server.env && echo "Secrets file: OK"
+df -h /mnt/captains-log-data
+```
+
+The `df` output must show the Hetzner Volume mounted at `/mnt/captains-log-data`. If it shows only the server's root filesystem, stop and fix the mount before starting Captain's Log. Otherwise data may be written to the server disk instead of the persistent volume.
+
+Set the domain Caddy will serve. Replace the example with your actual subdomain:
 
 ```sh
 cd /opt/captains-log
-echo "DOMAIN=log.yourdomain.se" > deploy/.env
-docker compose -f deploy/compose.yaml up -d --build
-docker compose -f deploy/compose.yaml ps                    # both services "running"
-docker compose -f deploy/compose.yaml logs server --tail 30
-docker compose -f deploy/compose.yaml logs caddy --tail 30
+echo 'DOMAIN=log.yourdomain.se' > deploy/.env
 ```
 
-The first build takes a few minutes. Then run these checks from **YOUR COMPUTER**, not inside the server:
+Build and start the services:
+
+```sh
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+Check the state and recent logs:
+
+```sh
+docker compose -f deploy/compose.yaml ps
+docker compose -f deploy/compose.yaml logs server --tail 50
+docker compose -f deploy/compose.yaml logs caddy --tail 50
+```
+
+Both containers should show as running/up. The server should not be repeatedly restarting or reporting a configuration error. On the first start, Caddy may need a short time to obtain its HTTPS certificate.
+
+Now run the public checks from **YOUR COMPUTER**, in a separate terminal (not inside the SSH session):
 
 ```sh
 curl -I https://log.yourdomain.se/api/privacy
@@ -277,15 +299,17 @@ curl https://log.yourdomain.se/.well-known/assetlinks.json
 
 Interpret the results:
 
-- `/api/privacy` should return **401 Unauthorized** when called without signing in. That is expected: the endpoint requires an authenticated session. A `502` or connection error is not expected; inspect the server and Caddy logs.
+- `/api/privacy` should return **401 Unauthorized** when called without signing in. That is expected because the endpoint requires an authenticated session. A `502`, connection failure or TLS error is not expected.
 - `/.well-known/assetlinks.json` should return JSON containing the Android package name `org.captainslog.app` and the same SHA-256 certificate fingerprint configured in `ANDROID_CERT_SHA256`.
-- A browser warning about an invalid certificate means HTTPS is not ready. Check the DNS A record, the Hetzner firewall rules for TCP 80/443, and Caddy's logs.
+- If HTTPS shows a certificate warning, check that the DNS A record points to this server and that inbound TCP ports 80 and 443 are allowed. Then inspect the Caddy log.
 
-| Symptom | Fix |
+| Symptom | What to check |
 |---|---|
-| Server log says `Invalid configuration: NAME` | That line in `server.env` is empty or wrong. Fix it, then run the `up -d --build` command again. |
-| Caddy log shows certificate errors | DNS does not point at the server yet (`dig`, Part 7), or port 80 is blocked (Part 4). |
-| A container keeps restarting | `docker compose -f deploy/compose.yaml logs server --tail 50` shows why. |
+| Server log says `Invalid configuration: NAME` | The named setting in `/etc/captains-log/server.env` is missing or invalid. Edit that file, then run `docker compose -f deploy/compose.yaml up -d --build` again. |
+| Caddy log shows certificate errors | Confirm DNS with `dig +short log.yourdomain.se`; confirm inbound TCP 80/443 in Part 4. |
+| A container keeps restarting | Run `docker compose -f deploy/compose.yaml logs server --tail 100` and inspect the first error before the restart. |
+| `curl` returns 502 | Caddy is reachable but cannot get a response from the server. Check the server container state and server logs. |
+| `curl` cannot connect or reports TLS failure | Check DNS, firewall and Caddy certificate logs. |
 
 ## Part 11: Build and install the Android app (ANDROID BUILD COMPUTER)
 

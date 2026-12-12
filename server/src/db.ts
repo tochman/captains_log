@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS pending_items (
   save_date TEXT,
   target_document_id TEXT,
   saved_revision_id TEXT,
-  transcribed_by TEXT NOT NULL DEFAULT 'CLOUD' CHECK (transcribed_by IN ('PHONE', 'CLOUD'))
+  transcribed_by TEXT NOT NULL DEFAULT 'CLOUD' CHECK (transcribed_by IN ('PHONE', 'CLOUD')),
+  date_reading TEXT
 );
 CREATE TABLE IF NOT EXISTS retained_blobs (
   pending_item_id TEXT NOT NULL REFERENCES pending_items(id) ON DELETE CASCADE,
@@ -72,6 +73,8 @@ export function openDb(path: string) {
   if (!items.some((c) => c.name === 'transcribed_by')) {
     db.exec("ALTER TABLE pending_items ADD COLUMN transcribed_by TEXT NOT NULL DEFAULT 'CLOUD' CHECK (transcribed_by IN ('PHONE', 'CLOUD'))");
   }
+  // Databases created before an entry could be dated (spec 009): nothing was read from any earlier recording.
+  if (!items.some((c) => c.name === 'date_reading')) db.exec('ALTER TABLE pending_items ADD COLUMN date_reading TEXT');
   return db;
 }
 

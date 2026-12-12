@@ -3,6 +3,7 @@ import type { JournalStore } from './store';
 import { parseStructure } from './structure';
 import { planInsert } from './insertion-planner';
 import { loadManifest, saveManifest, withTrustedRevision } from './manifest';
+import { saveDateFor } from './target';
 import type { RevisionTrust } from './revision-trust';
 
 const MAX_REPLANS = 3; // research.md §R3
@@ -14,9 +15,23 @@ const MAX_REPLANS = 3; // research.md §R3
  */
 export async function saveEntry(
   store: JournalStore,
-  o: { rootFolderId: string; documentId: string; saveDate: string; text: string; operationId: string; trust: Pick<RevisionTrust, 'check'> },
+  o: {
+    rootFolderId: string;
+    documentId: string;
+    saveDate: string;
+    text: string;
+    operationId: string;
+    trust: Pick<RevisionTrust, 'check'>;
+    /**
+     * The clock, to tell today's entry from one for another date (spec 009): today's goes at the top with the strict
+     * checks, any other date is placed among the days that are there. Without it every entry is treated as today's.
+     */
+    now?: () => Date;
+  },
 ) {
   const manifest = await loadManifest(store, o.rootFolderId);
+  // The journal's own "today", in the time zone recorded with it.
+  const mode = o.now && o.saveDate !== saveDateFor(o.now(), manifest.timezone) ? ('dated' as const) : ('latest' as const);
   const trusted = manifest.years.flatMap((y) => y.months).find((m) => m.documentId === o.documentId)?.lastTrustedRevisionId ?? null;
   let refusedAt: string | null = null; // the revision our last write was refused against
   for (let attempt = 1; ; attempt++) {
@@ -29,7 +44,7 @@ export async function saveEntry(
     await o.trust.check(store, o.documentId, trusted, doc.revisionId);
     const reconciled = doc.namedRanges.includes(`cl-op-${o.operationId}`);
     if (!reconciled) {
-      const plan = planInsert(parseStructure(doc.body), { ...o, chip: manifest.conventions.markerChip });
+      const plan = planInsert(parseStructure(doc.body), { saveDate: o.saveDate, text: o.text, operationId: o.operationId, mode, chip: manifest.conventions.markerChip });
       try {
         ({ revisionId } = await store.applyInsert(o.documentId, doc.revisionId, plan));
       } catch (e) {

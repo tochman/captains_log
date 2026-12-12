@@ -59,7 +59,26 @@ export type ErrorBody = z.infer<typeof ErrorBody>;
 
 /** data-model.md § Text validation */
 export const APPROVED_TEXT_MAX = 20_000;
-export const ApproveRequest = z.object({ text: z.string().trim().min(1).max(APPROVED_TEXT_MAX) });
+/** A calendar date as the journal keeps it, YYYY-MM-DD. Whether it is a real date is the server's to judge, with a plain message. */
+export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/**
+ * `journalDate` is the date the entry belongs to (spec 009). Left out, it is the date heard in the recording, else today's.
+ * Kept loose here so the server can answer a bad one with its own plain message.
+ */
+export const ApproveRequest = z.object({ text: z.string().trim().min(1).max(APPROVED_TEXT_MAX), journalDate: z.string().max(12).optional() });
+
+/** Which date a review is about to save under, and why (spec 009, contracts/http-api.md). */
+export const JOURNAL_DATE_SOURCES = ['TODAY', 'HEARD', 'QUESTION'] as const;
+export const JournalDateState = z.object({
+  today: IsoDate,
+  /** The date selected now; null while a question about the date is open. */
+  date: IsoDate.nullable(),
+  source: z.enum(JOURNAL_DATE_SOURCES),
+  question: z.string().optional(),
+  candidates: z.array(IsoDate).optional(),
+});
+export type JournalDateState = z.infer<typeof JournalDateState>;
 
 /** Who turned the recording into text: the phone itself or the transcription provider (spec 007, FR-L08). */
 export const TRANSCRIBED_BY = ['PHONE', 'CLOUD'] as const;
@@ -82,6 +101,8 @@ export const ReviewPayload = z.object({
   composed: z.string(),
   uncertainSpans: z.array(z.object({ start: z.number().int(), end: z.number().int() })),
   transcribedBy: TranscribedBy.default('CLOUD'),
+  /** Absent from a server that does not know about dated entries: the entry is for today. */
+  journalDate: JournalDateState.optional(),
 });
 export type ReviewPayload = z.infer<typeof ReviewPayload>;
 

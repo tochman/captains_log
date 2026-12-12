@@ -26,6 +26,8 @@ export interface PendingItem {
   savedRevisionId: string | null;
   /** Who made the transcript: the phone, or the cloud provider (spec 007). */
   transcribedBy: TranscribedBy;
+  /** What the start of the transcript said about the entry's date, as JSON, once read (spec 009); null before. */
+  dateReading: string | null;
 }
 
 const COLUMNS: Record<keyof PendingItem, string> = {
@@ -47,6 +49,7 @@ const COLUMNS: Record<keyof PendingItem, string> = {
   targetDocumentId: 'target_document_id',
   savedRevisionId: 'saved_revision_id',
   transcribedBy: 'transcribed_by',
+  dateReading: 'date_reading',
 };
 
 const SELECT = `SELECT ${Object.entries(COLUMNS).map(([k, c]) => `${c} AS ${k}`).join(', ')} FROM pending_items`;

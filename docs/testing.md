@@ -124,6 +124,10 @@ Checked by the suite: the index builder (order, current month in the journal's t
 
 **Not checked on a device**: whether Android hands a Google Docs link to the Docs app or shows it in a browser tab after `Browser.open`, how the screen looks on the phone and the tablet, and the by-hand steps in `specs/005-journal-index/quickstart.md`.
 
+## On-device transcription spike (spec 006, 2026-12-12)
+
+Measured by hand with the harness in `spikes/whisper-android/`, on the Galaxy Tab A9+ and the Galaxy A56, with fictional recordings only; none of it is part of `npm test`. The word-error scoring (`server/test/eval/transcribe-eval.ts`) has a unit test that does run. Results, what was and was not verified, and the owner's decision are in `specs/006-whisper-spike/results.md`; the language-detection results are in `specs/007-on-device-transcription/research.md` R4. Not measured: battery drain, heat beyond the system's thermal status, recordings longer than five minutes, a noisy room, more than one speaker.
+
 ## Composer evaluation (T103)
 
 `server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. Today it runs against the offline stand-in composer; switch it to the real adapter once T104 exists. Not part of `npm test`.

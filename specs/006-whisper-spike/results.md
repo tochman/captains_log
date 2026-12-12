@@ -88,6 +88,24 @@ A Capacitor plugin was **not** built in this spike; this is an estimate. The har
 - The plugin (Q6) was not built.
 - The production `TRANSCRIBE_MODEL` setting was not checked against the one used for the baseline.
 
+## Second device: the Galaxy A56 (phone), measured the same day
+
+`SM-A566B`, Android 16, Exynos 1580, 8 cores, about 7.6 GB RAM, `arm64-v8a`. Same app build, same models, the owner's recordings (webm), 6 threads unless stated.
+
+| Model | The 42 s or 48 s recording | Real-time factor | Peak memory | Tablet for comparison |
+|---|---|---|---|---|
+| KB-Whisper base (Swedish) | 5.5 to 5.7 s | 0.13 | 417 MB | 10 to 11 s |
+| **KB-Whisper small (Swedish)** | **15.7 to 17.4 s** | **0.38 to 0.42** | 600 MB | **41 to 42 s** |
+| `base.en` (English) | 5.3 s | 0.11 | | 10 s |
+| `tiny.en` (English) | 2.7 s | 0.06 | | 5 s |
+
+- The phone is about 2.5 times faster than the tablet. **KB-Whisper small now meets the speed criterion** (a 60 s recording is two windows, about 16 to 25 s) with 4, 6 or 8 threads (15.7, 17.3 and 16.7 s).
+- **Word error is the same as on the tablet**, as it should be (the same models, the same audio): KB small 3.4% to 4.2% on the 42 s recording (cloud 0.8%), KB base 8.4%, `base.en` and `tiny.en` 5.1% on the 48 s recording (cloud 2.9%). The small differences between thread counts are numerical, one word at most.
+- **Language detection** gave the same probabilities as on the tablet in all 20 recordings and took about 0.77 s (1.4 s on the tablet).
+- Not measured on the phone: the five-minute recording, battery drain and heat.
+
+**Reading it against the criteria:** on the phone, Swedish passes with KB-Whisper small (quality +2.6 to +3.4 points, speed, memory under 1 GB, size 175 MB), and English passes with `tiny.en` or `base.en`. On the tablet, Swedish passes on quality only with small, and it is too slow there. KB-Whisper base is the safe default on both devices.
+
 ## Owner decision (2026-12-12): go
 
 The owner judged this enough for a go: the cloud stays as the fallback, and the models are downloaded after installation rather than shipped in the app. The decision and its design are in `specs/007-on-device-transcription/`. The recommendation below is the assistant's reading of the measurements against the criteria that were set before the spike; the owner chose to go despite the Swedish speed result, with KB-Whisper base as the default.

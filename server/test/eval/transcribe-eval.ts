@@ -77,7 +77,7 @@ export function summarise(scripts: Script[], results: SpikeResult[]) {
   const groups = new Map<string, { head: SpikeResult; pairs: { reference: string; hypothesis: string }[]; audio: number; ms: number }>();
   for (const r of results) {
     const script = byId.get(r.scriptId);
-    if (!script) continue;
+    if (!script || typeof r.text !== 'string') continue;
     const key = [r.model, r.threads, r.locale, r.source].join('|');
     const g = groups.get(key) ?? { head: r, pairs: [], audio: 0, ms: 0 };
     g.pairs.push({ reference: script.text, hypothesis: r.text });

@@ -60,6 +60,10 @@ describe('summarise', () => {
       { model: 'base', threads: 4, locale: 'sv-SE', source: 'owner', clips: 1, wer: 0, rtf: 0.4 },
     ]);
   });
+  it('skips records that are not transcriptions, such as language-detection results', () => {
+    const detect = { mode: 'detect', model: 'tiny', scriptId: 's1', source: 'owner', detected: 'sv=0.9,en=0.0' } as never;
+    expect(summarise(scripts, [detect, row({})])).toHaveLength(1);
+  });
   it('averages the real-time factor over total audio time, and skips a result with no matching script', () => {
     const out = summarise(scripts, [row({ audioSeconds: 10, transcribeMs: 2000 }), row({ audioSeconds: 30, transcribeMs: 30000 }), row({ scriptId: 'nope' })]);
     expect(out).toHaveLength(1);

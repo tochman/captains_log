@@ -62,6 +62,20 @@ describe('discarding an entry while a step is still running (FR-038, FR-037, Con
     expect(s.blobs.kinds(A)).toEqual([]);
   });
 
+  it('while its approval is still reading the manifest: nothing is approved and nothing is kept', async () => {
+    const journal = createFakeJournalStore({ slow: true });
+    const s = await buildTestServer({ journal });
+    await upload(s, A);
+    await s.pipeline.drain();
+    const approving = approve(s, A, 'Approved text.');
+    await tick(); // the approval is waiting on the manifest
+    expect((await discard(s, A)).statusCode).toBe(204);
+    expect((await approving).statusCode).toBe(409);
+    await s.pipeline.drain();
+    expect(s.pending.get(A)!.stage).toBe('DISCARDED');
+    expect(s.blobs.kinds(A)).toEqual([]); // no approved text left behind
+  });
+
   it('while it waits its turn to be saved: it is never written to the journal', async () => {
     const journal = createFakeJournalStore();
     const s = await buildTestServer({ journal });

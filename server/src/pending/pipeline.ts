@@ -149,6 +149,29 @@ export function createPipeline(deps: {
     running.set(id, p);
   }
 
+  const approvals = new Map<string, Promise<ItemStatus>>();
+
+  async function approveOnce(id: string, text: string): Promise<ItemStatus> {
+    const item = must(id);
+    if (item.stage !== 'READY_FOR_REVIEW') {
+      if (item.approvedAt) return status(item);
+      throw conflict('This entry is not ready to be approved.');
+    }
+    // saveDate is fixed now, in Manifest.timezone; Owner.timezone seeded it, so it is the fallback offline.
+    const timezone = await deps
+      .rootFolderId()
+      .then(async (root) => (await loadManifest(deps.journal, root)).timezone)
+      .catch(() => deps.timezone);
+    // Discarded while the manifest was being read: nothing is approved and nothing is kept.
+    if (pending.get(id)?.stage !== 'READY_FOR_REVIEW') throw conflict('This entry is not ready to be approved.');
+    const now = deps.now();
+    blobs.put(id, 'APPROVED', enc.encode(text));
+    const next = pending.setStage(id, 'AWAITING_SAVE', { approvedAt: now.toISOString(), saveDate: saveDateFor(now, timezone) });
+    blobs.prune(id, 'AWAITING_SAVE');
+    kick(id);
+    return status(next);
+  }
+
   return {
     status: (id: string) => status(must(id)),
 
@@ -169,24 +192,17 @@ export function createPipeline(deps: {
       return { id, transcript: dec.decode(blobs.get(id, 'TRANSCRIPT')!), composed: composed.text, uncertainSpans: composed.uncertainSpans };
     },
 
-    /** Explicit owner approval is the only way into AWAITING_SAVE (FR-018). Repeats are no-ops. */
-    async approve(id: string, text: string) {
-      const item = must(id);
-      if (item.stage !== 'READY_FOR_REVIEW') {
-        if (item.approvedAt) return status(item);
-        throw conflict('This entry is not ready to be approved.');
-      }
-      // saveDate is fixed now, in Manifest.timezone; Owner.timezone seeded it, so it is the fallback offline.
-      const timezone = await deps
-        .rootFolderId()
-        .then(async (root) => (await loadManifest(deps.journal, root)).timezone)
-        .catch(() => deps.timezone);
-      const now = deps.now();
-      blobs.put(id, 'APPROVED', enc.encode(text));
-      const next = pending.setStage(id, 'AWAITING_SAVE', { approvedAt: now.toISOString(), saveDate: saveDateFor(now, timezone) });
-      blobs.prune(id, 'AWAITING_SAVE');
-      kick(id);
-      return status(next);
+    /**
+     * Explicit owner approval is the only way into AWAITING_SAVE (FR-018). Repeats are no-ops, also
+     * when they arrive while the first is still running: they share its result, and the approved
+     * text is the first one received.
+     */
+    approve(id: string, text: string): Promise<ItemStatus> {
+      const open = approvals.get(id);
+      if (open) return open;
+      const run = approveOnce(id, text).finally(() => approvals.delete(id));
+      approvals.set(id, run);
+      return run;
     },
 
     discard(id: string) {

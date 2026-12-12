@@ -6,9 +6,9 @@
 
 > Convert spoken recordings into readable journal entries. The result should be coherent written language, but it must still sound like a personal diary written by the user—not a business document, formal report or generic AI-generated text. Correct obvious transcription errors and improve readability without changing meaning, inventing details or erasing the author's personality.
 
-**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205
+**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206
 
-**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1. 🚧 US-0205 in progress, for v0.0.2.
+**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1. ✅ US-0205 done, for v0.0.2. 📋 US-0206 planned, for v0.0.3.
 
 ## User Stories
 
@@ -71,7 +71,7 @@
   - [x] The review flow is short and usable on a phone.
 - **Dependencies:** US-0202
 
-**US-0205: Evaluate on-device transcription** 🚧 In progress, for v0.0.2
+**US-0205: Evaluate on-device transcription** ✅ Done, for v0.0.2
 - As a **journal owner**, in order to **keep my recordings on my own devices and be able to dictate without a connection**, I would like to **find out whether the phone or tablet can transcribe my Swedish and English dictation well and quickly enough on its own**.
 - **Epic:** EPIC-02
 - **Priority:** Medium
@@ -83,4 +83,23 @@
   - [x] The result is recorded in `specs/006-whisper-spike/results.md` with a recommendation (go, conditional or no-go) against the criteria the owner confirmed before the spike.
   - [x] No spike code is merged into the app or the server. A "go" leads to a separate specification that covers the API and pending-item changes.
 - **Dependencies:** US-0201, US-0006, US-0007
-- **Outcome (2026-12-12):** conditional. English passes on the tablet with `tiny.en` or `base.en`; Swedish passes on quality only with KB-Whisper small, which is too slow on the tablet. See `specs/006-whisper-spike/results.md`. The owner decides on a second, short spike (T013).
+- **Outcome (2026-12-12):** the spike was conditional (English passes with `tiny.en` or `base.en`; Swedish passes on quality only with KB-Whisper small, too slow on the tablet). **The owner decided to go** with KB-Whisper base for Swedish and a base English model, the cloud as fallback and the models downloaded after install: US-0206, spec 007. See `specs/006-whisper-spike/results.md`.
+
+**US-0206: Transcribe on the phone, with the cloud as fallback** 📋 Planned, for v0.0.3
+- As a **journal owner**, in order to **keep my recordings on my own phone and stop paying for cloud transcription in the normal case**, I would like to **have my dictation turned into text on the phone itself, with the cloud transcription as a safety net when that does not work**.
+- **Epic:** EPIC-02
+- **Priority:** High
+- **Complexity:** High
+- **Spec:** [specs/007-on-device-transcription](../../specs/007-on-device-transcription/spec.md)
+- **Acceptance Criteria:**
+  - [ ] When the speech models are on the phone, a submitted recording is transcribed on the phone and only the transcript is sent to the server; no audio is sent to the server or any provider in that case.
+  - [ ] The app contains no speech model and downloads no executable code. The owner downloads the models after installing, from Settings (offered once after sign-in), over Wi-Fi unless allowed otherwise, with progress, cancel and resume.
+  - [ ] Every model file is checked against its fixed size and checksum before use; a file that does not match is deleted and never used; the owner can see what is installed and remove it.
+  - [ ] The language is decided automatically from the start of the recording; Swedish (also with a few English words) uses the Swedish model, English the English model, anything else the cloud.
+  - [ ] When the local way is not available or fails (no or damaged model, engine failure or crash, another language, an unsupported phone, low memory, or "cloud only"), the recording is transcribed in the cloud as today, the app does not crash, and the entry says it was transcribed in the cloud. Slowness alone does not hand a recording to the cloud.
+  - [ ] The speech engine runs so that a crash in it cannot take the app down.
+  - [ ] Transcribing on the phone is shown in words with progress, survives the app being closed or the phone restarting, and processes one recording at a time.
+  - [ ] A 60-second recording reaches review within 30 seconds with the default models on the owner's tablet and phone; the spike's word error rates (Swedish 8.5% or less, English 5.5% or less) hold after integration.
+  - [ ] The review labels the entry "Transcribed on this phone" or "Transcribed in the cloud"; the privacy information says what goes where in each path; the owner can switch to "cloud only".
+  - [ ] The owner can download KB-Whisper small and choose it for Swedish.
+- **Dependencies:** US-0201, US-0204, US-0205, US-0505

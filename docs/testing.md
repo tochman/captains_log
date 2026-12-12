@@ -60,6 +60,8 @@ Found and fixed in the same run (tests first):
 - The discard confirmation at review appeared below the fold: it now takes the place of the action row, with its two buttons side by side.
 - Splash: the bottom-left corner did not meet the bottom bar (owner). The bottom now mirrors the top cap: a rounded foot as wide as the rail, bars on its bottom edge.
 
+Found against the live server on the same tablet (release build, 2026-12-12): "Connect Google" and "Retry" showed "The request was not valid." Capacitor's native HTTP layer sent these body-less requests in a form Fastify refused before the route ran. The server now treats an empty or missing body as no body (T121).
+
 ## Layout and accessibility checks (US6, T097)
 
 Automated (`app/test/ui/screens-a11y.test.tsx`): axe on every screen inside the app shell (colour contrast is excluded there because jsdom has no layout), WCAG AA contrast computed from the colour tokens for every foreground/background pair in use, visible focus, motion switched off under `prefers-reduced-motion`, no CSS width above 320 px, and the decorative LCARS frame hidden from assistive tech.

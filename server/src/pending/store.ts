@@ -1,4 +1,4 @@
-import type { FailureKind, PendingStage } from '@captains-log/shared';
+import type { FailureKind, PendingStage, TranscribedBy } from '@captains-log/shared';
 import type { Db } from '../db';
 import type { Clock } from '../clock';
 import { assertTransition } from './state-machine';
@@ -24,6 +24,8 @@ export interface PendingItem {
   saveDate: string | null;
   targetDocumentId: string | null;
   savedRevisionId: string | null;
+  /** Who made the transcript: the phone, or the cloud provider (spec 007). */
+  transcribedBy: TranscribedBy;
 }
 
 const COLUMNS: Record<keyof PendingItem, string> = {
@@ -44,6 +46,7 @@ const COLUMNS: Record<keyof PendingItem, string> = {
   saveDate: 'save_date',
   targetDocumentId: 'target_document_id',
   savedRevisionId: 'saved_revision_id',
+  transcribedBy: 'transcribed_by',
 };
 
 const SELECT = `SELECT ${Object.entries(COLUMNS).map(([k, c]) => `${c} AS ${k}`).join(', ')} FROM pending_items`;
@@ -73,13 +76,13 @@ export function createPendingStore(db: Db, now: Clock, opts: { graceDays: number
     get,
     patch,
     /** Idempotent: the app-generated id is the operation identity (FR-032). */
-    create(id: string) {
+    create(id: string, transcribedBy: TranscribedBy = 'CLOUD') {
       const t = now().getTime();
       const iso = (ms: number) => new Date(ms).toISOString();
       db.prepare(
-        `INSERT OR IGNORE INTO pending_items (id, stage, created_at, stage_changed_at, remind_at, notice_at, delete_at)
-         VALUES (?, 'AWAITING_TRANSCRIPTION', ?, ?, ?, ?, ?)`,
-      ).run(id, iso(t), iso(t), iso(t + 23 * DAY), iso(t + 30 * DAY), iso(t + (30 + opts.graceDays) * DAY));
+        `INSERT OR IGNORE INTO pending_items (id, stage, created_at, stage_changed_at, remind_at, notice_at, delete_at, transcribed_by)
+         VALUES (?, 'AWAITING_TRANSCRIPTION', ?, ?, ?, ?, ?, ?)`,
+      ).run(id, iso(t), iso(t), iso(t + 23 * DAY), iso(t + 30 * DAY), iso(t + (30 + opts.graceDays) * DAY), transcribedBy);
       return must(id);
     },
     setStage(id: string, to: PendingStage, fields: PendingPatch = {}) {

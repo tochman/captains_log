@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS pending_items (
   approved_at TEXT,
   save_date TEXT,
   target_document_id TEXT,
-  saved_revision_id TEXT
+  saved_revision_id TEXT,
+  transcribed_by TEXT NOT NULL DEFAULT 'CLOUD' CHECK (transcribed_by IN ('PHONE', 'CLOUD'))
 );
 CREATE TABLE IF NOT EXISTS retained_blobs (
   pending_item_id TEXT NOT NULL REFERENCES pending_items(id) ON DELETE CASCADE,
@@ -66,6 +67,11 @@ export function openDb(path: string) {
   // Databases created before sessions kept the owner's display name (header, 2026-12-11).
   const columns = db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
   if (!columns.some((c) => c.name === 'display_name')) db.exec('ALTER TABLE sessions ADD COLUMN display_name TEXT');
+  // Databases created before the phone could transcribe (spec 007): every earlier entry was the cloud's.
+  const items = db.prepare('PRAGMA table_info(pending_items)').all() as { name: string }[];
+  if (!items.some((c) => c.name === 'transcribed_by')) {
+    db.exec("ALTER TABLE pending_items ADD COLUMN transcribed_by TEXT NOT NULL DEFAULT 'CLOUD' CHECK (transcribed_by IN ('PHONE', 'CLOUD'))");
+  }
   return db;
 }
 

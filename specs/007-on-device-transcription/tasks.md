@@ -21,10 +21,10 @@ description: "Task list for on-device transcription with the cloud as fallback"
 
 ## Phase 1: Foundational (server and shared)
 
-- [ ] T002 [P] Shared schemas in `shared/src/api.ts`: `TranscribedBy`, `TranscriptRequest`, `transcribedBy` on the item status and review payload; test first in `shared/test/api.test.ts`
-- [ ] T003 Server: migration adding `pending_items.transcribed_by` (default `CLOUD`) in `server/src/db.ts`, store support in `server/src/pending/store.ts`; test first (old database gains the column; new items default; value round-trips)
-- [ ] T004 Server: `PUT /api/items/:id/transcript` in `server/src/http/routes/items.ts` and the pipeline start in `server/src/pending/pipeline.ts` (starts at waiting-for-composition, `PHONE`, idempotent, 409 on conflict, 400 on empty/oversize/unknown language, owner session only, nothing logged), with `transcribedBy` in status and review; tests first in `server/test/integration/transcript-upload.test.ts` including a log-leak check and that composition proceeds (FR-L10, V7)
-- [ ] T005 [P] Privacy information in `server/src/http/routes/privacy.ts` and the app's Privacy screen: where audio and transcript go in each path, and the Hugging Face download (FR-L13, V8); test first
+- [x] T002 [P] Shared schemas in `shared/src/api.ts`: `TranscribedBy`, `TranscriptRequest`, `transcribedBy` on the item status and review payload; test first in `shared/test/api.test.ts`
+- [x] T003 Server: migration adding `pending_items.transcribed_by` (default `CLOUD`) in `server/src/db.ts`, store support in `server/src/pending/store.ts`; test first (old database gains the column; new items default; value round-trips)
+- [x] T004 Server: `PUT /api/items/:id/transcript` in `server/src/http/routes/items.ts` and the pipeline start in `server/src/pending/pipeline.ts` (starts at waiting-for-composition, `PHONE`, idempotent, 409 on conflict, 400 on empty/oversize/unknown language, owner session only, nothing logged), with `transcribedBy` in status and review; tests first in `server/test/integration/transcript-upload.test.ts` including a log-leak check and that composition proceeds (FR-L10, V7)
+- [x] T005 [P] Privacy information in `server/src/http/routes/privacy.ts` and the app's Privacy screen: where audio and transcript go in each path, and the Hugging Face download (FR-L13, V8); test first
 
 **Checkpoint**: the server accepts a transcript and labels the entry.
 

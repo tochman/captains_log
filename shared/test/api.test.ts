@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ApproveRequest, ErrorBody, JournalIndex, PENDING_STAGES, FAILURE_KINDS, APPROVED_TEXT_MAX } from '../src/api';
+import { ApproveRequest, ErrorBody, ItemStatus, JournalIndex, ReviewPayload, TranscribedBy, TranscriptRequest, PENDING_STAGES, FAILURE_KINDS, APPROVED_TEXT_MAX } from '../src/api';
 
 describe('shared API schemas', () => {
   it('validates the error shape', () => {
@@ -47,3 +47,25 @@ describe('JournalIndex (GET /api/journal/index, spec 005)', () => {
     expect(JournalIndex.safeParse({ years: [{ year: 2026, months: [{ month: 13, available: false, current: false }] }] }).success).toBe(false);
   });
 });
+
+describe('transcript from the phone (spec 007, FR-L10)', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  it('knows who transcribed: the phone or the cloud', () => {
+    expect(TranscribedBy.options).toEqual(['PHONE', 'CLOUD']);
+  });
+  it('labels an item status and a review as cloud-transcribed when an older server says nothing', () => {
+    expect(ItemStatus.parse({ id, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE' }).transcribedBy).toBe('CLOUD');
+    expect(ItemStatus.parse({ id, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE', transcribedBy: 'PHONE' }).transcribedBy).toBe('PHONE');
+    expect(ReviewPayload.parse({ id, transcript: 't', composed: 'c', uncertainSpans: [] }).transcribedBy).toBe('CLOUD');
+    expect(ItemStatus.safeParse({ id, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE', transcribedBy: 'ROBOT' }).success).toBe(false);
+  });
+  it('takes a trimmed, non-empty, capped transcript in Swedish or English only', () => {
+    expect(TranscriptRequest.parse({ text: '  hej  ', language: 'sv' })).toEqual({ text: 'hej', language: 'sv' });
+    expect(TranscriptRequest.safeParse({ text: '   ', language: 'sv' }).success).toBe(false);
+    expect(TranscriptRequest.safeParse({ text: 'x'.repeat(20_001), language: 'en' }).success).toBe(false);
+    expect(TranscriptRequest.safeParse({ text: 'x'.repeat(20_000), language: 'en' }).success).toBe(true);
+    expect(TranscriptRequest.safeParse({ text: 'hola', language: 'es' }).success).toBe(false);
+    expect(TranscriptRequest.safeParse({ text: 'hola', language: 'sv', extra: 1 }).success).toBe(false);
+  });
+});
+

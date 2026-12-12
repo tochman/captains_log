@@ -38,4 +38,27 @@ describe('schema', () => {
     expect(() => db.prepare("UPDATE google_connection SET status = 'MAYBE'").run()).toThrow(/CHECK/);
     expect(db.prepare('SELECT status FROM google_connection').get()).toEqual({ status: 'NOT_CONNECTED' });
   });
+
+  it('says who transcribed an item: cloud by default, and only the phone or the cloud (spec 007)', () => {
+    const db = openDb(':memory:');
+    insertItem(db, 'AWAITING_TRANSCRIPTION');
+    expect(db.prepare('SELECT transcribed_by FROM pending_items').get()).toEqual({ transcribed_by: 'CLOUD' });
+    expect(() => db.prepare("UPDATE pending_items SET transcribed_by = 'ROBOT'").run()).toThrow(/CHECK/);
+    db.prepare("UPDATE pending_items SET transcribed_by = 'PHONE'").run();
+  });
+
+  it('adds that column to a database made before it existed, keeping its items', async () => {
+    const { mkdtempSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const Database = (await import('better-sqlite3')).default;
+    const path = join(mkdtempSync(join(tmpdir(), 'cl-db-')), 'old.sqlite');
+    const old = new Database(path);
+    old.exec(`CREATE TABLE pending_items (id TEXT PRIMARY KEY, stage TEXT NOT NULL, created_at TEXT NOT NULL, stage_changed_at TEXT NOT NULL, remind_at TEXT NOT NULL, notice_at TEXT NOT NULL, delete_at TEXT NOT NULL, reminder_shown_at TEXT, notice_shown_at TEXT, attempt_count INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT, attempt_lease_until TEXT, last_failure TEXT, approved_at TEXT, save_date TEXT, target_document_id TEXT, saved_revision_id TEXT);`);
+    old.prepare("INSERT INTO pending_items (id, stage, created_at, stage_changed_at, remind_at, notice_at, delete_at) VALUES ('old-1', 'READY_FOR_REVIEW', ?, ?, ?, ?, ?)").run(now, now, now, now, now);
+    old.close();
+    const db = openDb(path);
+    expect(db.prepare("SELECT id, transcribed_by FROM pending_items WHERE id = 'old-1'").get()).toEqual({ id: 'old-1', transcribed_by: 'CLOUD' });
+  });
 });
+

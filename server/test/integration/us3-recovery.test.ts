@@ -31,7 +31,7 @@ describe('US3 recovery (quickstart V5, V6, V8)', () => {
     const s = await buildTestServer({ faults: ['stt:transient:2'] });
     await put(s);
     await s.pipeline.drain();
-    expect(await get(s)).toEqual({ id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: 'TRANSIENT', action: 'RETRY' });
+    expect(await get(s)).toEqual({ id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: 'TRANSIENT', action: 'RETRY', transcribedBy: 'CLOUD' });
     expect(s.pending.get(ID)!.nextAttemptAt).toBe('2026-12-11T10:01:00.000Z');
     await letTimePass(s, 1);
     expect(s.pending.get(ID)).toMatchObject({ attemptCount: 2, nextAttemptAt: '2026-12-11T10:03:00.000Z' });

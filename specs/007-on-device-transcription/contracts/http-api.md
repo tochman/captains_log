@@ -20,8 +20,8 @@ The text is stored only as the existing `TRANSCRIPT` blob, subject to the existi
 
 ## Changed responses
 
-`GET /api/items/{id}`, `GET /api/items` and the review payload carry `transcribedBy: "PHONE" | "CLOUD"`. `PUT /api/items/{id}/audio` is unchanged and sets `transcribedBy = CLOUD` when composition completes through it.
+`GET /api/items/{id}` and the review payload carry `transcribedBy: "PHONE" | "CLOUD"` (the pending list does not; it shows stage only). An older server that says nothing is read as `CLOUD`. `PUT /api/items/{id}/audio` is unchanged and sets `transcribedBy = CLOUD` when composition completes through it.
 
 ## Privacy information (`GET /api/privacy`)
 
-Adds: audio stays on the phone when the local path is used; the transcription provider receives audio only when the cloud path is used; the composition provider receives the transcript as before; downloading a model contacts Hugging Face and sends no journal data.
+Adds a `SPEECH_MODELS` entry (Hugging Face) and rewords the transcription entry: audio stays on the phone when the local path is used; the transcription provider receives audio only when the cloud path is used; the composition provider receives the transcript as before; downloading a model contacts Hugging Face and sends no journal data.

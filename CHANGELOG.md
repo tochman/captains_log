@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Groundwork on the server for transcribing on the phone (spec 007): `PUT /api/items/{id}/transcript` starts an entry from a transcript the phone made, and each entry says whether the phone or the cloud transcribed it. The privacy information now lists the speech model downloads and says audio goes to the transcription provider only when the phone cannot transcribe. Nothing in the app uses it yet.
+
+### Added
+
 - The Journal screen shows an index of the journal by year and month. The newest year is open, each month opens its Google Doc, and a month whose document is gone is shown as unavailable. If Google is not connected or the journal cannot be read, it says so with a next action (US-0308; `GET /api/journal/index`). Linking to a single day is a separate, later story (US-0309).
 
 ## [0.0.1] - 2026-12-12

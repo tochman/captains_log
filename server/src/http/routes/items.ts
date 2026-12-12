@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { ApproveRequest } from '@captains-log/shared';
+import { ApproveRequest, TranscriptRequest } from '@captains-log/shared';
 import { HttpError } from '../../errors';
 import type { Pipeline } from '../../pending/pipeline';
 import { AUDIO_MAX_BYTES } from '../../pending/blobs';
@@ -23,6 +23,13 @@ export function registerItemRoutes(app: FastifyInstance, pipeline: Pipeline) {
     const { id } = parse(Params, req.params);
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) throw invalid();
     return reply.code(202).send(pipeline.receiveAudio(id, req.body));
+  });
+
+  // The phone transcribed on its own (spec 007). The text is validated and stored, never logged.
+  app.put('/api/items/:id/transcript', async (req, reply) => {
+    const { id } = parse(Params, req.params);
+    const { text } = parse(TranscriptRequest, req.body);
+    return reply.code(202).send(pipeline.receiveTranscript(id, text));
   });
 
   app.get('/api/items/:id', async (req) => pipeline.status(parse(Params, req.params).id));

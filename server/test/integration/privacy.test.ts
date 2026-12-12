@@ -10,13 +10,13 @@ describe('GET /api/privacy (FR-045)', () => {
     const res = await s.app.inject({ method: 'GET', url: '/api/privacy', headers: { cookie: s.cookie } });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.providers.map((p: { role: string }) => p.role)).toEqual(['SIGN_IN', 'JOURNAL_STORAGE', 'TRANSCRIPTION', 'COMPOSITION']);
+    expect(body.providers.map((p: { role: string }) => p.role)).toEqual(['SIGN_IN', 'JOURNAL_STORAGE', 'SPEECH_MODELS', 'TRANSCRIPTION', 'COMPOSITION']);
     for (const p of body.providers) {
       expect(p).toEqual({ role: expect.any(String), provider: expect.any(String), receives: expect.any(String), purpose: expect.any(String), retention: expect.any(String) });
     }
     // The test server runs the offline stand-ins, so no real provider receives audio or text.
-    expect(body.providers[2].provider).toMatch(/offline stand-in/i);
     expect(body.providers[3].provider).toMatch(/offline stand-in/i);
+    expect(body.providers[4].provider).toMatch(/offline stand-in/i);
     expect(res.body).not.toMatch(FORBIDDEN_CLAIMS);
   });
 
@@ -70,3 +70,30 @@ describe('sign-in entry matches what is kept (profile scope, 2026-12-11)', () =>
     expect(signIn.purpose).toMatch(/name/i);
   });
 });
+
+describe('privacy list for transcribing on the phone (spec 007, FR-L13)', () => {
+  const real = privacyFor('vendor');
+  const byRole = (r: string) => real.providers.find((p) => p.role === r)!;
+
+  it('says audio stays on the phone in the normal case, and goes to the transcription provider only when the cloud is used', () => {
+    expect(byRole('TRANSCRIPTION').receives).toMatch(/only when the phone cannot/i);
+    expect(byRole('TRANSCRIPTION').receives).toMatch(/stays on your phone/i);
+    expect(byRole('TRANSCRIPTION').receives).toMatch(/recording/i);
+  });
+
+  it('says that downloading a speech model contacts Hugging Face and sends no journal data', () => {
+    const models = byRole('SPEECH_MODELS');
+    expect(models.provider).toMatch(/Hugging Face/);
+    expect(models.receives).toMatch(/download/i);
+    expect(models.receives).toMatch(/no recording, text or other journal content/i);
+  });
+
+  it('keeps the composition provider receiving only the transcription', () => {
+    expect(byRole('COMPOSITION').receives).toMatch(/transcription/i);
+  });
+
+  it('makes no retention or training claim for the new entries either', () => {
+    expect(JSON.stringify([byRole('SPEECH_MODELS'), byRole('TRANSCRIPTION')])).not.toMatch(FORBIDDEN_CLAIMS);
+  });
+});
+

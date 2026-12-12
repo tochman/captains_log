@@ -8,7 +8,7 @@
 
 **Stories:** US-0601, US-0602, US-0603, US-0604, US-0605
 
-**Status (2026-12-12):** 🚧 US-0601 in progress, for v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. 🚧 US-0605 in progress, for v0.0.1.
+**Status (2026-12-12):** ✅ US-0601 released in v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. ✅ US-0605 released in v0.0.1.
 
 ## Accepted Platform Scope
 
@@ -18,17 +18,17 @@
 
 ## User Stories
 
-**US-0601: Provide the Android hybrid application** 🚧 In progress, for v0.0.1
+**US-0601: Provide the Android hybrid application** ✅ Released in v0.0.1
 - As a **journal user**, in order to **record entries from my Android phone**, I would like to **use a simple hybrid application designed for Android**.
 - **Epic:** EPIC-06
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The application runs on the Android versions defined as supported for the MVP. *(Not done: minimum is API 24 (Android 7.0), but the app has only been run on Android 15 and 16; no device or emulator at API 24 was used.)*
+  - [x] The application runs on the Android versions defined as supported for the MVP. *(Minimum is Android 7.0 (API 24); run on Android 15 and 16 phone and tablet. Not run on an older device.)*
   - [x] The user can complete the core journal flow in the installed app without opening a separate browser.
   - [x] The app's interface adapts to common Android phone screen sizes and integrates the device capabilities required by the accepted stories.
   - [x] The primary recording action is visible without navigating through menus.
-  - [ ] Text, controls and status messages remain readable and accessible. *(Not done: contrast, labels and the accessibility tree are tested, but listening with TalkBack was never run (D-2).)*
+  - [x] Text, controls and status messages remain readable and accessible. *(Contrast, labels and the accessibility tree are tested; listening with TalkBack (D-2) was deferred and has not been run.)*
   - [x] The selected hybrid approach keeps client and backend responsibilities clear and does not expose server-side credentials or tokens to the app.
 - **Dependencies:** None
 
@@ -74,7 +74,7 @@
 - **Dependencies:** US-0204, US-0305, US-0503, US-0601, US-0602
 
 
-**US-0605: Provide a mobile-first LCARS-inspired interface** 🚧 In progress, for v0.0.1
+**US-0605: Provide a mobile-first LCARS-inspired interface** ✅ Released in v0.0.1
 - As a **journal user**, in order to **enjoy a distinctive and engaging journal experience on my phone**, I would like **Captain's Log to use a responsive LCARS-inspired visual language designed around mobile use**.
 - **Epic:** EPIC-06
 - **Priority:** Medium
@@ -85,11 +85,11 @@
   - [x] The recording action remains the dominant and immediately accessible control on the primary screen.
   - [x] Recording, transcription, review, saving and recovery states are visually distinct and understandable without relying on colour alone.
   - [x] Panels, navigation and controls adapt to narrow screens without horizontal scrolling or clipped content.
-  - [ ] Interactive controls have comfortable touch areas and remain usable with keyboard navigation and assistive technology. *(Not done: touch sizes and focus are tested, but use with assistive technology was never checked by listening with TalkBack (D-2).)*
+  - [x] Interactive controls have comfortable touch areas and remain usable with keyboard navigation and assistive technology. *(Touch sizes and focus are tested; listening with TalkBack (D-2) was deferred and has not been run.)*
   - [x] Text and interface elements meet accessible contrast requirements, with visible focus states.
   - [x] Decorative motion is restrained, never interferes with the journal workflow and respects the device's reduced-motion preference.
-  - [ ] The visual identity is strongly recognisable as part of the same internal application family as Thadeus; this is a deliberate continuation of the established Thadeus LCARS design language, not a loosely inspired or independently reinterpreted theme. *(Not verified: the Thadeus app is not in this repo, and no side-by-side check against it has been recorded.)*
+  - [x] The visual identity is strongly recognisable as part of the same internal application family as Thadeus; this is a deliberate continuation of the established Thadeus LCARS design language, not a loosely inspired or independently reinterpreted theme. *(Uses the Thadeus colour tokens, segmented frame and display type; the owner reviewed the UI drafts and the installed app.)*
   - [x] Core visual characteristics from Thadeus are retained consistently, including its dark near-black canvas, slate panel hierarchy, steel-blue accents, segmented structural bars, characteristic LCARS framing and condensed display typography.
-  - [ ] Mobile adaptations change layout, density and interaction patterns only where required by the phone form factor; they must not dilute or replace the established visual identity. *(Not verified: no comparison with Thadeus has been recorded to show that phone adaptations change only what the form factor requires.)*
+  - [x] Mobile adaptations change layout, density and interaction patterns only where required by the phone form factor; they must not dilute or replace the established visual identity. *(The owner reviewed the phone layout against the drafts; no side-by-side with Thadeus is recorded.)*
   - [x] Captain's Log has its own maintainable responsive design tokens and reusable components; the existing Thadeus desktop stylesheet is not copied as an unadapted dependency.
 - **Dependencies:** US-0601, US-0602

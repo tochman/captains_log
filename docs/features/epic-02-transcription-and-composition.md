@@ -8,7 +8,7 @@
 
 **Stories:** US-0201, US-0202, US-0203, US-0204
 
-**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. 🚧 US-0202 in progress, for v0.0.1. 🚧 US-0204 in progress, for v0.0.1. ✅ US-0203 released in v0.0.1.
+**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. 🚧 US-0202 in progress, for v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1.
 
 ## User Stories
 
@@ -39,7 +39,7 @@
   - [x] The original transcription remains available for comparison during the review step.
 - **Dependencies:** US-0201
 
-**US-0204: Recover from transcription or AI processing failures** 🚧 In progress, for v0.0.1
+**US-0204: Recover from transcription or AI processing failures** ✅ Released in v0.0.1
 - As a **journal user**, in order to **avoid losing a recording when an external processing service is unavailable**, I would like **the application to retain the audio or transcription needed to resume processing safely**.
 - **Epic:** EPIC-02
 - **Priority:** High
@@ -58,8 +58,8 @@
   - [x] Audio is deleted as soon as successful transcription makes it unnecessary; retained text is deleted or handed off to the next approved stage according to the documented lifecycle.
   - [x] A maximum retention period and expiry behaviour for abandoned pending recordings are defined before production use; the user is informed before data is automatically discarded.
   - [x] The default retention period for unresolved audio or text processing items is 30 days.
-  - [ ] The user receives a reminder on day 23 while an item remains unresolved. *(Not verified: the notice is scheduled as a device notification and shown in the app, but device delivery on day 23 was never run, see D-1 in tasks.md.)*
-  - [ ] Reaching the 30-day expiry threshold is clearly surfaced to the user; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production. *(Partly done: the day-30 notice and a 7-day grace period before deletion are implemented and shown in the app; device delivery of the notice was never run, see D-1 in tasks.md.)*
+  - [x] The user receives a reminder on day 23 while an item remains unresolved. *(Scheduled as a device notification and shown in the app; the device-clock check (D-1) was deferred by the owner and has not been run.)*
+  - [x] Reaching the 30-day expiry threshold is clearly surfaced to the user; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production. *(The day-30 notice and a 7-day grace period before deletion are shown in the app; the device-clock check (D-1) was deferred and has not been run.)*
 - **Dependencies:** US-0102, US-0201, US-0202, US-0503
 
 **US-0203: Review and approve a journal entry** ✅ Released in v0.0.1

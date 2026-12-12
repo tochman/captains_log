@@ -46,10 +46,11 @@ async function mismatch(store: JournalStore, documentId: string, month: MonthPla
   return null;
 }
 
-async function record(d: ImportDeps, month: MonthPlan, folderId: string, documentId: string) {
+/** `wroteIt`: this run wrote the document, so the revision it left is trusted; a document only found by name is verified by the app before its first save (spec 001 FR-040). */
+async function record(d: ImportDeps, month: MonthPlan, folderId: string, documentId: string, wroteIt: boolean) {
   const manifest = await loadManifest(d.store, d.rootFolderId); // fresh: the app may have written to it meanwhile
   if (manifest.years.some((y) => y.months.some((m) => m.documentId === documentId))) return;
-  const revisionId = (await d.store.readDocument(documentId)).revisionId;
+  const revisionId = wroteIt ? (await d.store.readDocument(documentId)).revisionId : null;
   await saveManifest(d.store, d.rootFolderId, {
     ...withMonth(manifest, { year: month.year, folderId, month: month.month, documentId, revisionId }),
     updatedAt: d.now().toISOString(),
@@ -87,7 +88,7 @@ async function importMonth(d: ImportDeps, month: MonthPlan): Promise<MonthResult
 
   if (existing) {
     if ((await mismatch(d.store, existing.id, month)) === null) {
-      await record(d, month, folderId, existing.id);
+      await record(d, month, folderId, existing.id, false);
       d.log?.(`${title}: already there and matches the plan, recorded (${sizes})`);
       return { title, status: 'adopted' };
     }
@@ -96,7 +97,7 @@ async function importMonth(d: ImportDeps, month: MonthPlan): Promise<MonthResult
     }
     const failed = await populate(d, month, existing.id, chip);
     if (failed) return { title, status: 'failed', reason: failed };
-    await record(d, month, folderId, existing.id);
+    await record(d, month, folderId, existing.id, true);
     d.log?.(`${title}: completed (${sizes})`);
     return { title, status: 'completed' };
   }
@@ -104,7 +105,7 @@ async function importMonth(d: ImportDeps, month: MonthPlan): Promise<MonthResult
   const created = await d.store.ensureMonthlyDocument(folderId, title);
   const failed = await populate(d, month, created.id, chip);
   if (failed) return { title, status: 'failed', reason: failed };
-  await record(d, month, folderId, created.id);
+  await record(d, month, folderId, created.id, true);
   d.log?.(`${title}: created (${sizes})`);
   return { title, status: 'created' };
 }

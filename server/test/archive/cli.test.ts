@@ -133,4 +133,17 @@ describe('the import command (FR-A02, FR-A09)', () => {
     expect(saved).toContain('2026-09 September');
     expect(saved).not.toMatch(/Fictional|Two\./);
   });
+
+  it('makes sure the journal root has a valid manifest before writing or undoing, rebuilding a missing one as the app does (FR-A17)', async () => {
+    const s = await setup();
+    s.store.deleteManifest(s.rootFolderId);
+    expect(await runImportCli(['--doc', DOC, '--apply', '--only', '2026-08'], s.deps)).toBe(0);
+    expect((await loadManifest(s.store, s.rootFolderId)).years[0]!.months.map((m) => m.month)).toEqual([8]);
+
+    // A rebuilt manifest finds the month by its folder, but cannot vouch for it, so undo asks for --force.
+    s.store.deleteManifest(s.rootFolderId);
+    expect(await runImportCli(['--undo', '2026-08'], s.deps)).toBe(1);
+    expect(s.out.join('\n')).toMatch(/--force/);
+    expect(await runImportCli(['--undo', '2026-08', '--force'], s.deps)).toBe(0);
+  });
 });

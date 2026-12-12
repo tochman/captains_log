@@ -93,7 +93,10 @@ describe('importing the months (FR-A04, FR-A09, FR-A10, FR-A12)', () => {
     const r = await importMonths(s.deps, archive(), { only: ['2026-08'] });
     expect(r.months[0]!.status).toBe('adopted');
     expect(s.writer.calls.length).toBe(written);
-    expect((await loadManifest(s.store, s.rootFolderId)).years[0]!.months.map((m) => m.month)).toEqual([8]);
+    const adopted = (await loadManifest(s.store, s.rootFolderId)).years[0]!.months;
+    expect(adopted.map((m) => m.month)).toEqual([8]);
+    // Found by name, not written by this run: the app verifies it before its first save (spec 001 FR-040).
+    expect(adopted[0]!.lastTrustedRevisionId).toBeNull();
   });
 
   it('fills in a document that was made and left empty, and never makes a second one for the month', async () => {
@@ -104,6 +107,9 @@ describe('importing the months (FR-A04, FR-A09, FR-A10, FR-A12)', () => {
     expect(r.months[0]!.status).toBe('completed');
     expect((await s.store.listChildren(folder)).filter((c) => c.name === '2026-08 August')).toHaveLength(1);
     expect(await dates(s.store, empty)).toEqual(['2026-08-15']);
+    // This run wrote it, so the revision it left is the trusted one.
+    const entry = (await loadManifest(s.store, s.rootFolderId)).years[0]!.months[0]!;
+    expect(entry.lastTrustedRevisionId).toBe(s.store.peekRevision(empty));
   });
 
   it('stops for the owner when a document of that name holds something else, and touches nothing', async () => {

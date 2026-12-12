@@ -44,3 +44,18 @@ cd examples/whisper.android && echo "sdk.dir=$HOME/Library/Android/sdk" > local.
 ./gradlew :app:assembleDebug && adb install -r app/build/outputs/apk/debug/app-debug.apk
 spikes/whisper-android/run-bench.sh openai-base-q5_1.bin 6 <audio.wav> <script id> sv tts 2
 ```
+
+## Runs (raw result files are outside the repo, in `~/Projects/whispercpp-spike/results/`)
+
+| Phase | Script | What |
+|---|---|---|
+| A | by hand | thread sweep on the base model, one 42 s clip |
+| B | `matrix-b.sh` | every model, the short and one-minute TTS clips |
+| C | `matrix-c.sh` | container formats, peak memory in a fresh process, five-minute clips |
+| D | `matrix-d.sh` | the owner's own recordings (made with `record/`) |
+| E | `matrix-e.sh` | English-only models on the owner's English recordings |
+
+A second fix was needed in the example: the JNI function that returns segment text aborts the VM when a segment ends inside a multi-byte character (Swedish å, ä, ö), so it now returns raw bytes that are joined and decoded once.
+
+`record/` serves a page that records like the app does and saves each take on the host (`python3 serve.py`, then `adb reverse tcp:8765 tcp:8765`).
+

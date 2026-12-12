@@ -76,7 +76,17 @@ Measured once in Chrome on 2026-12-11 (a temporary preview page rendering each s
 
 Every server test runs with `server/test/setup/log-leak.ts`: test servers write their log into a sink, and after each test the output must not contain fixture content (`fictional`, `hello`) or secrets (`rt-seeded`, `Bearer `, `cl_session=`, `refresh_token`). A test proves the sink really receives the request log, so the check is not vacuous.
 
-The pipeline logs one content-free line per stage attempt: `{"event":"stage","stage":"AWAITING_SAVE","code":"OK","durationMs":412,"operationId":"…"}`. **SC-001 has not been measured yet**: the fake providers answer instantly. The real adapters exist now (T104), but the measurement needs real API keys and a 1-minute synthetic dictation, run by the owner.
+The pipeline logs one content-free line per stage attempt: `{"event":"stage","stage":"AWAITING_SAVE","code":"OK","durationMs":412,"operationId":"…"}`.
+
+**SC-001 measured on 2026-12-12** with the real `gpt-transcribe` and `claude-opus-5-5` adapters inside the production container, using a 60-second synthetic Swedish dictation (fictional text, generated with macOS `say`) and the fake journal store so nothing was written to Google Docs:
+
+| Stage | Duration |
+|---|---|
+| Transcription | 2.6 s |
+| Composition | 4.4 s |
+| Submit → `READY_FOR_REVIEW` | **7.0 s** |
+
+This is the server-side part of SC-001; the app's upload and review render are not included in the stopwatch. The 7.0 s leaves ample margin within the 60-second target for a 1-minute dictation.
 
 ## Quickstart validation (T106, 2026-12-11)
 

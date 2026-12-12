@@ -25,6 +25,17 @@ Placeholders: `log.yourdomain.se` is the server domain, the same value as `PUBLI
 | `adb` | any recent | Part of `platform-tools` in the SDK. Add it to `PATH`. |
 | Release keystore | n/a | Kept outside the repository, see section 2. |
 
+**Set up the shell (BUILD COMPUTER).** `adb` is inside the Android SDK and is not on `PATH` by default, so `adb: command not found` is the usual first failure. In every new terminal, run this on macOS (the SDK path is the Android Studio default; check yours under Android Studio › Settings › Android SDK):
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+export ANDROID_HOME=$HOME/Library/Android/sdk
+export PATH="$PATH:$ANDROID_HOME/platform-tools"
+adb version        # should print a version
+```
+
+To make it permanent, add those three lines to `~/.zshrc` (or `~/.bash_profile` if you use bash). If `java_home` reports no JDK 21, install one (for example `brew install --cask temurin@21`). Without `adb` on `PATH` you can still call it by its full path: `~/Library/Android/sdk/platform-tools/adb`.
+
 **On the server:** it must be running and reachable over HTTPS (`curl -I https://log.yourdomain.se/api/privacy` returns `401`), and `ANDROID_CERT_SHA256` in `server.env` must match the release key.
 
 **On the DEVICE:** Android 7.0 (API 24) or newer. Android 12 or newer is recommended, because it verifies App Links itself (see section 6). The app has been run on a Galaxy Tab A9+ (Android 15) and a Galaxy A56 (Android 16).
@@ -77,10 +88,10 @@ Two values are baked into the APK, so each must be given at build time:
 Check the APK before distributing it:
 
 ```sh
-"$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --print-certs app/android/app/build/outputs/apk/release/app-release.apk
+"$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --print-certs app/android/app/build/outputs/apk/release/app-release.apk | grep "SHA-256"
 ```
 
-Adjust the build-tools folder name to the version you have installed. The output must show a signer, and its SHA-256 must equal `ANDROID_CERT_SHA256` on the server (without colons).
+Adjust the build-tools folder name to the version you have installed (`ls "$ANDROID_HOME"/build-tools`). The output must show a signer, and its SHA-256 must equal `ANDROID_CERT_SHA256` on the server, written in lower case without colons.
 
 ### Before updating an already installed app: bump the version
 

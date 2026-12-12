@@ -11,6 +11,7 @@ import { saveLocal, deleteLocal, listLocal, loadLocal, markReceived, listKept, p
 import { createLevelMeter } from './capture/level-meter';
 import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
+import { createReminderKeeper } from './notifications/keep-current';
 import { Pending as PendingScreen } from './screens/Pending';
 import { Flags } from './screens/Flags';
 import { Privacy } from './screens/Privacy';
@@ -66,6 +67,20 @@ const keptAudio = {
   load: loadLocal,
   remove: deleteLocal,
 };
+// Reminders follow the server's pending items at start, on resume and after a save or discard.
+const reminders = createReminderKeeper({
+  list: () => api.listItems(),
+  sync: (items) => syncReminders(items, LocalNotifications),
+  onResume: (cb) => {
+    const handle = CapApp.addListener('appStateChange', ({ isActive }) => isActive && cb());
+    return () => void handle.then((h) => h.remove());
+  },
+});
+function KeepRemindersCurrent() {
+  useEffect(() => reminders.start(), []);
+  return null;
+}
+
 const uploadLocal = () => uploadLocalRecordings(api, local);
 void uploadLocal().catch(() => {}); // recordings kept after an interrupted upload (US3); listed on Pending if still here
 
@@ -81,6 +96,7 @@ function Record() {
       recorder={recorder}
       local={local}
       openAppSettings={openAppSettings}
+      onItemsChanged={() => void reminders.refresh()}
     />
   );
 }
@@ -103,7 +119,7 @@ function Journal() {
     return (
       <>
         <Button onClick={() => setOpenId(null)}>Back to Journal</Button>
-        <JournalFlow api={api} recorder={recorder} local={local} resumeId={openId} />
+        <JournalFlow api={api} recorder={recorder} local={local} resumeId={openId} onItemsChanged={() => void reminders.refresh()} />
       </>
     );
   }
@@ -139,6 +155,7 @@ function Root() {
       <AuthGate api={api} baseUrl={baseUrl} openBrowser={openBrowser} onAppLink={onAppLink} onSettled={settle}>
         {(account) => (
           <AccountContext.Provider value={account}>
+            <KeepRemindersCurrent />
             <App
               attention={account.attentionCount}
               notice={account.notice}

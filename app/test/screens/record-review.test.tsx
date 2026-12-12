@@ -39,7 +39,7 @@ const local = () => ({
   loadLocal: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' }) as Blob | null),
 });
 
-type Extra = { attentionCount?: number; openAppSettings?: () => Promise<void> };
+type Extra = { attentionCount?: number; openAppSettings?: () => Promise<void>; onItemsChanged?: () => void };
 function renderFlow(over: Partial<{ api: ReturnType<typeof fakeApi>; recorder: ReturnType<typeof fakeRecorder>; local: ReturnType<typeof local> }> = {}, extra: Extra = {}) {
   const deps = { api: fakeApi(), recorder: fakeRecorder(), local: local(), ...over };
   render(<JournalFlow {...(deps as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} {...extra} />);
@@ -92,6 +92,28 @@ describe('record → review → save screens', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved to your journal'));
     expect(api.getItem.mock.calls.length).toBeGreaterThanOrEqual(4);
     expect(l.deleteLocal).toHaveBeenCalledWith(ID); // saved in Google Docs: the phone copy goes
+  });
+
+  it('tells the app when an entry stops being pending, so reminders for it are cancelled (FR-034)', async () => {
+    const changed = vi.fn();
+    renderFlow({ api: fakeApi(['READY_FOR_REVIEW', 'AWAITING_SAVE', 'SAVED']) }, { onItemsChanged: changed });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve & save' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved to your journal'));
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it('tells the app when an entry is discarded at review', async () => {
+    const changed = vi.fn();
+    renderFlow({}, { onItemsChanged: changed });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for transcription' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    await waitFor(() => expect(changed).toHaveBeenCalledOnce());
   });
 
   it('can discard at review', async () => {

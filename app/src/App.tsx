@@ -32,12 +32,23 @@ export function App({
   googleStatus?: Me['google']['status'];
 }) {
   const [current, setCurrent] = useState<ScreenName>('record');
-  const Screen = screens[current];
+  const Record = screens.record;
+  const Other = current === 'record' ? null : screens[current];
   return (
     <div className="cl-shell" data-screen={current}>
       <LcarsFrame title="Captain's Log" owner={owner} googleStatus={googleStatus}>
         {notice}
-        <Screen />
+        {/* Record stays mounted while Journal or Settings is shown: leaving it must not orphan a
+            recording in progress or drop one that was stopped and not yet submitted. The others
+            are built afresh on every visit, so their lists reload. */}
+        <div className="cl-slot" hidden={current !== 'record'}>
+          <Record />
+        </div>
+        {Other && (
+          <div className="cl-slot" key={current}>
+            <Other />
+          </div>
+        )}
       </LcarsFrame>
       <nav className="cl-nav" aria-label="Main">
         {(Object.keys(ITEMS) as ScreenName[]).map((name) => (

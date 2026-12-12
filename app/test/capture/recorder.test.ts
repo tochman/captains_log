@@ -62,6 +62,15 @@ describe('recorder (FR-008–FR-010)', () => {
     expect((await recorder.stop()).seconds).toBe(3.5);
   });
 
+  it('does not open the microphone a second time while it is already recording', async () => {
+    const { recorder, getUserMedia } = setup();
+    await recorder.start();
+    await recorder.start();
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(recorder.state()).toBe('recording');
+    expect((await recorder.stop()).audio.size).toBeGreaterThan(0); // the one recording is intact
+  });
+
   it('maps denied and missing microphones to plain reasons', async () => {
     const denied = setup(vi.fn(async () => Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' }))));
     await expect(denied.recorder.start()).rejects.toMatchObject({ reason: 'denied' });

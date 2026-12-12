@@ -86,6 +86,7 @@ export function createRecorder(deps: RecorderDeps) {
     },
     /** The microphone is requested here, on the first record press, never earlier (FR-009). */
     async start() {
+      if (active) return; // already recording: a second stream would leak the first and break its timer
       let stream: MediaStream;
       try {
         stream = await deps.getUserMedia({ audio: true });

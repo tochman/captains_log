@@ -75,7 +75,10 @@
   font-size: 0.9375rem; line-height: 1.4; /* body text, sized for a phone */
   padding: 0.5rem 0.6rem 0.5rem 0.7rem; background: var(--cl-canvas); border-radius: 18px 0 0 18px;
 }
-.cl-main > * { flex: none; }
+.cl-main > *, .cl-slot > * { flex: none; }
+/* A screen's own slot adds no box: its parts lay out in .cl-main as if they were its children. */
+.cl-slot { display: contents; }
+.cl-slot[hidden] { display: none; }
 
 /* Screen title tab ("TODAY", "REVIEW ENTRY") */
 .cl-screen-title {
@@ -126,7 +129,7 @@
 .cl-nav__item[aria-current='page'] { background: var(--cl-accent); color: var(--cl-canvas); }
 
 /* Record stage: fills the height left over, so the record control is as large as fits */
-.cl-main > .cl-stage { flex: 1 1 auto; }
+.cl-main > .cl-stage, .cl-slot > .cl-stage { flex: 1 1 auto; }
 .cl-stage {
   min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;
   padding: 0.9rem 0.9rem 1rem; text-align: center;

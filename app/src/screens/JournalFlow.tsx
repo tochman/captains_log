@@ -70,6 +70,7 @@ export function JournalFlow({
   pollMs = 1500,
   resumeId,
   openAppSettings,
+  onItemsChanged,
 }: {
   api: Api;
   recorder: Recorder;
@@ -79,6 +80,8 @@ export function JournalFlow({
   resumeId?: string;
   /** Opens this app's page in the system settings (Android); not offered where it is not given. */
   openAppSettings?: () => Promise<void>;
+  /** An entry stopped being pending (saved or discarded): the device reminders for it must go (FR-034). */
+  onItemsChanged?: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>(
     resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' },
@@ -182,6 +185,7 @@ export function JournalFlow({
       if (!s) return;
       if (s.stage === 'SAVED') {
         await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
+        onItemsChanged?.();
         return setPhase({ name: 'idle', saved: true });
       }
       setPhase({ name: 'idle' });
@@ -249,6 +253,7 @@ export function JournalFlow({
                 guarded(async () => {
                   await api.discard(id);
                   await local.deleteLocal(id);
+                  onItemsChanged?.();
                   setConfirmDiscard(false);
                   setPhase({ name: 'idle' });
                 })

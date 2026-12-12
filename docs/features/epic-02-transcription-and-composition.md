@@ -12,65 +12,69 @@
 
 ## User Stories
 
-**US-0201: Transcribe recorded speech** 🚧 In progress
+**US-0201: Transcribe recorded speech** ✅ Done
 - As a **journal user**, in order to **turn my spoken thoughts into text**, I would like to **have each submitted recording transcribed automatically**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The backend accepts an audio recording from the capture flow.
-  - [ ] Speech-to-text processing returns the spoken content as text.
-  - [ ] The user is informed when transcription is in progress or fails.
-  - [ ] The transcription is associated with the recording request until the user saves or discards it.
-  - [ ] The implementation uses a replaceable speech-to-text provider so the application is not unnecessarily coupled to one service.
+  - [x] The backend accepts an audio recording from the capture flow.
+  - [x] Speech-to-text processing returns the spoken content as text.
+  - [x] The user is informed when transcription is in progress or fails.
+  - [x] The transcription is associated with the recording request until the user saves or discards it.
+  - [x] The implementation uses a replaceable speech-to-text provider so the application is not unnecessarily coupled to one service.
 - **Dependencies:** US-0101
 
 **US-0202: Preserve the author's personal voice when composing the entry** 🚧 In progress
 - As a **journal user**, in order to **keep my diary personal and authentic**, I would like to **have the transcription lightly edited into coherent prose without losing my way of expressing myself**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] Obvious speech-recognition errors, duplicated words and broken sentence fragments may be corrected.
-  - [ ] The text remains first-person and retains the user's meaning, tone and characteristic expressions.
-  - [ ] The text is not rewritten as formal, corporate or polished professional prose.
-  - [ ] The system does not add events, opinions, emotions or facts that were not present in the recording.
-  - [ ] Unclear passages are not silently replaced with invented wording.
-  - [ ] The original transcription remains available for comparison during the review step.
+  - [x] Obvious speech-recognition errors, duplicated words and broken sentence fragments may be corrected.
+  - [ ] The text remains first-person and retains the user's meaning, tone and characteristic expressions. *(Not verified: enforced only by the composer instructions; the real-model evaluation `compose-eval.ts --real` (SC-007) has not been run, see docs/testing.md.)*
+  - [ ] The text is not rewritten as formal, corporate or polished professional prose. *(Not verified: enforced only by the composer instructions; the real-model evaluation (SC-007) has not been run.)*
+  - [ ] The system does not add events, opinions, emotions or facts that were not present in the recording. *(Not verified: enforced only by the composer instructions; the real-model evaluation (SC-007) has not been run.)*
+  - [ ] Unclear passages are not silently replaced with invented wording. *(Partly done: uncertain passages are marked `[?…]` and highlighted at review, but whether the real model follows this has not been evaluated.)*
+  - [x] The original transcription remains available for comparison during the review step.
 - **Dependencies:** US-0201
 
 **US-0204: Recover from transcription or AI processing failures** 🚧 In progress
 - As a **journal user**, in order to **avoid losing a recording when an external processing service is unavailable**, I would like **the application to retain the audio or transcription needed to resume processing safely**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] If speech-to-text transcription fails or cannot be started, the captured audio is retained securely so the user does not have to record it again.
-  - [ ] If transcription succeeds but AI composition fails, the original transcription is retained and can be used to retry composition; the audio is no longer required for that retry.
-  - [ ] The application distinguishes temporary provider outages, exhausted usage/quota and other failures where the available response allows it, and explains the next action in plain language.
-  - [ ] Retained audio or text is associated with the correct pending journal operation and cannot be accidentally mixed with another entry.
-  - [ ] The application supports a safe retry, manually initiated by the user and automatically when appropriate, without creating duplicate journal entries or duplicate processing results.
-  - [ ] Automatic retries are limited to failures that may resolve without user intervention, such as transient network or provider outages; quota exhaustion, revoked credentials and other action-required failures are surfaced for user action rather than retried continuously.
-  - [ ] Retry attempts use bounded backoff and do not repeatedly submit the same recording while an earlier attempt may still be running.
-  - [ ] Each pending recording and processing attempt has a stable operation identity so retries and uncertain provider responses can be reconciled safely.
-  - [ ] The user can see that an entry is waiting for processing and can explicitly discard it.
-  - [ ] Retained audio and text survive application or server restarts until processing resumes or the user discards the pending item.
-  - [ ] Audio is deleted as soon as successful transcription makes it unnecessary; retained text is deleted or handed off to the next approved stage according to the documented lifecycle.
-  - [ ] A maximum retention period and expiry behaviour for abandoned pending recordings are defined before production use; the user is informed before data is automatically discarded.
-  - [ ] The default retention period for unresolved audio or text processing items is 30 days.
-  - [ ] The user receives a reminder on day 23 while an item remains unresolved.
-  - [ ] Reaching the 30-day expiry threshold is clearly surfaced to the user; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production.
+  - [x] If speech-to-text transcription fails or cannot be started, the captured audio is retained securely so the user does not have to record it again.
+  - [x] If transcription succeeds but AI composition fails, the original transcription is retained and can be used to retry composition; the audio is no longer required for that retry.
+  - [x] The application distinguishes temporary provider outages, exhausted usage/quota and other failures where the available response allows it, and explains the next action in plain language.
+  - [x] Retained audio or text is associated with the correct pending journal operation and cannot be accidentally mixed with another entry.
+  - [x] The application supports a safe retry, manually initiated by the user and automatically when appropriate, without creating duplicate journal entries or duplicate processing results.
+  - [x] Automatic retries are limited to failures that may resolve without user intervention, such as transient network or provider outages; quota exhaustion, revoked credentials and other action-required failures are surfaced for user action rather than retried continuously.
+  - [x] Retry attempts use bounded backoff and do not repeatedly submit the same recording while an earlier attempt may still be running.
+  - [x] Each pending recording and processing attempt has a stable operation identity so retries and uncertain provider responses can be reconciled safely.
+  - [x] The user can see that an entry is waiting for processing and can explicitly discard it.
+  - [x] Retained audio and text survive application or server restarts until processing resumes or the user discards the pending item.
+  - [x] Audio is deleted as soon as successful transcription makes it unnecessary; retained text is deleted or handed off to the next approved stage according to the documented lifecycle.
+  - [x] A maximum retention period and expiry behaviour for abandoned pending recordings are defined before production use; the user is informed before data is automatically discarded.
+  - [x] The default retention period for unresolved audio or text processing items is 30 days.
+  - [ ] The user receives a reminder on day 23 while an item remains unresolved. *(Not verified: the notice is scheduled as a device notification and shown in the app, but device delivery on day 23 was never run, see D-1 in tasks.md.)*
+  - [ ] Reaching the 30-day expiry threshold is clearly surfaced to the user; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production. *(Partly done: the day-30 notice and a 7-day grace period before deletion are implemented and shown in the app; device delivery of the notice was never run, see D-1 in tasks.md.)*
 - **Dependencies:** US-0102, US-0201, US-0202, US-0503
 
-**US-0203: Review and approve a journal entry** 🚧 In progress
+**US-0203: Review and approve a journal entry** ✅ Done
 - As a **journal user**, in order to **stay in control of what is written in my journal**, I would like to **review and make a quick correction to the composed text before saving it**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Low
 - **Acceptance Criteria:**
-  - [ ] The composed journal text is shown before it is saved.
-  - [ ] The user can edit the text directly.
-  - [ ] The user can save or discard the proposed entry.
-  - [ ] Saving is an explicit action; generated text is never written to the journal without approval.
-  - [ ] The review flow is short and usable on a phone.
+  - [x] The composed journal text is shown before it is saved.
+  - [x] The user can edit the text directly.
+  - [x] The user can save or discard the proposed entry.
+  - [x] Saving is an explicit action; generated text is never written to the journal without approval.
+  - [x] The review flow is short and usable on a phone.
 - **Dependencies:** US-0202

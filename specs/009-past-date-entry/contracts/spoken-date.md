@@ -1,0 +1,41 @@
+# Contract: the spoken date reader
+
+`readSpokenDate(transcript, { today, timezone })` → `none | date | question`, pure and deterministic.
+
+## Examples that MUST read as stated (today = Saturday 2026-12-12)
+
+| Start of the transcript | Result | Rest begins with |
+|---|---|---|
+| `Create a journal entry for 14 October 2024. We walked by the lake.` | date 2024-10-14 | `We walked by the lake.` |
+| `Captain's log, 14 October 2024. We walked…` | date 2024-10-14 | `We walked…` |
+| `Journal entry for October 14, 2024: we walked…` | date 2024-10-14 | `we walked…` |
+| `Diary entry for the 14th of October 2024. We…` | date 2024-10-14 | `We…` |
+| `14 October 2024. We walked…` | date 2024-10-14 | `We walked…` |
+| `Skapa ett journalinlägg för den 14 oktober 2024. Vi gick…` | date 2024-10-14 | `Vi gick…` |
+| `Kaptenens loggbok, den 14:e oktober 2024. Vi…` | date 2024-10-14 | `Vi…` |
+| `Dagboksinlägg för den fjortonde oktober 2024. Vi…` | date 2024-10-14 | `Vi…` |
+| `Den 14 oktober 2024. Vi gick…` | date 2024-10-14 | `Vi gick…` |
+| `Entry for 2024-10-14. We…` | date 2024-10-14 | `We…` |
+| `Entry for 14/10/2024. We…` | date 2024-10-14 | `We…` |
+| `Create a journal entry for yesterday. We…` | date 2026-12-11 | `We…` |
+| `Igår. Vi gick…` | date 2026-12-11 | `Vi gick…` |
+| `Skapa ett journalinlägg för i förrgår. Vi…` | date 2026-12-10 | `Vi…` |
+| `Journal entry for 3 days ago. We…` | date 2026-12-09 | `We…` |
+| `Create a journal entry for today. We…` | date 2026-12-12 | `We…` |
+| `Create a journal entry for 14 October. We…` | question: most recent 14 October not in the future, and the one before: 2025-10-14, 2024-10-14 | `We…` |
+| `Entry for 3/4/2024. We…` | question: 2024-04-03, 2024-03-04 | `We…` |
+| `Create a journal entry for last Tuesday. We…` | question: 2026-12-08, 2026-12-01 | `We…` |
+| `Skapa ett journalinlägg för förra tisdagen. Vi…` | question: 2026-12-08, 2026-12-01 | `Vi…` |
+| `Create a journal entry for 14 October 2030. We…` | question, future, no candidates | `We…` |
+
+## Examples that MUST be left alone (none, text unchanged)
+
+`On 14 October we walked by the lake.` · `Yesterday we walked by the lake.` · `We walked on 14 October 2024.` · `Create a journal entry. We walked.` · `Create a journal entry for the lake. We…` · `14 October, we walked…` (a comma, no introduction) · `Entry for 14/10/24. We…` (two-digit year) · an empty or whitespace transcript.
+
+## Rules
+
+- Only the start of the transcript is read; everything after the first sentence is returned unchanged as `rest`.
+- A sentence with an introduction but no readable date is `none`.
+- When two candidates are offered they are in order newest first. Candidates in the future are dropped.
+- Today and the weekday are computed from `today` (a calendar date already in the journal's time zone); the reader never reads a clock.
+- The reader never throws and never logs.

@@ -8,7 +8,7 @@
 
 **Stories:** US-0601, US-0602, US-0603, US-0604, US-0605
 
-**Status:** 🚧 In progress
+**Status (2026-12-12):** 🚧 US-0601 in progress, for v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. 🚧 US-0605 in progress, for v0.0.1.
 
 ## Accepted Platform Scope
 
@@ -18,10 +18,9 @@
 
 ## User Stories
 
-**US-0601: Provide the Android hybrid application** 🚧 In progress
+**US-0601: Provide the Android hybrid application** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **record entries from my Android phone**, I would like to **use a simple hybrid application designed for Android**.
 - **Epic:** EPIC-06
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -33,10 +32,9 @@
   - [x] The selected hybrid approach keeps client and backend responsibilities clear and does not expose server-side credentials or tokens to the app.
 - **Dependencies:** None
 
-**US-0602: Keep the journal workflow simple** ✅ Done
+**US-0602: Keep the journal workflow simple** ✅ Released in v0.0.1
 - As a **journal user**, in order to **capture a thought quickly**, I would like to **complete the normal recording-to-save flow with as few steps as practical**.
 - **Epic:** EPIC-06
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Low
 - **Acceptance Criteria:**
@@ -58,10 +56,9 @@
   - [ ] Installation and updates do not imply offline recording, transcription or journal editing unless separately specified.
 - **Dependencies:** US-0601
 
-**US-0604: View and recover pending journal entries** ✅ Done
+**US-0604: View and recover pending journal entries** ✅ Released in v0.0.1
 - As a **journal user**, in order to **continue an interrupted journal entry without starting over**, I would like **to see pending entries, understand what happened and resume or discard them**.
 - **Epic:** EPIC-06
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -77,10 +74,9 @@
 - **Dependencies:** US-0204, US-0305, US-0503, US-0601, US-0602
 
 
-**US-0605: Provide a mobile-first LCARS-inspired interface** 🚧 In progress
+**US-0605: Provide a mobile-first LCARS-inspired interface** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **enjoy a distinctive and engaging journal experience on my phone**, I would like **Captain's Log to use a responsive LCARS-inspired visual language designed around mobile use**.
 - **Epic:** EPIC-06
-- **Release:** v0.0.1
 - **Priority:** Medium
 - **Complexity:** Medium
 - **Acceptance Criteria:**

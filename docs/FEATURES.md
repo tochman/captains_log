@@ -4,13 +4,13 @@ Overview of all epics. Each epic lives in its own file under [features/](feature
 
 | Epic | Topic | Status |
 |------|-------|--------|
-| [EPIC-00](features/epic-00-context.md) | Context: select and document the application stack, hosting platform and development/test tooling | 🚧 In progress |
-| [EPIC-01](features/epic-01-voice-capture.md) | Voice Capture: record journal entries in the Android hybrid app using push to talk | 🚧 In progress |
-| [EPIC-02](features/epic-02-transcription-and-composition.md) | Transcription & Journal Composition: turn speech into readable journal prose while preserving the author's personal voice | 🚧 In progress |
-| [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and append new entries under today's date | 🚧 In progress |
-| [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 Planned |
-| [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | 🚧 In progress |
-| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: Android hybrid app with a strongly Thadeus-aligned LCARS identity and operational foundation | 🚧 In progress |
+| [EPIC-00](features/epic-00-context.md) | Context: select and document the application stack, hosting platform and development/test tooling | 🚧 US-0001 · 📋 US-0002 · ✅ US-0003 |
+| [EPIC-01](features/epic-01-voice-capture.md) | Voice Capture: record journal entries in the Android hybrid app using push to talk | ✅ US-0101 · ✅ US-0102 · 🚧 US-0103 |
+| [EPIC-02](features/epic-02-transcription-and-composition.md) | Transcription & Journal Composition: turn speech into readable journal prose while preserving the author's personal voice | ✅ US-0201 · 🚧 US-0202 · 🚧 US-0204 · ✅ US-0203 |
+| [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and append new entries under today's date | 🚧 US-0301 · ✅ US-0302 · 🚧 US-0303 · 🚧 US-0304 · 🚧 US-0305 · ✅ US-0307 · 📋 US-0306 |
+| [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 US-0401 · 📋 US-0403 · 📋 US-0404 · 📋 US-0405 |
+| [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | ✅ US-0501 · ✅ US-0502 · 🚧 US-0503 · ✅ US-0504 · 🚧 US-0505 |
+| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: Android hybrid app with a strongly Thadeus-aligned LCARS identity and operational foundation | 🚧 US-0601 · ✅ US-0602 · 📋 US-0603 · ✅ US-0604 · 🚧 US-0605 |
 
 ## Initial MVP scope
 
@@ -32,7 +32,7 @@ A weekly export of the journal to a readable text backup is part of the initial 
 
 ## Releases
 
-A story names the release that contains it in a `- **Release:**` line. A story with no such line is not yet in any release. The plan and contents of each release are in [releases/](releases/); the release notes are in the [CHANGELOG](../CHANGELOG.md).
+A story's status in its heading names its release: `✅ Released in vX.Y.Z`, or `✅ Done`, `🚧 In progress`, `📋 Planned` followed by `, for vX.Y.Z` once it is assigned to one. A story without a release is not yet planned into one. The plan and contents of each release are in [releases/](releases/); the release notes are in the [CHANGELOG](../CHANGELOG.md).
 
 | Release | Date | Contents |
 |---|---|---|

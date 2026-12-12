@@ -8,14 +8,13 @@
 
 **Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
 
-**Status:** 🚧 In progress
+**Status (2026-12-12):** 🚧 US-0301 in progress, for v0.0.1. ✅ US-0302 released in v0.0.1. 🚧 US-0303 in progress, for v0.0.1. 🚧 US-0304 in progress, for v0.0.1. 🚧 US-0305 in progress, for v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned.
 
 ## User Stories
 
-**US-0301: Connect a Google account** 🚧 In progress
+**US-0301: Connect a Google account** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **save entries in my own Google Drive**, I would like to **connect my Google account to the application securely**.
 - **Epic:** EPIC-03
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -27,10 +26,9 @@
   - [x] The user can disconnect the Google account.
 - **Dependencies:** US-0501
 
-**US-0302: Organise the journal by year and month** ✅ Done
+**US-0302: Organise the journal by year and month** ✅ Released in v0.0.1
 - As a **journal user**, in order to **keep a long-running journal manageable**, I would like to **store journal documents in a year-based folder structure with one document per month**.
 - **Epic:** EPIC-03
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -42,10 +40,9 @@
   - [x] Existing manually written journal content is preserved; the application does not replace or reformat the entire document.
 - **Dependencies:** US-0301
 
-**US-0303: Append a new entry to the current day's entries** 🚧 In progress
+**US-0303: Append a new entry to the current day's entries** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **read each day in the order I recorded it**, I would like to **have each approved entry inserted under today's date and after earlier entries for that day**.
 - **Epic:** EPIC-03
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -61,10 +58,9 @@
   - [x] The application confirms success only after Google Docs confirms the update.
 - **Dependencies:** US-0302, US-0203
 
-**US-0304: Preserve and work with an existing journal document structure** 🚧 In progress
+**US-0304: Preserve and work with an existing journal document structure** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **continue using my handwritten and previously maintained journal**, I would like to **have the application recognise the journal introduction and existing date headings without rebuilding the document**.
 - **Epic:** EPIC-03
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -80,10 +76,9 @@
   - [x] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
 - **Dependencies:** US-0302, US-0303
 
-**US-0305: Recover safely when Google Docs cannot save an approved entry** 🚧 In progress
+**US-0305: Recover safely when Google Docs cannot save an approved entry** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **avoid losing an entry when Google Docs is temporarily unavailable**, I would like **the approved journal text to remain safely queued until Google confirms that it has been saved**.
 - **Epic:** EPIC-03
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -103,10 +98,9 @@
 - **Dependencies:** US-0303, US-0203, US-0503
 
 
-**US-0307: Maintain a journal metadata manifest in Google Drive** ✅ Done
+**US-0307: Maintain a journal metadata manifest in Google Drive** ✅ Released in v0.0.1
 - As a **journal user**, in order to **let Captain's Log reliably locate and manage my journal documents**, I would like **a separate metadata document in my Google Drive that describes the journal's organisation and identifies the currently active document**.
 - **Epic:** EPIC-03
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**

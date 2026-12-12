@@ -43,6 +43,21 @@ describe('App shell', () => {
     expect(within(screen.getByRole('banner')).getByText('Personal journal · Voice first')).toBeInTheDocument();
   });
 
+  it('gives the owner name a line of its own under the title, where the subtitle sits without one (owner, 2026-12-12)', () => {
+    const long = 'Fictional Owner With A Very Long Surname Indeed';
+    const { rerender } = render(<App screens={screens} owner={long} />);
+    const header = screen.getByRole('banner');
+    const owner = header.querySelector('.cl-header__owner')!;
+    expect(owner.parentElement).toBe(header);
+    expect(header.querySelector('.cl-header__titles')).not.toContainElement(owner as HTMLElement);
+    expect(header.querySelector('.cl-header__subtitle')).toBeNull();
+    expect(within(owner as HTMLElement).getByText(long)).toHaveAttribute('title', long); // the full name when it is cut short
+    rerender(<App screens={screens} owner={null} />);
+    const subtitle = header.querySelector('.cl-header__subtitle')!;
+    expect(subtitle.parentElement).toBe(header);
+    expect(subtitle).toHaveTextContent('Personal journal · Voice first');
+  });
+
   it('marks Google Docs with a green badge beside the owner name only while connected', () => {
     const header = () => screen.getByRole('banner');
     const { rerender } = render(

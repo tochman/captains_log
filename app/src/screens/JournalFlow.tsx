@@ -291,13 +291,13 @@ export function JournalFlow({
 
         {phase.name === 'idle' && (
           <button type="button" className="cl-record" onClick={start}>
-            <Icon name="mic" size={56} />
+            <Icon name="mic" size={48} />
             <span>Tap to record</span>
           </button>
         )}
         {recording && (
           <button type="button" className="cl-record cl-record--active" onClick={stop}>
-            <Icon name="stop" size={52} />
+            <Icon name="stop" size={46} />
             <span>Tap to stop</span>
           </button>
         )}

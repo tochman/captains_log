@@ -56,7 +56,7 @@ h1, h2, h3 {
 }
 
 .lcars-panel__title {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   color: var(--cl-text);
   border-bottom: 2px solid var(--cl-frame-dim);
   padding-bottom: 0.5rem;
@@ -66,15 +66,15 @@ h1, h2, h3 {
 .lcars-button {
   min-height: 48px;
   min-width: 48px;
-  padding: 0.5rem 1.25rem;
+  padding: 0.4rem 0.9rem;
   border-radius: 999px;
   border: 2px solid var(--cl-frame);
   background: var(--cl-panel-raised);
   color: var(--cl-text);
   font-family: var(--cl-font-display);
-  font-size: 1.1rem;
+  font-size: 1rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   cursor: pointer;
 }
 

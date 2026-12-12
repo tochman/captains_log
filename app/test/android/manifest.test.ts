@@ -43,11 +43,29 @@ describe('Android manifest', () => {
   it('registers the local AppSettings plugin, which opens only this app\'s own settings page (T120)', () => {
     const java = join(dir, 'main/java/org/captainslog/app');
     const activity = readFileSync(join(java, 'MainActivity.java'), 'utf8');
-    expect(activity).toMatch(/registerPlugin\(AppSettingsPlugin\.class\);\s*super\.onCreate/);
+    expect(activity).toMatch(/registerPlugin\(AppSettingsPlugin\.class\);[\s\S]*super\.onCreate/);
     const plugin = readFileSync(join(java, 'AppSettingsPlugin.java'), 'utf8');
     expect(plugin).toContain('@CapacitorPlugin(name = "AppSettings")');
     expect(plugin).toContain('Settings.ACTION_APPLICATION_DETAILS_SETTINGS');
     expect(plugin).toContain('Uri.fromParts("package", getContext().getPackageName(), null)');
+  });
+
+  it('runs the speech engine in its own, private process and registers the Transcribe plugin (spec 007, FR-L06)', () => {
+    const service = main.match(/<service\b[^>]*android:name="\.transcribe\.WhisperService"[^>]*\/>/)?.[0] ?? '';
+    expect(service).toContain('android:process=":whisper"'); // a crash or kill in the native code ends only that process
+    expect(service).toContain('android:exported="false"'); // no other app can bind to it
+    const activity = readFileSync(join(dir, 'main/java/org/captainslog/app/MainActivity.java'), 'utf8');
+    expect(activity).toContain('registerPlugin(TranscribePlugin.class);');
+    const plugin = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/TranscribePlugin.java'), 'utf8');
+    expect(plugin).toContain('@CapacitorPlugin(name = "Transcribe")');
+    expect(main).toContain('<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'); // Wi-Fi or mobile data, for model downloads
+  });
+
+  it('builds the speech engine for 64-bit ARM only, from the pinned whisper.cpp', () => {
+    const gradle = readFileSync(join(dir, '../build.gradle'), 'utf8');
+    expect(gradle).toContain('abiFilters "arm64-v8a"');
+    const modules = readFileSync(join(dir, '../../../../.gitmodules'), 'utf8');
+    expect(modules).toContain('third_party/whisper.cpp');
   });
 
   it('allows no cleartext HTTP in the main (release) manifest', () => {

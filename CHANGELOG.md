@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Groundwork on the server for transcribing on the phone (spec 007): `PUT /api/items/{id}/transcript` starts an entry from a transcript the phone made, and each entry says whether the phone or the cloud transcribed it. The privacy information now lists the speech model downloads and says audio goes to the transcription provider only when the phone cannot transcribe. Nothing in the app uses it yet.
+- Transcribing on the phone (spec 007, US-0206). Recordings are turned into text on the phone with whisper.cpp, and only the text is sent to the server; the cloud transcribes only when the phone cannot (no models yet, "cloud only", another language, an unsupported phone, low memory, or the engine failing), and the entry says which one made the text. The speech models are not part of the app: after sign-in the app offers a one-time download (about 147 MB: language detection, Swedish KB-Whisper base, English base), from Hugging Face over Wi-Fi unless you allow mobile data, with progress, cancel, resume and a checksum on every file. Settings has a Transcription section to download, remove, switch to "cloud only", allow mobile data, and download and use KB-Whisper small for better Swedish. The engine runs in its own process, so a crash in it cannot take the app down. The server accepts a transcript with `PUT /api/items/{id}/transcript`, and the privacy information lists the speech model downloads and says audio goes to the provider only when the phone cannot transcribe. Building the app now needs `git submodule update --init` (whisper.cpp is vendored at v1.9.6).
 
 ### Added
 

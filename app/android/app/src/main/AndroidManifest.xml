@@ -35,6 +35,12 @@
 
         </activity>
 
+        <!-- The speech engine (spec 007): its own process, so a crash in the native code ends only this process. -->
+        <service
+            android:name=".transcribe.WhisperService"
+            android:process=":whisper"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -49,6 +55,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Model downloads (spec 007) go over Wi-Fi unless the owner allows mobile data; this tells which. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Recording in the WebView (MediaRecorder/getUserMedia); asked at the first tap on record. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

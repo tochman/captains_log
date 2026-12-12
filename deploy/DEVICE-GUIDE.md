@@ -66,6 +66,7 @@ keytool -list -v -keystore ~/.config/captains-log/release.jks | grep SHA256
 ```sh
 cd /path/to/captains_log
 git pull origin main
+git submodule update --init   # whisper.cpp, the speech engine (third_party/whisper.cpp)
 npm ci
 
 # 1. Build the web app against the server and sync it into the Android project
@@ -77,6 +78,8 @@ cd app/android
 ```
 
 The result is `app/android/app/build/outputs/apk/release/app-release.apk`.
+
+The first build also compiles the speech engine (whisper.cpp) for 64-bit ARM, so it needs the Android NDK (r29, `29.0.14206865`) and CMake 3.22.1 from the SDK Manager, and takes a few minutes longer. The speech models are not in the APK (it is about 8 MB); they are downloaded from the app, see section 5.
 
 Two values are baked into the APK, so each must be given at build time:
 
@@ -154,6 +157,8 @@ Use this for a device you cannot connect to the build computer, such as someone 
 4. Open **Settings** in the app. If Google Docs does not show as connected, tap **Connect Google** (or **Reconnect Google**) and approve access to Docs and Drive.
 5. Tap record. Android asks for the **microphone** on the first tap. Choose **While using the app**. If it was denied, the app shows an **Open app settings** button that goes to **Settings › Apps › Captain's Log › Permissions**.
 6. If Android asks to allow notifications, allow them. They are the day-23 and day-30 reminders. If the tablet is a shared device, check that the lock-screen notification setting hides content.
+
+7. **Transcribing on the phone (optional, recommended).** After sign-in the app offers to download the speech models (about 147 MB: language detection, Swedish and English). Tap **Download** on Wi-Fi, or later **Settings › Transcription › Download speech models**. Each file is checked against a fixed checksum, and a file that does not match is deleted. Until the models are there, and whenever the phone cannot transcribe, the cloud does it as before. In Settings you can also remove models, switch to **Use the cloud only**, allow downloads over mobile data, and download **Better Swedish** (KB-Whisper small, 175 MB; worth it on a fast phone). This needs the server updated to a version with `PUT /api/items/{id}/transcript`, otherwise the text made on the phone cannot be saved.
 
 Record a short test entry, approve it, and check that it reaches the Google Doc.
 

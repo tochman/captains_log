@@ -6,9 +6,9 @@
 
 > Convert spoken recordings into readable journal entries. The result should be coherent written language, but it must still sound like a personal diary written by the user—not a business document, formal report or generic AI-generated text. Correct obvious transcription errors and improve readability without changing meaning, inventing details or erasing the author's personality.
 
-**Stories:** US-0201, US-0202, US-0203, US-0204
+**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205
 
-**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1.
+**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1. 📋 US-0205 planned, for v0.0.2.
 
 ## User Stories
 
@@ -70,3 +70,16 @@
   - [x] Saving is an explicit action; generated text is never written to the journal without approval.
   - [x] The review flow is short and usable on a phone.
 - **Dependencies:** US-0202
+
+**US-0205: Evaluate on-device transcription** 📋 Planned, for v0.0.2
+- As a **journal owner**, in order to **keep my recordings on my own devices and be able to dictate without a connection**, I would like to **find out whether the phone or tablet can transcribe my Swedish and English dictation well and quickly enough on its own**.
+- **Epic:** EPIC-02
+- **Priority:** Medium
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] A time-boxed spike of `whisper.cpp` on the Galaxy Tab A9+ measures quality (word error rate against the cloud transcriber, Swedish and English), speed (one-minute and five-minute recordings), memory, model and library size, decoding of the app's recorded audio, and the cost of wrapping it as a Capacitor plugin.
+  - [ ] The measurements use only fictional recordings, with the owner's own readings of fictional scripts as the deciding set; no real journal content is used.
+  - [ ] The library revision, every model's hash and every licence are recorded; nothing without a clear permissive licence is used.
+  - [ ] The result is recorded in `specs/006-whisper-spike/results.md` with a recommendation (go, conditional or no-go) against the criteria the owner confirmed before the spike.
+  - [ ] No spike code is merged into the app or the server. A "go" leads to a separate specification that covers the API and pending-item changes.
+- **Dependencies:** US-0201, US-0006, US-0007

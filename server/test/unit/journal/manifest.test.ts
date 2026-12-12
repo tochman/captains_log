@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { Manifest, newManifest, saveManifest, loadManifest, withMonth } from '../../../src/journal/manifest';
+import { Manifest, newManifest, saveManifest, loadManifest, withMonth, withoutMonth } from '../../../src/journal/manifest';
 import { createFakeJournalStore } from '../../../src/google/fake-store';
 
 const base = () => newManifest({ projectId: '66666666-6666-4666-8666-666666666666', rootFolderId: 'root-1', timezone: 'Europe/Stockholm', now: new Date('2026-12-11T10:00:00Z') });
@@ -108,5 +108,20 @@ describe('manifest validation matches the contract and the data model (FR-029, F
     expect(Manifest.safeParse({ ...m, conventions: { ...m.conventions, extra: 1 } }).success).toBe(false);
     expect(Manifest.safeParse({ ...m, conventions: { ...m.conventions, markerChip: { ...m.conventions.markerChip, extra: 1 } } }).success).toBe(false);
     expect(withYears([{ year: 2026, folderId: 'f', months: [], extra: 1 }])).toBe(false);
+  });
+});
+
+describe('removing a month from the manifest (spec 004 undo)', () => {
+  it('drops that month only, keeps its year folder and the other months, and clears the active pointer if it pointed there', () => {
+    let m = withMonth(base(), { year: 2026, folderId: 'f26', month: 11, documentId: 'd11', revisionId: 'r1' });
+    m = withMonth(m, { year: 2026, folderId: 'f26', month: 12, documentId: 'd12', revisionId: 'r1' });
+    m = { ...m, activeDocumentId: 'd12' };
+    const without = withoutMonth(m, 2026, 12);
+    expect(without.years[0]!.months.map((x) => x.documentId)).toEqual(['d11']);
+    expect(without.years[0]!.folderId).toBe('f26');
+    expect(without.activeDocumentId).toBeNull();
+    expect(withoutMonth(m, 2026, 11).activeDocumentId).toBe('d12'); // untouched when it pointed elsewhere
+    expect(Manifest.safeParse(without).success).toBe(true);
+    expect(withoutMonth(m, 2030, 1)).toEqual(m); // nothing to remove
   });
 });

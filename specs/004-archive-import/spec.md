@@ -1,0 +1,35 @@
+# Feature Specification: Split the archive into monthly documents
+
+**Feature Branch**: `004-archive-import` | **Created**: 2026-12-12 | **Status**: Draft
+
+This is the "later split into monthly documents" that spec 001 left out of scope (its Assumptions, FR-019, and EPIC-03's answered question about the existing journal). It is a one-off tool, not a feature of the app.
+
+## Decisions (owner, 2026-12-12)
+
+- **How it runs**: a local command-line script on the owner's computer, signing in once with the app's own Google client, so the documents it creates belong to the app and stay visible to it (`drive.file`). The archive is read with `documents.readonly`.
+- **Fidelity**: text and basic formatting (bold, italic, underline, strikethrough, links, headings, bullet lists). Anything else is reported, and the import refuses to run until the owner names what to leave out.
+- **Duplicates and reversals**: entries under a repeated date are merged in their original order under one marker; each month is written newest day first; every merged or moved date is listed.
+
+## Requirements
+
+- **FR-A01**: The tool MUST only read the archive. It MUST NOT modify, move, trash or delete it, and it MUST ask Google for no write access to it.
+- **FR-A02**: By default it MUST do a dry run: read the archive and print a structural report, writing nothing to Drive. Writing needs `--apply`.
+- **FR-A03**: The report and every log line MUST contain no entry text, headings or link addresses: only counts, dates, month names and element kinds. Nothing derived from the text is written to disk.
+- **FR-A04**: `--apply` MUST create the year folders and the monthly documents inside the Captain's Log root folder, named as in spec 001 FR-019, and record them by ID in `captains-log-manifest.json` with the revision just written as the trusted revision (FR-029, FR-040).
+- **FR-A05**: Each monthly document MUST follow the app's layout: no introduction; a date smart chip alone in a normal paragraph (format and locale from the manifest conventions), one blank paragraph, then the day's paragraphs, then one blank paragraph; days newest first.
+- **FR-A06**: Text and basic formatting MUST be copied. An inline date chip becomes its displayed text. Any other element (images, tables, drawings, footnotes, equations, page breaks, rich links, people and other smart chips) is unsupported: the dry run counts them by kind, and `--apply` MUST refuse unless the owner passes `--drop=<kinds>` naming each kind to leave out.
+- **FR-A07**: Everything before the first date marker (the archive's introduction) is not copied, and the report says how many paragraphs that is.
+- **FR-A08**: A marker that cannot be read to one date (an ambiguous numeric date) MUST stop `--apply` and be listed by its order among the markers, so the owner can fix it in the archive.
+- **FR-A09**: The tool MUST be safe to run again. A month already in the manifest (made by the app or by an earlier run) is left alone. A document found by name but not in the manifest is adopted if it matches the plan, completed if it is empty, and otherwise stops the run for the owner to look at. It MUST NOT create a second document for a month.
+- **FR-A10**: Each month MUST be read back and compared with the plan (days in order, paragraph count per day) before it is recorded in the manifest. A month that fails is trashed (it is the tool's own) and reported.
+- **FR-A11**: The signed-in Google account MUST be the configured owner (`OWNER_GOOGLE_SUB`). Tokens stay in memory and are never written to disk or logs.
+- **FR-A12**: The tool MUST NOT change the manifest's active-document pointer and MUST NOT touch months the app already has.
+
+## Out of scope
+
+Images, tables and comments; deleting or moving the archive; scheduling; any change to the app or server at run time.
+
+## Assumptions
+
+- The archive's structure is as recorded in spec 001's research (§R5): date chips (and a few typed dates) alone in a paragraph, blank paragraphs between entries, newest day first, a few duplicates and reversals.
+- The owner does not record entries while the import runs (the manifest has one writer).

@@ -106,6 +106,17 @@ export function withMonth(
   };
 }
 
+/** Remove one month (its year folder stays). The active pointer is cleared if it pointed at that month. */
+export function withoutMonth(m: Manifest, year: number, month: number): Manifest {
+  const gone = m.years.find((y) => y.year === year)?.months.find((x) => x.month === month);
+  if (!gone) return m;
+  return {
+    ...m,
+    years: m.years.map((y) => (y.year === year ? { ...y, months: y.months.filter((x) => x.month !== month) } : y)),
+    activeDocumentId: m.activeDocumentId === gone.documentId ? null : m.activeDocumentId,
+  };
+}
+
 export function withTrustedRevision(m: Manifest, documentId: string, revisionId: string): Manifest {
   return {
     ...m,

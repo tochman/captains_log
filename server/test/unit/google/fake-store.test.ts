@@ -108,4 +108,14 @@ describe('fake journal store', () => {
     expect(await store.readManifest('root')).toEqual({ schemaVersion: 1 });
     await expect(store.readDocument('missing')).rejects.toBeInstanceOf(ProviderError);
   });
+
+  it('lets a test play the owner (or the import) writing a whole new body, and says which revision that made', async () => {
+    const store = createFakeJournalStore();
+    store.seedDocument('doc1', seedBody());
+    const before = await store.readDocument('doc1');
+    const revision = store.ownerWrite('doc1', bodyFromBlocks([{ kind: 'text', text: 'Replaced.' }]));
+    expect(revision).not.toBe(before.revisionId);
+    expect((await store.readDocument('doc1')).revisionId).toBe(revision);
+    expect(await store.getRevisionMetadata('doc1')).toMatchObject({ modifiedByOwner: true });
+  });
 });

@@ -256,7 +256,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 - **Pending Item**: One journal operation in progress. Stable operation identity, stage, created time, reminder/expiry dates, last failure category, and references to its retained material. Never a permanent journal record.
 - **Retained Material**: Audio, transcription, composed text or approved text belonging to one pending item, held only as long as its stage requires.
 - **Journal Entry**: The approved text as written into a monthly document under its date marker, with no time. Lives only in Google Docs.
-- **Archive Document**: The owner's existing single journal document (Aug 2021 – Sep 2026). It is never read or written by this feature.
+- **Archive Document**: The owner's existing single journal document (Aug 2021 – Sep 2026). It is never read or written by this feature (the one-off split into monthly documents is spec 004, which only reads it).
 - **Journal Root / Year Folder / Monthly Document**: The Drive structure, each identified by stable ID.
 - **Date Marker**: The heading or chip in a monthly document that starts a day's section.
 - **Manifest**: `captains-log-manifest.json` — metadata only: project ID, timezone/date settings, folders and documents with IDs, active document, last trusted revisions, structural conventions.

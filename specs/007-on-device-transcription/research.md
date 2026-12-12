@@ -22,11 +22,24 @@ Measurements are in `specs/006-whisper-spike/results.md`.
   Optional: KB-Whisper small (175,209,680 bytes) for Swedish. About 147 MB for the defaults; the exact total is in the catalogue and shown to the owner.
 - **Rationale**: the spike's best fit per language that meets the speed limit on the tablet. `tiny.en` gave the same word error as `base.en` on the owner's English recordings (4.8%) at half the time and size, and may replace it after the phone is measured. SHA-256 values are in `spikes/whisper-android/NOTES.md` and in the catalogue.
 
-## R4. Language detection (open: must be measured first)
+## R4. Language detection (measured 2026-12-12, tablet)
 
-- **Decision**: the small multilingual model runs `whisper_lang_auto_detect` on the first 30 seconds. Swedish → the Swedish model; English → the English model; anything else, or low confidence → the cloud. Swedish with a few English words must be detected as Swedish.
-- **Rationale**: the owner chose automatic detection; the Swedish and English-only models cannot detect.
-- **Risk**: the accuracy of `tiny` on the owner's Swedish, English and mixed speech is **not measured**. Task T001 measures it on the spike's fifteen recordings before the router depends on it. If it is not good enough, the fallback is the owner's other options (a language switch on the Record screen).
+- **Decision**: the small multilingual model (`tiny`, 32 MB) runs `whisper_lang_auto_detect` on the first 30 seconds (about 1.4 s on the tablet). The app **compares only Swedish and English**: the language with the higher probability wins. If the two together are below 0.10, the recording is in some other language and goes to the cloud. Swedish with a few English words must come out as Swedish.
+- **Rationale**: the owner chose automatic detection; the Swedish and English-only models cannot detect. Asking for the top of all 99 languages is wrong too often on short clips, because the top guess can be Finnish or Norwegian.
+- **Measurement** (`spikes/whisper-android/detect-all.sh`, 20 recordings; probabilities of Swedish and English):
+
+| Recording | Swedish | English | Result with the Swedish-or-English rule |
+|---|---|---|---|
+| owner sv-1, sv-2, sv-3, sv-4 (about 7 s) | 0.68, 0.79, 0.23, 0.74 | 0.04, 0.00, 0.07, 0.01 | all Swedish ✓ |
+| owner mix-1 (Swedish with English words, 6 s) | 0.12 | 0.02 | Swedish ✓ (the top of all languages was Latvian) |
+| owner sv-min1 (42 s) | 0.95 | 0.01 | Swedish ✓ |
+| owner en-1, en-2, en-min1 | 0.00, 0.00, 0.00 | 0.98, 0.91, 0.98 | all English ✓ |
+| text-to-speech sv-1 to sv-4, min1, min5 | 0.78 to 0.98 | 0.00 to 0.02 | all Swedish ✓ |
+| text-to-speech en-1, en-2, min1, min5 | 0.00 | 1.00 | all English ✓ |
+| text-to-speech mix-1 | 0.05 | 0.35 | English ✗ (the synthetic voice made the English words dominate) |
+
+- **Result**: the gate set in the tasks (every owner recording right, the mixed one as Swedish, at most one text-to-speech clip wrong) is met with this rule: 19 of 20 right, and the one wrong is a synthetic mixed clip. It is **not** met by simply taking the top language (the owner's mixed clip comes out as Latvian).
+- **What stays uncertain**: short clips are the weak spot (the owner's sv-3 has only 0.23 for Swedish, still three times English). Nine owner recordings are a small sample. A very short or mixed dictation can be mis-detected; the result is then a poor transcript, not a crash. The phone has not been measured.
 
 ## R5. Downloads
 

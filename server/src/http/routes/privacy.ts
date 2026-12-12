@@ -52,10 +52,11 @@ const VENDOR = [
   {
     role: 'COMPOSITION',
     provider: 'Anthropic (Claude API)',
-    receives: 'The transcription of each recording, with fixed editing instructions. No other journal content.',
+    receives:
+      'The transcription of each recording, with fixed editing instructions. No other journal content. If the model declines a request, the same text and instructions may be sent once to a second Claude model, and nothing else.',
     purpose: 'Lightly tidying the text in your own voice for you to review.',
     retention:
-      'May be processed and stored outside the EU: Anthropic offers no EU-only option. Governed by Anthropic’s commercial terms and this account’s settings, which are not yet confirmed.',
+      'May be processed and stored outside the EU: Anthropic offers no EU-only option. Governed by Anthropic’s commercial terms and this account’s settings, which are not yet confirmed, and the same applies to the second model.',
   },
 ];
 

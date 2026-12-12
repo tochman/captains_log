@@ -5,6 +5,7 @@ import type { GoogleConnection } from '../../auth/google-connection';
 /** GET /api/me — never includes any token or credential (FR-006). */
 export function registerMeRoutes(app: FastifyInstance, d: { db: Db; connection: GoogleConnection }) {
   app.get('/api/me', async (req) => {
+    await d.connection.verify();
     const { n } = d.db
       .prepare(
         `SELECT (SELECT COUNT(*) FROM pending_items WHERE stage LIKE '%_NEEDS_ACTION')

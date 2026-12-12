@@ -6,7 +6,11 @@ import type { GoogleOAuth } from './oauth';
 
 /** research.md §R1, option A: the minimum set; anything more or less is refused (FR-005). */
 export const REQUIRED_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'] as const;
+// Google reports an expired and a revoked grant the same way (invalid_grant), so both end as REVOKED.
+// EXPIRED stays in the contract for a distinction Google does not let us make.
 export type GoogleStatus = 'NOT_CONNECTED' | 'CONNECTED' | 'EXPIRED' | 'REVOKED';
+
+const PROBE_EVERY_MS = 5 * 60_000;
 
 const AAD = 'google-refresh-token';
 
@@ -32,6 +36,8 @@ export function createGoogleConnection(db: Db, vault: Vault, oauth: GoogleOAuth,
     return new TextDecoder().decode(vault.open(enc, AAD));
   };
 
+  let probedAt = 0;
+
   return {
     status: () => row().status,
     store(o: { refreshToken: string; scopes: string[] }) {
@@ -50,6 +56,20 @@ export function createGoogleConnection(db: Db, vault: Vault, oauth: GoogleOAuth,
       } catch (e) {
         if (e instanceof ProviderError && e.kind === 'AUTH_REVOKED') setStatus('REVOKED');
         throw e;
+      }
+    },
+    /**
+     * Ask Google whether the grant still stands (at most once every five minutes), so a grant the
+     * owner withdrew shows as REVOKED when the app opens, not only after an entry fails to save.
+     * Only a refusal counts: if Google cannot be reached the status is left as it was.
+     */
+    async verify() {
+      if (row().status !== 'CONNECTED' || now().getTime() - probedAt < PROBE_EVERY_MS) return;
+      probedAt = now().getTime();
+      try {
+        await this.accessToken();
+      } catch {
+        // accessToken() has already recorded REVOKED; any other failure leaves CONNECTED.
       }
     },
     /** Revoke at Google, then delete the token either way (data-model.md § Disconnect). */

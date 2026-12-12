@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildTestServer, OWNER_SUB, PUBLIC_URL } from '../helpers/test-server';
+import { capturedLog } from '../setup/log-leak';
 
 type S = Awaited<ReturnType<typeof buildTestServer>>;
 
@@ -119,5 +120,23 @@ describe('production transport (FR-042)', () => {
     const secure = await s.app.inject({ url: '/api/me', headers: { 'x-forwarded-proto': 'https', cookie: s.cookie } });
     expect(secure.statusCode).toBe(200);
     expect(secure.headers['strict-transport-security']).toMatch(/max-age=\d+/);
+  });
+
+  it('never writes the authorisation code, the state, the exchange code or the session token to the log (FR-003, FR-043)', async () => {
+    const s = await buildTestServer();
+    const url = await startSignin(s);
+    const state = new URL(url).searchParams.get('state')!;
+    const query = s.google.consent(url, { sub: OWNER_SUB });
+    const googleCode = new URLSearchParams(query).get('code')!;
+    const back = await s.app.inject({ url: `/api/auth/signin/callback?${query}` });
+    const exchange = codeFrom(back.headers.location as string);
+    const session = await s.app.inject({ method: 'POST', url: '/api/auth/session', payload: { code: exchange } });
+    const token = /cl_session=([^;]+)/.exec(String(session.headers['set-cookie']))![1]!;
+    expect(session.statusCode).toBeLessThan(300);
+
+    const log = capturedLog.join('\n');
+    expect(log).toContain('/api/auth/signin/callback'); // the request was logged, as a route and a status only
+    for (const secret of [state, googleCode, exchange, token]) expect(log).not.toContain(secret);
+    expect(log).not.toMatch(/[?&]code=|[?&]state=/);
   });
 });

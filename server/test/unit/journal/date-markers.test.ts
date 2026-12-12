@@ -48,6 +48,15 @@ describe('typed date markers (research.md §R5, US4 scenarios 2–4)', () => {
     expect(markerFor(p!)).toEqual({ date: '2026-12-10' });
   });
 
+  it('reads the date from the chip\'s value even when its displayed text says another day (scenario 3)', () => {
+    const body = loadFixture('two-days');
+    const chip = body.content.flatMap((el) => el.paragraph?.elements ?? []).find((e) => e.dateElement)!;
+    chip.dateElement!.dateElementProperties.displayText = 'Dec 25, 2026'; // what a locale or a stale cache might show
+    const [p] = paragraphs(body);
+    expect(markerFor(p!)).toEqual({ date: '2026-12-10' });
+    expect(parseStructure(body).markers[0]!.date).toBe('2026-12-10');
+  });
+
   it('structure finds typed markers in every supported language', () => {
     expect(parseStructure(loadFixture('typed-dates-sv-en')).markers.map((m) => m.date)).toEqual(['2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07']);
   });

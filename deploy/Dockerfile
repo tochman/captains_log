@@ -7,6 +7,13 @@ ENV NODE_ENV=production \
     PORT=8787 \
     DATA_DIR=/data
 
+# Native dependencies such as better-sqlite3 may need to compile during npm ci.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    make \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /srv
 # Only the server and shared workspaces; the Android app is built separately.
 COPY package.json package-lock.json tsconfig.base.json ./

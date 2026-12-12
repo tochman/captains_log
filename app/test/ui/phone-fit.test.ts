@@ -19,6 +19,23 @@ const rem = (selector: string, prop = 'font-size') => {
   return Number(m![1]);
 };
 
+describe('a tablet that rotates anyway (T164, Android 16 ignores the portrait lock on screens of 600 dp or more)', () => {
+  const landscape = css.match(/@media\s*\(orientation:\s*landscape\)\s*and\s*\(min-width:\s*600px\)\s*\{([\s\S]*?\n\})/)?.[1] ?? '';
+
+  it('keeps the app a portrait-width column in the middle of the screen', () => {
+    expect(landscape).toMatch(/\.cl-shell\s*\{[^}]*max-width:\s*(\d+)px/);
+    const width = Number(landscape.match(/\.cl-shell\s*\{[^}]*max-width:\s*(\d+)px/)![1]);
+    expect(width).toBeGreaterThanOrEqual(420); // wide enough for the phone layout
+    expect(width).toBeLessThanOrEqual(560); // narrow enough to stay a portrait column
+    expect(landscape).toMatch(/\.cl-shell\s*\{[^}]*margin-inline:\s*auto/);
+  });
+
+  it('applies only in landscape on a wide screen, so phones and portrait tablets are untouched', () => {
+    const outsideMedia = css.replace(/@media[^{]*\{[\s\S]*?\n\}/g, '');
+    expect(outsideMedia).not.toMatch(/\.cl-shell\s*\{[^}]*max-width/); // not in the base rule
+  });
+});
+
 describe('header (owner, 2026-12-12)', () => {
   it('has two rows: title and bars, then the owner name or subtitle on one line', () => {
     expect(rule('.cl-header')).toMatch(/grid-template-rows:\s*auto auto/);

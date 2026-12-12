@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- If a tablet rotates anyway (Android 16 ignores the portrait lock on screens of 600 dp or more), the app stays a 480 px column in the middle of the screen.
 - The app is locked to portrait; the owner's name has its own line in the header; type, buttons and navigation are sized for a phone; the splash is 0.8 to 2 seconds.
 - The Google `email` scope is no longer requested.
 - Production requires the real journal store (`JOURNAL_STORE=google`); `PENDING_GRACE_DAYS` must be at least 1.

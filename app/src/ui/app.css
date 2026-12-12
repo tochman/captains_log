@@ -20,6 +20,12 @@
   height: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); background: var(--cl-canvas);
 }
 
+/* Android 16 ignores the portrait lock on screens of 600 dp or more (T164): if such a tablet rotates,
+   the app stays a portrait-width column in the middle instead of stretching across the screen. */
+@media (orientation: landscape) and (min-width: 600px) {
+  .cl-shell { max-width: 480px; margin-inline: auto; }
+}
+
 /* Header (UI drafts): cap, condensed title with the mark, owner or subtitle, pill */
 .cl-header {
   display: grid;

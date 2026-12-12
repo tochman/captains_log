@@ -71,6 +71,12 @@
   - [ ] The generated SBOM is validated against the declared format/schema, and the build fails or clearly reports an error if generation or validation fails; it must not publish an incomplete SBOM as valid.
   - [ ] The SBOM contains no credentials, signing keys, environment secrets or personal journal data.
   - [ ] The build information and dependency inventory can be inspected without installing or running the application.
+  - [ ] The app exposes a **Software information** view under Settings (for example, Settings → About → Software information); this information is available from within the installed app, not only from release files or developer tools.
+  - [ ] The view presents the app version name and version code, build timestamp, source commit identifier and APK SHA-256 checksum, using the same build metadata recorded in the accompanying SBOM.
+  - [ ] The view presents the SBOM component inventory, including available component names, versions, package identifiers and licence information. The displayed inventory must correspond to the SBOM generated for that exact app build.
+  - [ ] The information is presented as a compact, secondary technical view, using small typography and restrained visual emphasis so it does not compete with the journal workflow. Long inventories can be scrolled and/or grouped; technical values must remain selectable or copyable where practical.
+  - [ ] Small typography must remain legible and accessible: text can be enlarged through supported system/app text scaling, contrast remains sufficient, and information is not conveyed by colour alone.
+  - [ ] The SBOM remains available as a separate machine-readable file in the build/release artefacts; the in-app view is a readable presentation of the same data, not a replacement for the file.
 - **Dependencies:** US-0601, US-0603
 
 **US-0604: View and recover pending journal entries** ✅ Released in v0.0.1

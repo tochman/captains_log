@@ -40,7 +40,7 @@ export function Flags({ api, onChange }: { api: Api; onChange: () => void }) {
           <Button
             variant="primary"
             onClick={() =>
-              void api.acknowledgeFlag(f.documentId).then(
+              api.acknowledgeFlag(f.documentId).then(
                 () => (onChange(), load()),
                 () => setError('Couldn’t record your review. Please try again.'),
               )

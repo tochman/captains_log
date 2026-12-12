@@ -149,6 +149,9 @@
 .cl-record .cl-icon { color: var(--cl-text); }
 .cl-record--active { border-color: var(--cl-record); box-shadow: 0 0 32px rgb(255 90 79 / 55%), inset 0 0 18px rgb(255 90 79 / 30%); }
 .cl-stage__choices { display: grid; gap: 0.5rem; width: 100%; }
+/* Busy button: a small ring before the label while its action runs (Button.tsx) */
+.lcars-button.is-busy { cursor: progress; }
+.lcars-button__spinner { display: inline-block; width: 1em; height: 1em; margin-right: 0.5em; vertical-align: -0.15em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cl-spin 0.8s linear infinite; }
 .cl-working { width: 64px; height: 64px; border-radius: 50%; border: 6px solid var(--cl-frame-dim); border-top-color: var(--cl-accent); animation: cl-spin 1s linear infinite; }
 @keyframes cl-spin { to { transform: rotate(360deg); } }
 @media (max-height: 700px) { .cl-stage__hint { display: none; } }

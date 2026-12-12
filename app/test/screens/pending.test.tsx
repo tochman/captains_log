@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Pending } from '../../src/screens/Pending';
 import { App } from '../../src/App';
@@ -14,7 +14,7 @@ const items = [
   { ...base, id: C, stage: 'SAVE_NEEDS_ACTION', lastFailure: 'AUTH_REVOKED', action: 'RECONNECT_GOOGLE' },
 ];
 
-function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleStatus: 'CONNECTED' | 'REVOKED'; kept: string[] }> = {}) {
+function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleStatus: 'CONNECTED' | 'REVOKED'; kept: string[]; onLoaded: () => void }> = {}) {
   const audio = {
     kept: vi.fn(async (pendingIds: string[]) => (over.kept ?? []).filter((id) => pendingIds.includes(id))),
     load: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' })),
@@ -38,6 +38,7 @@ function setup(over: Partial<{ remindersOn: boolean; localCount: number; googleS
       syncReminders={syncReminders}
       googleStatus={over.googleStatus}
       audio={audio}
+      onLoaded={over.onLoaded}
     />,
   );
   return { api, onOpen, uploadLocal, syncReminders, audio };
@@ -65,6 +66,28 @@ describe('Pending screen (FR-038, FR-039)', () => {
     expect(api.listItems).toHaveBeenCalledTimes(2);
     await userEvent.click(screen.getByRole('button', { name: 'Review' }));
     expect(onOpen).toHaveBeenCalledWith(B);
+  });
+
+  it('reports every reload of the list, so the attention badge can follow (owner, 2026-12-12)', async () => {
+    const onLoaded = vi.fn();
+    const { api } = setup({ onLoaded });
+    await screen.findByRole('list', { name: 'Pending entries' });
+    expect(onLoaded).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]!);
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledTimes(2));
+    expect(api.listItems).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows Retry as busy while the retry is on its way (owner feedback)', async () => {
+    const { api } = setup();
+    let finish!: () => void;
+    api.retry.mockImplementationOnce(() => new Promise((r) => (finish = () => r({ id: A, stage: 'AWAITING_COMPOSITION', lastFailure: null, action: 'NONE' }))));
+    await screen.findByRole('list', { name: 'Pending entries' });
+    const retry = screen.getAllByRole('button', { name: 'Retry' })[0]!;
+    await userEvent.click(retry);
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    await act(async () => finish());
+    await waitFor(() => expect(api.listItems).toHaveBeenCalledTimes(2));
   });
 
   it('discard states what will be deleted and deletes only after confirmation', async () => {

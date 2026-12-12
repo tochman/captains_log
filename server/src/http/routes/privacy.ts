@@ -21,6 +21,14 @@ const BASE = [
     purpose: 'Keeping your journal in your own Google Drive.',
     retention: 'Kept in your Google Drive until you delete it.',
   },
+  {
+    role: 'SPEECH_MODELS',
+    provider: 'Hugging Face (speech model downloads)',
+    receives:
+      'Your phone’s request to download a speech model file, which shows Hugging Face your internet address and which file you asked for. No recording, text or other journal content.',
+    purpose: 'Letting your phone turn your speech into text by itself.',
+    retention: 'Governed by Hugging Face’s own terms. Nothing from your journal is sent to it.',
+  },
 ];
 
 const FAKE = [
@@ -44,7 +52,8 @@ const VENDOR = [
   {
     role: 'TRANSCRIPTION',
     provider: 'OpenAI (speech-to-text API)',
-    receives: 'Each recording, and nothing else.',
+    receives:
+      'A recording, and nothing else, only when the phone cannot turn it into text itself (no speech model downloaded, a failure, or another language). In the normal case the recording stays on your phone.',
     purpose: 'Turning speech into text.',
     retention:
       'Governed by OpenAI’s API data terms and this account’s data-control settings, which are not yet confirmed. EU processing depends on an EU-region project.',

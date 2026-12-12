@@ -61,11 +61,18 @@ export type ErrorBody = z.infer<typeof ErrorBody>;
 export const APPROVED_TEXT_MAX = 20_000;
 export const ApproveRequest = z.object({ text: z.string().trim().min(1).max(APPROVED_TEXT_MAX) });
 
+/** Who turned the recording into text: the phone itself or the transcription provider (spec 007, FR-L08). */
+export const TRANSCRIBED_BY = ['PHONE', 'CLOUD'] as const;
+export const TranscribedBy = z.enum(TRANSCRIBED_BY);
+export type TranscribedBy = z.infer<typeof TranscribedBy>;
+
 export const ItemStatus = z.object({
   id: z.uuid(),
   stage: z.enum(PENDING_STAGES),
   lastFailure: z.enum(FAILURE_KINDS).nullable(),
   action: z.enum(ACTIONS),
+  /** A server that does not say is an older one: its transcription was the cloud's. */
+  transcribedBy: TranscribedBy.default('CLOUD'),
 });
 export type ItemStatus = z.infer<typeof ItemStatus>;
 
@@ -74,8 +81,17 @@ export const ReviewPayload = z.object({
   transcript: z.string(),
   composed: z.string(),
   uncertainSpans: z.array(z.object({ start: z.number().int(), end: z.number().int() })),
+  transcribedBy: TranscribedBy.default('CLOUD'),
 });
 export type ReviewPayload = z.infer<typeof ReviewPayload>;
+
+/** PUT /api/items/{id}/transcript: the text the phone made itself (spec 007, FR-L10). Never logged. */
+export const TRANSCRIPT_MAX = 20_000;
+export const TranscriptRequest = z.strictObject({
+  text: z.string().trim().min(1).max(TRANSCRIPT_MAX),
+  language: z.enum(['sv', 'en']),
+});
+export type TranscriptRequest = z.infer<typeof TranscriptRequest>;
 
 export const GOOGLE_STATUSES = ['NOT_CONNECTED', 'CONNECTED', 'EXPIRED', 'REVOKED'] as const;
 export type GoogleStatus = (typeof GOOGLE_STATUSES)[number];

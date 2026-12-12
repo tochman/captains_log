@@ -20,7 +20,7 @@ describe('US1: record → review → save (quickstart V1, V2)', () => {
     expect(s.blobs.kinds(ID).sort()).toEqual(['COMPOSED', 'TRANSCRIPT']); // audio deleted after transcription
 
     const status = await s.app.inject({ url: `/api/items/${ID}`, headers: { cookie: s.cookie } });
-    expect(status.json()).toEqual({ id: ID, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE' });
+    expect(status.json()).toEqual({ id: ID, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE', transcribedBy: 'CLOUD' });
 
     const review = (await s.app.inject({ url: `/api/items/${ID}/review`, headers: { cookie: s.cookie } })).json();
     expect(review.transcript).toBe('i i walked to the ??Kastellholmen?? bridge');
@@ -84,7 +84,7 @@ describe('US1: record → review → save (quickstart V1, V2)', () => {
     const s = await buildTestServer();
     await upload(s, ID, '   ');
     await s.pipeline.drain();
-    expect((await s.app.inject({ url: `/api/items/${ID}`, headers: { cookie: s.cookie } })).json()).toEqual({ id: ID, stage: 'TRANSCRIPTION_NEEDS_ACTION', lastFailure: 'EMPTY_TRANSCRIPT', action: 'DISCARD' });
+    expect((await s.app.inject({ url: `/api/items/${ID}`, headers: { cookie: s.cookie } })).json()).toEqual({ id: ID, stage: 'TRANSCRIPTION_NEEDS_ACTION', lastFailure: 'EMPTY_TRANSCRIPT', action: 'DISCARD', transcribedBy: 'CLOUD' });
     expect((await s.app.inject({ url: `/api/items/${ID}/review`, headers: { cookie: s.cookie } })).statusCode).toBe(409);
   });
 

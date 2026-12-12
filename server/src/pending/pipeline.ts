@@ -58,7 +58,7 @@ export function createPipeline(deps: {
   const journalLock = deps.journalLock ?? createLock();
   const running = new Map<string, Promise<void>>();
 
-  const status = (item: PendingItem): ItemStatus => ({ id: item.id, stage: item.stage, lastFailure: item.lastFailure, action: actionFor(item) });
+  const status = (item: PendingItem): ItemStatus => ({ id: item.id, stage: item.stage, lastFailure: item.lastFailure, action: actionFor(item), transcribedBy: item.transcribedBy });
   const must = (id: string) => pending.get(id) ?? (() => { throw notFound(); })();
 
   /** The item is still at the stage this step started in: not discarded or expired while a provider call was open. */
@@ -208,11 +208,35 @@ export function createPipeline(deps: {
       return status(item);
     },
 
+    /**
+     * The phone made the text itself (spec 007): the entry starts at "waiting for composition" and
+     * no audio is ever needed. The same id again is the same entry; an entry that began from a
+     * recording is not overwritten.
+     */
+    receiveTranscript(id: string, text: string) {
+      const existing = pending.get(id);
+      if (existing) {
+        if (isTerminal(existing.stage)) throw conflict('This entry was already handled.');
+        if (existing.transcribedBy !== 'PHONE') throw conflict('This entry already started from a recording.');
+        return status(existing);
+      }
+      pending.create(id, 'PHONE');
+      try {
+        blobs.put(id, 'TRANSCRIPT', enc.encode(text));
+        pending.setStage(id, 'AWAITING_COMPOSITION', { lastFailure: null });
+      } catch (err) {
+        pending.remove(id); // no entry waiting for a transcript that never arrived: the app's retry starts clean
+        throw err;
+      }
+      kick(id);
+      return status(must(id));
+    },
+
     review(id: string) {
       const item = must(id);
       if (item.stage !== 'READY_FOR_REVIEW') throw conflict('This entry is not ready for review.');
       const composed = JSON.parse(dec.decode(blobs.get(id, 'COMPOSED')!));
-      return { id, transcript: dec.decode(blobs.get(id, 'TRANSCRIPT')!), composed: composed.text, uncertainSpans: composed.uncertainSpans };
+      return { id, transcript: dec.decode(blobs.get(id, 'TRANSCRIPT')!), composed: composed.text, uncertainSpans: composed.uncertainSpans, transcribedBy: item.transcribedBy };
     },
 
     /**

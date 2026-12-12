@@ -43,6 +43,16 @@ export async function buildApp(deps: {
     for (const method of [r.method].flat()) if (method !== 'HEAD') app.registeredRoutes.push({ method, url: r.url });
   });
 
+  // A request with an empty body has nothing to parse. Capacitor's native HTTP layer sends some
+  // body-less POST/DELETE requests with a Content-Type anyway, which Fastify would refuse (400/415)
+  // before the route runs. Routes that need a body still refuse a missing one themselves.
+  // Per HTTP/1.1 a request with neither Content-Length nor Transfer-Encoding has no body either.
+  app.addHook('onRequest', async (req) => {
+    const length = req.headers['content-length'];
+    const noBody = !req.headers['transfer-encoding'] && (length === undefined || length === '0');
+    if (noBody) delete req.headers['content-type'];
+  });
+
   if (deps.production) {
     app.addHook('onRequest', async (req, reply) => {
       if (req.protocol !== 'https') return reply.redirect(`${deps.publicUrl}${req.url}`, 308);

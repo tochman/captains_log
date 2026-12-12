@@ -32,7 +32,7 @@
 
 ## R6. Errors
 
-- **Decision**: a `ProviderError` from the store maps to the existing error shape using the shared fixed messages: `AUTH_REVOKED` and `PERMISSION_DENIED` give status 409 with action `RECONNECT_GOOGLE`; `TRANSIENT` and `QUOTA_EXHAUSTED` give 503 with `RETRY` or `RETRY_LATER`. Anything else is the generic internal error.
+- **Decision**: a `ProviderError` from the store maps to the existing error shape using fixed messages (the shared `FAILURE_MESSAGES` for reconnect and quota, and a specific "try again" text for a temporary failure, because the shared text says "Retrying automatically", which is untrue for a screen load): `AUTH_REVOKED` and `PERMISSION_DENIED` give status 409 with action `RECONNECT_GOOGLE`; `TRANSIENT` and `QUOTA_EXHAUSTED` give 503 with `RETRY` or `RETRY_LATER`. Anything else is the generic internal error.
 - **Rationale**: the app already knows how to word and act on these; nothing from a provider is passed through (FR-043 of spec 001).
 
 ## R7. Opening the document from the phone

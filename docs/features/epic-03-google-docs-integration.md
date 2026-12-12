@@ -6,9 +6,9 @@
 
 > Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and append each new entry to the end of the current day's section, so a day reads in the order it was recorded while the newest day stays at the top.
 
-**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307, US-0308
+**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307, US-0308, US-0309
 
-**Status (2026-12-12):** ✅ US-0301 released in v0.0.1. ✅ US-0302 released in v0.0.1. ✅ US-0303 released in v0.0.1. ✅ US-0304 released in v0.0.1. ✅ US-0305 released in v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned. 📋 US-0308 planned, for v0.0.2.
+**Status (2026-12-12):** ✅ US-0301 released in v0.0.1. ✅ US-0302 released in v0.0.1. ✅ US-0303 released in v0.0.1. ✅ US-0304 released in v0.0.1. ✅ US-0305 released in v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned. ✅ US-0308 done, for v0.0.2. 📋 US-0309 planned.
 
 ## User Stories
 
@@ -132,25 +132,39 @@
   - [ ] Backup files are kept separate from the active journal document so they cannot be mistaken for current journal content.
 - **Dependencies:** US-0301, US-0302, US-0304
 
-**US-0308: Browse the journal by year and month** 📋 Planned, for v0.0.2
+**US-0308: Browse the journal by year and month** ✅ Done, for v0.0.2
 - As a **journal user**, in order to **find and open any part of my journal without searching Google Drive**, I would like to **see an index of my journal by year and month in the app's Journal screen, with each month opening the Google Doc it is in**.
 - **Epic:** EPIC-03
+- **Spec:** [specs/005-journal-index](../../specs/005-journal-index/spec.md). Month-level links only; linking to a day is US-0309.
 - **Priority:** Medium
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The Journal screen shows an index of the journal grouped by year, newest year first, with the months of each year listed newest first.
-  - [ ] The most recent year is open when the screen loads; the other years are collapsed and open with one tap, so a journal of many years stays short to scroll.
-  - [ ] Each month shows its name and year and opens the Google Doc that holds it; the current month is marked.
-  - [ ] Opening a month hands over to Google Docs (the Android app if installed, otherwise the browser) at the monthly document, and returning to Captain's Log leaves the Journal screen as it was.
-  - [ ] The index is built from the journal manifest in Google Drive (US-0307), so it includes months written by the app and months made by the archive import, and it never reads or shows entry text.
-  - [ ] The server returns only the year, month, document title and document link, to the signed-in owner; the index is not written to logs.
-  - [ ] A month whose document can no longer be found in Drive is shown as unavailable, with no link, rather than as a broken link.
-  - [ ] If Google is not connected, or the manifest cannot be read, the screen says so in plain words and offers the next action (connect, or try again); it does not show an empty index as if there were no journal.
-  - [ ] A journal with no documents yet shows a short empty state.
-  - [ ] Every year and month control has a touch area large enough for a thumb, a name that says the month and year (for example "March 2024"), and works with keyboard and screen reader.
-  - [ ] The index follows the LCARS look of the rest of the app on phone and tablet.
-  - [ ] The index and its links are covered by deterministic tests with the fake Google store, including a manifest of several years.
+  - [x] The Journal screen shows an index of the journal grouped by year, newest year first, with the months of each year listed newest first.
+  - [x] The most recent year is open when the screen loads; the other years are collapsed and open with one tap, so a journal of many years stays short to scroll.
+  - [x] Each month shows its name and year and opens the Google Doc that holds it; the current month is marked.
+  - [x] Opening a month opens its monthly document outside the app (a Custom Tab on the phone), and returning to Captain's Log leaves the Journal screen as it was. *(Tested with the link opener and the screen state; whether the phone hands the link to the Google Docs app or shows it in a browser tab was not checked on a device.)*
+  - [x] The index is built from the journal manifest in Google Drive (US-0307), so it includes months written by the app and months made by the archive import, and it never reads or shows entry text.
+  - [x] The server returns only the year, month, document title and document link, to the signed-in owner; the index is not written to logs.
+  - [x] A month whose document can no longer be found in Drive is shown as unavailable, with no link, rather than as a broken link.
+  - [x] If Google is not connected, or the manifest cannot be read, the screen says so in plain words and offers the next action (connect, or try again); it does not show an empty index as if there were no journal.
+  - [x] A journal with no documents yet shows a short empty state.
+  - [x] Every year and month control has a touch area large enough for a thumb, a name that says the month and year (for example "March 2024"), and works with keyboard and screen reader.
+  - [x] The index follows the LCARS look of the rest of the app on phone and tablet. *(Tokens, touch sizes and wrapping are tested; it has not been looked at on a device yet.)*
+  - [x] The index and its links are covered by deterministic tests with the fake Google store, including a manifest of several years.
 - **Dependencies:** US-0302, US-0307, US-0604, US-0605
+
+**US-0309: Open a day directly from the journal index** 📋 Planned
+- As a **journal user**, in order to **land on the day I want rather than at the top of a month**, I would like to **open a monthly document at a chosen day from the app**.
+- **Epic:** EPIC-03
+- **Priority:** Low
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The owner has decided whether each day's date paragraph becomes a heading in the monthly documents (Google Docs links into a document by heading; the API cannot create bookmarks, and a date chip in a normal paragraph has no link target). The decision and its effect on how the documents look and on the Docs outline are recorded.
+  - [ ] If headings are chosen, new entries write the day's date paragraph as a heading, and a one-off step brings the existing monthly documents (including the imported ones) to the same layout without changing their text.
+  - [ ] The index offers the days of a month; a day opens its document at that day's heading.
+  - [ ] The heading identifiers are read from the document when a month is opened, not stored in the manifest, and no entry text is read, shown or logged.
+  - [ ] Where the phone's Google Docs app ignores the heading in the link, opening the month at its top is the fallback, and the owner is told.
+- **Dependencies:** US-0308, US-0304
 
 ## Outstanding Questions
 

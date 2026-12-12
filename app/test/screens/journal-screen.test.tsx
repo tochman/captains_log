@@ -35,6 +35,7 @@ function setup(over: { flags?: unknown[]; held?: string[]; queued?: string[] } =
     getReview: vi.fn(async () => ({ id: ID, transcript: 'a thought', composed: 'A thought.', uncertainSpans: [] })),
     uploadAudio: vi.fn(async () => ({ id: HELD, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE' })),
     approve: vi.fn(),
+    journalIndex: vi.fn(async () => ({ years: [{ year: 2026, months: [{ month: 12, available: true, current: true, url: 'https://docs.google.com/document/d/d12/edit' }] }] })),
   };
   const deps = {
     api: api as never,
@@ -47,6 +48,7 @@ function setup(over: { flags?: unknown[]; held?: string[]; queued?: string[] } =
     refreshAccount: vi.fn(async () => {}),
     onItemsChanged: vi.fn(),
     onLocalChanged: vi.fn(),
+    openLink: vi.fn(async () => {}),
   };
   render(<JournalScreen {...deps} />);
   return { fake: api, ...deps };
@@ -104,5 +106,25 @@ describe('the Journal screen (US3, FR-039)', () => {
     const s = setup({ flags: [flag] });
     await userEvent.click(await screen.findByRole('button', { name: /reviewed this/i }));
     await waitFor(() => expect(s.fake.listItems.mock.calls.length).toBeGreaterThanOrEqual(2));
+  });
+
+  it('shows the journal index below the pending entries, and a month opens its document through the phone (spec 005)', async () => {
+    const s = setup();
+    const pending = await screen.findByRole('list', { name: 'Pending entries' });
+    const index = await screen.findByRole('list', { name: 'Journal index' });
+    expect(pending.compareDocumentPosition(index) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.setup().click(await screen.findByRole('button', { name: /December 2026/ }));
+    expect(s.openLink).toHaveBeenCalledWith('https://docs.google.com/document/d/d12/edit');
+  });
+
+  it('hides the index while an entry is open for review, and builds it afresh when the owner comes back', async () => {
+    const s = setup();
+    const user = userEvent.setup();
+    await screen.findByRole('list', { name: 'Journal index' });
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(screen.queryByRole('list', { name: 'Journal index' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Back to Journal' }));
+    expect(await screen.findByRole('list', { name: 'Journal index' })).toBeInTheDocument();
+    expect(s.fake.journalIndex).toHaveBeenCalledTimes(2);
   });
 });

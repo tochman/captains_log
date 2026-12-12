@@ -20,8 +20,8 @@ description: "Task list for Browse the journal by year and month"
 
 ## Phase 1: Foundational (shared by every story)
 
-- [ ] T001 Add the `JournalIndex` and `IndexMonth` schemas (data-model.md) to `shared/src/api.ts`, with a schema test in `shared/test/` that accepts the contract's example, rejects a `url` on an unavailable month, and rejects extra fields
-- [ ] T002 [P] Test first, then implement `buildJournalIndex(manifest, listedByFolder, today)` in `server/src/journal/index-view.ts` (red tests in `server/test/unit/journal/index-view.test.ts`): newest first, years without months omitted, empty journal, availability from the listing, current month, no document IDs outside `url` (V1, V2, V3, V4; FR-J01, FR-J04, FR-J05, FR-J07, FR-J09)
+- [x] T001 Add the `JournalIndex` and `IndexMonth` schemas (data-model.md) to `shared/src/api.ts`, with a schema test in `shared/test/` that accepts the contract's example, rejects a `url` on an unavailable month, and rejects extra fields
+- [x] T002 [P] Test first, then implement `buildJournalIndex(manifest, listedByFolder, today)` in `server/src/journal/index-view.ts` (red tests in `server/test/unit/journal/index-view.test.ts`): newest first, years without months omitted, empty journal, availability from the listing, current month, no document IDs outside `url` (V1, V2, V3, V4; FR-J01, FR-J04, FR-J05, FR-J07, FR-J09)
 
 **Checkpoint**: the shared schema and the pure builder exist.
 
@@ -35,17 +35,17 @@ description: "Task list for Browse the journal by year and month"
 
 ### Tests for User Story 1 ⚠️ (write first, see them fail)
 
-- [ ] T003 [P] [US1] Integration test `server/test/integration/journal-index.test.ts` with `buildTestServer`: several years including months from the archive import; the response matches the schema; read-only (no store or manifest writes); no entry text and no logged content; unauthenticated gives 401 (V1, V4, V5, V7)
-- [ ] T004 [P] [US1] API client test in `app/test/api/`: `journalIndex()` calls `GET /api/journal/index` and parses the schema, and rejects a malformed body
-- [ ] T005 [P] [US1] Component test `app/test/screens/journal-index.test.tsx`: newest year open, the rest collapsed, a year toggles, a month calls the link opener with its `url`, the current month is marked, order is newest first (V8; FR-J01, FR-J02, FR-J03, FR-J04)
+- [x] T003 [P] [US1] Integration test `server/test/integration/journal-index.test.ts` with `buildTestServer`: several years including months from the archive import; the response matches the schema; read-only (no store or manifest writes); no entry text and no logged content; unauthenticated gives 401 (V1, V4, V5, V7)
+- [x] T004 [P] [US1] API client test in `app/test/api/`: `journalIndex()` calls `GET /api/journal/index` and parses the schema, and rejects a malformed body
+- [x] T005 [P] [US1] Component test `app/test/screens/journal-index.test.tsx`: newest year open, the rest collapsed, a year toggles, a month calls the link opener with its `url`, the current month is marked, order is newest first (V8; FR-J01, FR-J02, FR-J03, FR-J04)
 
 ### Implementation for User Story 1
 
-- [ ] T006 [US1] Implement `server/src/http/routes/journal.ts` (`GET /api/journal/index`: `ensureRoot`, `loadManifest`, parallel `listChildren` per year, `buildJournalIndex`, current month from `saveDateFor(now, manifest.timezone)`), register it in `server/src/compose.ts` and in `server/test/helpers/test-server.ts` (FR-J01, FR-J05, FR-J06, FR-J10; contract)
-- [ ] T007 [P] [US1] Add `journalIndex()` to `app/src/api/client.ts` (T004)
-- [ ] T008 [US1] Implement `app/src/screens/JournalIndex.tsx` and its styles in `app/src/ui/app.css` using only existing tokens and components (T005)
-- [ ] T009 [US1] Show the index below the Pending panel in `app/src/screens/JournalScreen.tsx` and pass `openLink` from `app/src/main.tsx` (`Browser.open` on the phone, a new tab otherwise); extend `app/test/screens/journal-screen.test.tsx`
-- [ ] T010 [US1] Check the Journal screen still fits a phone with the index (`app/test/ui/phone-fit.test.ts`) and that returning from a link keeps the open years (V11, FR-J03)
+- [x] T006 [US1] Implement `server/src/http/routes/journal.ts` (`GET /api/journal/index`: `ensureRoot`, `loadManifest`, parallel `listChildren` per year, `buildJournalIndex`, current month from `saveDateFor(now, manifest.timezone)`), register it in `server/src/compose.ts` and in `server/test/helpers/test-server.ts` (FR-J01, FR-J05, FR-J06, FR-J10; contract)
+- [x] T007 [P] [US1] Add `journalIndex()` to `app/src/api/client.ts` (T004)
+- [x] T008 [US1] Implement `app/src/screens/JournalIndex.tsx` and its styles in `app/src/ui/app.css` using only existing tokens and components (T005)
+- [x] T009 [US1] Show the index below the Pending panel in `app/src/screens/JournalScreen.tsx` and pass `openLink` from `app/src/main.tsx` (`Browser.open` on the phone, a new tab otherwise); extend `app/test/screens/journal-screen.test.tsx`
+- [x] T010 [US1] Check the Journal screen still fits a phone with the index (`app/test/ui/phone-fit.test.ts`) and that returning from a link keeps the open years (V11, FR-J03)
 
 **Checkpoint**: a journal of several years can be browsed and a month opens its document. Spec 005 US1 is complete.
 
@@ -59,13 +59,13 @@ description: "Task list for Browse the journal by year and month"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T011 [P] [US2] Extend `server/test/integration/journal-index.test.ts`: not connected gives 409 `AUTH_REVOKED` with `RECONNECT_GOOGLE`; a failing store gives 503 `TRANSIENT` with `RETRY`; a quota error gives 503 `RETRY_LATER`; a deleted document is `available:false` with no `url`; an empty journal gives `{years: []}`; messages are the fixed texts and carry nothing from the store (V3, V6, V9)
-- [ ] T012 [P] [US2] Extend `app/test/screens/journal-index.test.tsx`: the loading, empty, reconnect (points to Settings, no empty index), temporary failure (try again reloads), no-connection and unavailable-month states (V9; FR-J07, FR-J08, FR-J09)
+- [x] T011 [P] [US2] Extend `server/test/integration/journal-index.test.ts`: not connected gives 409 `AUTH_REVOKED` with `RECONNECT_GOOGLE`; a failing store gives 503 `TRANSIENT` with `RETRY`; a quota error gives 503 `RETRY_LATER`; a deleted document is `available:false` with no `url`; an empty journal gives `{years: []}`; messages are the fixed texts and carry nothing from the store (V3, V6, V9)
+- [x] T012 [P] [US2] Extend `app/test/screens/journal-index.test.tsx`: the loading, empty, reconnect (points to Settings, no empty index), temporary failure (try again reloads), no-connection and unavailable-month states (V9; FR-J07, FR-J08, FR-J09)
 
 ### Implementation for User Story 2
 
-- [ ] T013 [US2] Map `ProviderError` to the existing error shape in `server/src/http/routes/journal.ts` using `FAILURE_MESSAGES` and `actionFor` (T011; research R6)
-- [ ] T014 [US2] Add the states to `app/src/screens/JournalIndex.tsx` (T012)
+- [x] T013 [US2] Map `ProviderError` to the existing error shape in `server/src/http/routes/journal.ts` using `FAILURE_MESSAGES` and `actionFor` (T011; research R6)
+- [x] T014 [US2] Add the states to `app/src/screens/JournalIndex.tsx` (T012)
 
 **Checkpoint**: all failure cases show a plain message and a next action.
 
@@ -77,8 +77,8 @@ description: "Task list for Browse the journal by year and month"
 
 **Independent Test**: V10 and V11.
 
-- [ ] T015 [P] [US3] Test first: accessible names ("March 2024", "current month", "unavailable"), `aria-expanded` on years, keyboard operation and visible focus, and no `vitest-axe` violations, in `app/test/ui/` or `app/test/screens/journal-index.test.tsx` (V10; FR-J11)
-- [ ] T016 [US3] Make it pass in `app/src/screens/JournalIndex.tsx` and `app/src/ui/app.css`; confirm touch-target sizes with the existing measurement helpers (FR-J11)
+- [x] T015 [P] [US3] Test first: accessible names ("March 2024", "current month", "unavailable"), `aria-expanded` on years, keyboard operation and visible focus, and no `vitest-axe` violations, in `app/test/ui/` or `app/test/screens/journal-index.test.tsx` (V10; FR-J11)
+- [x] T016 [US3] Make it pass in `app/src/screens/JournalIndex.tsx` and `app/src/ui/app.css`; confirm touch-target sizes with the existing measurement helpers (FR-J11)
 
 **Checkpoint**: accessibility and phone-fit checks pass.
 
@@ -86,9 +86,9 @@ description: "Task list for Browse the journal by year and month"
 
 ## Phase 5: Polish and documentation
 
-- [ ] T017 [P] List the endpoint in `specs/001-mvp-journaling-flow/contracts/http-api.md`
-- [ ] T018 [P] Update `CHANGELOG.md`, `docs/testing.md` (what is checked by the suite and what is by hand) and `docs/features/epic-03-google-docs-integration.md` (US-0308 criteria and status) and add the day-level story US-0309 (planned, no release) beside it
-- [ ] T019 Run the full suite, `npm run coverage` (all four metrics at 85% or more in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified, including the by-hand device checks in quickstart.md
+- [x] T017 [P] List the endpoint in `specs/001-mvp-journaling-flow/contracts/http-api.md`
+- [x] T018 [P] Update `CHANGELOG.md`, `docs/testing.md` (what is checked by the suite and what is by hand) and `docs/features/epic-03-google-docs-integration.md` (US-0308 criteria and status) and add the day-level story US-0309 (planned, no release) beside it
+- [x] T019 Run the full suite, `npm run coverage` (all four metrics at 85% or more in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified, including the by-hand device checks in quickstart.md
 
 ---
 
@@ -97,3 +97,7 @@ description: "Task list for Browse the journal by year and month"
 - T001 before T003 to T014. T002 before T006.
 - Within a story: tests, see them fail, then implement.
 - Phase 3 builds on the route and component from Phase 2; Phase 4 on the component.
+
+## Phase 6: Convergence
+
+- [x] T020 Reconcile FR-J10 ("MUST NOT change the manifest") with the journal-root set-up that every Google-backed route shares: amend FR-J10 and the contract to say the index never creates or changes a month, a year folder or a document, and that, as for every other screen, a missing manifest is rebuilt from the folder contents; pin it with a test in `server/test/integration/journal-index.test.ts` (FR-J10; contradicts)

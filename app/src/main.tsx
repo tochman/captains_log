@@ -41,6 +41,8 @@ const recorder = createRecorder({
 // Sign-in runs in Custom Tabs and returns through the App Link (createAppLinkListener).
 const native = Capacitor.isNativePlatform();
 const openBrowser = (url: string) => (native ? Browser.open({ url }) : Promise.resolve(location.assign(url)));
+// A Google Docs link opens outside the app (a Custom Tab on the phone), so the Journal screen is as it was on return.
+const openLink = (url: string) => (native ? Browser.open({ url }) : Promise.resolve(void window.open(url, '_blank', 'noopener')));
 const onAppLink = createAppLinkListener({
   native,
   location,
@@ -132,6 +134,7 @@ function Journal() {
       refreshAccount={async () => void (await account?.refresh())}
       onItemsChanged={() => void reminders.refresh()}
       onLocalChanged={() => void unsent.refresh()}
+      openLink={openLink}
     />
   );
 }

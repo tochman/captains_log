@@ -5,12 +5,14 @@ import type { Recorder } from '../capture/recorder';
 import { Button } from '../ui/Button';
 import { Flags } from './Flags';
 import { JournalFlow, type Local } from './JournalFlow';
+import { JournalIndex } from './JournalIndex';
 import { OnPhone } from './OnPhone';
 import { Pending } from './Pending';
 
 /**
  * The Journal tab: unexpected-change flags, recordings still on the phone (stopped but not yet
- * submitted, or queued after a failed upload), pending entries, and an entry opened for review.
+ * submitted, or queued after a failed upload), pending entries, the journal index by year and month,
+ * and an entry opened for review.
  * Built afresh on every visit, so the lists are current.
  */
 export function JournalScreen(d: {
@@ -29,6 +31,8 @@ export function JournalScreen(d: {
   onItemsChanged: () => void;
   /** What is on the phone changed: the attention count needs a refresh. */
   onLocalChanged: () => void;
+  /** Hands a Google Docs link to the phone, outside the app. */
+  openLink: (url: string) => void | Promise<unknown>;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [held, setHeld] = useState<string[]>([]);
@@ -45,31 +49,41 @@ export function JournalScreen(d: {
     return (
       <>
         <Button onClick={() => setOpenId(null)}>Back to Journal</Button>
-        <JournalFlow api={d.api} recorder={d.recorder} local={d.local} resumeId={openId} onItemsChanged={d.onItemsChanged} onLocalChanged={d.onLocalChanged} />
+        <JournalFlow
+          api={d.api}
+          recorder={d.recorder}
+          local={d.local}
+          resumeId={openId}
+          onItemsChanged={d.onItemsChanged}
+          onLocalChanged={d.onLocalChanged}
+        />
       </>
     );
   }
   return (
-    <Pending
-      key={reloads}
-      api={d.api}
-      audio={d.audio}
-      onOpen={setOpenId}
-      syncReminders={d.syncReminders}
-      onLoaded={() => void d.refreshAccount()}
-    >
-      <Flags api={d.api} onChange={() => setReloads((n) => n + 1)} />
-      <OnPhone
-        held={held}
-        queued={queued}
-        local={d.local}
+    <>
+      <Pending
+        key={reloads}
         api={d.api}
-        onChanged={() => {
-          void refreshLocal().catch(() => {});
-          d.onLocalChanged();
-        }}
-        onUploaded={(id, from) => (from === 'held' ? setOpenId(id) : setReloads((n) => n + 1))}
-      />
-    </Pending>
+        audio={d.audio}
+        onOpen={setOpenId}
+        syncReminders={d.syncReminders}
+        onLoaded={() => void d.refreshAccount()}
+      >
+        <Flags api={d.api} onChange={() => setReloads((n) => n + 1)} />
+        <OnPhone
+          held={held}
+          queued={queued}
+          local={d.local}
+          api={d.api}
+          onChanged={() => {
+            void refreshLocal().catch(() => {});
+            d.onLocalChanged();
+          }}
+          onUploaded={(id, from) => (from === 'held' ? setOpenId(id) : setReloads((n) => n + 1))}
+        />
+      </Pending>
+      <JournalIndex api={d.api} openLink={d.openLink} />
+    </>
   );
 }

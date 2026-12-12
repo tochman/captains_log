@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft
+**Status**: Implemented and converged (2026-12-12)
 
 **Input**: User description: "In the app under Journal we want to see an index of entries based on years and months, each deep linking to the Google Doc they appear in." (story US-0308, planned for v0.0.2). Linking to a single day is a separate, later story (US-0309) and is out of scope here.
 
@@ -85,7 +85,7 @@ The index follows the app's established look and is easy to hit and to hear.
 - **FR-J07**: A month whose document can no longer be found in its year folder MUST be shown as unavailable, without a link.
 - **FR-J08**: When Google is not connected or its access has ended, the index area MUST say so and point to Settings. When the record cannot be read for a temporary reason, it MUST say so and offer to try again. In neither case may it show an empty index as if there were no journal.
 - **FR-J09**: A journal with no documents yet MUST show a short empty state.
-- **FR-J10**: The index MUST be rebuilt each time the Journal screen is opened and MUST NOT change the journal, the manifest or any document.
+- **FR-J10**: The index MUST be rebuilt each time the Journal screen is opened. It MUST NOT create or change any month, year folder or document. As for every other screen that uses Google, a missing or damaged manifest is rebuilt from the folder contents first (spec 001 FR-029, FR-031); that is the only write it can cause.
 - **FR-J11**: Every year and month control MUST have a thumb-sized touch area, a name that reads the month and year, a visible focus, and keyboard and screen-reader operation. The index MUST follow the app's established look on phone and tablet (spec 001 FR on the interface, EPIC-06).
 - **FR-J12**: Linking to a single day, and any change to how dates are laid out in the documents, are out of scope (story US-0309).
 

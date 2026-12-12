@@ -24,6 +24,7 @@ import { registerGoogleRoutes } from './http/routes/google';
 import { registerMeRoutes } from './http/routes/me';
 import { registerItemRoutes } from './http/routes/items';
 import { registerFlagRoutes } from './http/routes/flags';
+import { registerJournalRoutes } from './http/routes/journal';
 import { registerPrivacyRoutes } from './http/routes/privacy';
 import { registerAssetLinksRoutes } from './http/routes/assetlinks';
 import { createRevisionTrust } from './journal/revision-trust';
@@ -79,6 +80,7 @@ export async function composeApp(config: Config, opts: { logger?: Logger } = {})
       registerGoogleRoutes(a, { ...auth, connection, ensureRoot });
       registerMeRoutes(a, { db, connection });
       registerItemRoutes(a, pipeline);
+      registerJournalRoutes(a, { journal, rootFolderId: ensureRoot, now });
       registerPrivacyRoutes(a, config.providers);
       registerAssetLinksRoutes(a, config.androidCertSha256);
       registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id), journalLock: pipeline.journalLock });

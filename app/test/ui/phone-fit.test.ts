@@ -116,3 +116,29 @@ describe('sizes for a phone (owner, 2026-12-12)', () => {
     expect(rule('.cl-playback__toggle')).toMatch(/min-height:\s*48px/);
   });
 });
+
+describe('the journal index (spec 005, FR-J11)', () => {
+  it('gives every year and month control a 48 px touch target, full width so a thumb cannot miss', () => {
+    for (const selector of ['.cl-index__toggle', '.cl-index__link']) {
+      expect(rule(selector), selector).toMatch(/min-height:\s*48px/);
+      expect(rule(selector), selector).toMatch(/width:\s*100%/);
+    }
+  });
+
+  it('lets a long label wrap instead of widening the screen, and hides a closed year without removing it from the page', () => {
+    expect(rule('.cl-index__link')).toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
+    expect(rule('.cl-index__months[hidden]')).toMatch(/display:\s*none/);
+  });
+
+  it('marks an open year by more than colour: a turning chevron beside the year', () => {
+    expect(rule('.cl-index__toggle::after')).toMatch(/content:/);
+    expect(rule('.cl-index__toggle[aria-expanded="true"]::after')).toMatch(/transform:\s*rotate/);
+  });
+
+  it('is styled with the app\'s tokens only, no colour of its own', () => {
+    const own = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.includes('.cl-index')).map((m) => m[2]).join('\n');
+    expect(own.length).toBeGreaterThan(0);
+    expect(own).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i);
+  });
+});
+

@@ -1,6 +1,6 @@
 # Contract: `GET /api/journal/index`
 
-Owner session required (the same guard as every `/api` route). Read-only. No request body or parameters.
+Owner session required (the same guard as every `/api` route). Read-only: it creates or changes no month, folder or document. As for every Google-backed route, a missing or damaged manifest is rebuilt from the folders first. No request body or parameters.
 
 ## 200
 
@@ -31,7 +31,7 @@ Owner session required (the same guard as every `/api` route). Read-only. No req
 | 503 | `QUOTA_EXHAUSTED` | `RETRY_LATER` | Google's limit reached |
 | 500 | `INTERNAL` | `RETRY` | anything else |
 
-Messages are the fixed texts in `shared` (`FAILURE_MESSAGES`); nothing from Google is passed through.
+Messages are fixed texts (the shared `FAILURE_MESSAGES` for reconnect and quota, and "The journal could not be loaded just now. Please try again." for a temporary failure); nothing from Google is passed through.
 
 ## Logging
 

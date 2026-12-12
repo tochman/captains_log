@@ -146,3 +146,23 @@ it('fetches the privacy information', async () => {
   const api = createApiClient('https://x.test', async () => new Response(JSON.stringify(info)));
   expect(await api.privacy()).toEqual(info);
 });
+
+describe('journal index (spec 005)', () => {
+  const index = { years: [{ year: 2026, months: [{ month: 12, available: true, current: true, url: 'https://docs.google.com/document/d/d12/edit' }, { month: 9, available: false, current: false }] }] };
+  it('fetches and parses the index', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(index)));
+    const api = createApiClient('https://example.test', fetchImpl);
+    expect(await api.journalIndex()).toEqual(index);
+    expect(fetchImpl).toHaveBeenCalledWith('https://example.test/api/journal/index', expect.objectContaining({ credentials: 'include' }));
+  });
+  it('refuses a body that does not match the contract, so nothing unexpected reaches the screen', async () => {
+    const api = createApiClient('', async () => new Response(JSON.stringify({ years: [{ year: 2026, months: [{ month: 1, available: false, current: false, text: 'x' }] }] })));
+    await expect(api.journalIndex()).rejects.toBeDefined();
+  });
+  it('turns the reconnect and retry answers into ApiError with their action', async () => {
+    const body = (code: string, action: string) => new Response(JSON.stringify({ error: { code, message: 'Fixed text.', action } }), { status: 409 });
+    await expect(createApiClient('', async () => body('AUTH_REVOKED', 'RECONNECT_GOOGLE')).journalIndex()).rejects.toMatchObject({ code: 'AUTH_REVOKED', action: 'RECONNECT_GOOGLE' });
+    await expect(createApiClient('', async () => body('TRANSIENT', 'RETRY')).journalIndex()).rejects.toMatchObject({ code: 'TRANSIENT', action: 'RETRY' });
+  });
+});
+

@@ -118,6 +118,12 @@ This is the server-side part of SC-001; the app's upload and review render are n
 
 **Manual checklist**: run on a tablet on 2026-12-12 (see § Manual device checks). Out of MVP scope and not run: the device-clock reminders (item 5, tasks.md D-1, needs an emulator) and listening with TalkBack (item 6, tasks.md D-2, needs a person).
 
+## Journal index (spec 005, US-0308)
+
+Checked by the suite: the index builder (order, current month in the journal's time zone, unavailable months, no content), the route through `buildTestServer` with the fake journal store (several years, a deleted document, not connected, temporary and quota failures, a store error that must not leak, read-only, owner session, no entry text in the response), the API client, the screen's states (loading, empty, reconnect, try again, no connection, unavailable month, a link that cannot be opened), the Journal screen placement, axe, keyboard operation and the CSS measurements (48 px targets, wrapping, tokens only).
+
+**Not checked on a device**: whether Android hands a Google Docs link to the Docs app or shows it in a browser tab after `Browser.open`, how the screen looks on the phone and the tablet, and the by-hand steps in `specs/005-journal-index/quickstart.md`.
+
 ## Composer evaluation (T103)
 
 `server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. Today it runs against the offline stand-in composer; switch it to the real adapter once T104 exists. Not part of `npm test`.

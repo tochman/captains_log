@@ -189,9 +189,21 @@ export function createPipeline(deps: {
     receiveAudio(id: string, audio: Uint8Array) {
       const existing = pending.get(id);
       if (existing && isTerminal(existing.stage)) throw conflict('This recording was already handled.');
-      if (existing) return status(existing);
+      if (existing) {
+        // A retry after an attempt that left the entry without its audio: supply it now.
+        if (existing.stage === 'AWAITING_TRANSCRIPTION' && !blobs.kinds(id).includes('AUDIO')) {
+          blobs.put(id, 'AUDIO', audio);
+          kick(id);
+        }
+        return status(existing);
+      }
       const item = pending.create(id);
-      blobs.put(id, 'AUDIO', audio);
+      try {
+        blobs.put(id, 'AUDIO', audio);
+      } catch (err) {
+        pending.remove(id); // no entry waiting for audio that never arrived: the app's retry starts clean
+        throw err;
+      }
       kick(id);
       return status(item);
     },
@@ -262,6 +274,7 @@ export function createPipeline(deps: {
      */
     async tick() {
       const now = deps.now();
+      blobs.sweep(); // before the tombstones go: leftovers of a crash are removed while their item is still known
       for (const item of pending.listActive()) {
         if (running.has(item.id)) continue;
         if (now >= new Date(item.deleteAt)) {

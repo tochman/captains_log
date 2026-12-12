@@ -51,6 +51,27 @@ describe('keeping device reminders current (FR-034, assessment finding)', () => 
     await expect(keeper.refresh()).resolves.toBeUndefined();
   });
 
+  it('reports whether reminders can reach the owner, after each run that got an answer', async () => {
+    let enabled = false;
+    const { keeper } = setup({ sync: async () => ({ enabled }) });
+    const seen: boolean[] = [];
+    const off = keeper.onStatus((on) => seen.push(on));
+    await keeper.refresh();
+    enabled = true;
+    await keeper.refresh();
+    off();
+    await keeper.refresh();
+    expect(seen).toEqual([false, true]); // nothing after unsubscribing
+  });
+
+  it('reports nothing when the run failed: the last known answer stands', async () => {
+    const { keeper } = setup({ list: async () => Promise.reject(new Error('offline')) });
+    const seen: boolean[] = [];
+    keeper.onStatus((on) => seen.push(on));
+    await keeper.refresh();
+    expect(seen).toEqual([]);
+  });
+
   it('never overlaps: calls made during a run are folded into exactly one more run', async () => {
     let release!: () => void;
     const first = new Promise<void>((r) => (release = r));

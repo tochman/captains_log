@@ -183,7 +183,7 @@ Verified on the device:
 The Auctum mark is the same geometry as the Thadeus app. It appears in four places:
 - the launcher icon (adaptive, with a themed-icon layer);
 - Android's launch screen;
-- the in-app splash (at least 1.5 s, then until the session check settles, at most 3 s);
+- the in-app splash (at least 1.5 s then; since 2026-12-12 at least 0.8 s, then until the session check settles, at most 2 s: owner decision, spec FR-008);
 - the LCARS header.
 
 I filmed a cold start from the launcher with `adb shell screenrecord`. The sequence is the mark on the dark canvas, then the splash, then the app, with no white or black flash. Two defects showed up only on the device:

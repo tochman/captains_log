@@ -15,10 +15,12 @@ export function createReminderKeeper(o: {
 }) {
   let running: Promise<void> | null = null;
   let again = false;
+  const listeners = new Set<(enabled: boolean) => void>();
 
   async function once() {
     try {
-      await o.sync(await o.list());
+      const { enabled } = await o.sync(await o.list());
+      for (const l of listeners) l(enabled);
     } catch {
       // Keep what is scheduled; the next refresh tries again.
     }
@@ -42,6 +44,11 @@ export function createReminderKeeper(o: {
 
   return {
     refresh,
+    /** Told after every run that got an answer whether notifications can reach the owner. Returns the unsubscribe. */
+    onStatus(cb: (enabled: boolean) => void) {
+      listeners.add(cb);
+      return () => void listeners.delete(cb);
+    },
     /** Refresh now and on every resume. Returns the function that stops it. */
     start() {
       void refresh();

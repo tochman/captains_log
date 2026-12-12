@@ -12,6 +12,7 @@ import { createLevelMeter } from './capture/level-meter';
 import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
 import { createReminderKeeper } from './notifications/keep-current';
+import { ReminderStatus } from './notifications/ReminderStatus';
 import { Pending as PendingScreen } from './screens/Pending';
 import { Flags } from './screens/Flags';
 import { Privacy } from './screens/Privacy';
@@ -76,9 +77,11 @@ const reminders = createReminderKeeper({
     return () => void handle.then((h) => h.remove());
   },
 });
-function KeepRemindersCurrent() {
-  useEffect(() => reminders.start(), []);
-  return null;
+// Asks for notification permission; if Android will not ask again, opens this app's settings page.
+async function turnOnReminders() {
+  const { display } = await LocalNotifications.requestPermissions();
+  if (display !== 'granted') await openAppSettings?.();
+  await reminders.refresh();
 }
 
 const uploadLocal = () => uploadLocalRecordings(api, local);
@@ -146,7 +149,7 @@ function Journal() {
 
 const SCREENS = { record: Record, journal: Journal, settings: Settings };
 
-// The splash covers the session check: at least 1.5 s, then until it settles (at most 3 s).
+// The splash covers the session check: at least 0.8 s, then until it settles (at most 2 s).
 function Root() {
   const [ready, setReady] = useState(false);
   const settle = useCallback(() => setReady(true), []);
@@ -155,10 +158,14 @@ function Root() {
       <AuthGate api={api} baseUrl={baseUrl} openBrowser={openBrowser} onAppLink={onAppLink} onSettled={settle}>
         {(account) => (
           <AccountContext.Provider value={account}>
-            <KeepRemindersCurrent />
             <App
               attention={account.attentionCount}
-              notice={account.notice}
+              notice={
+                <>
+                  {account.notice}
+                  <ReminderStatus keeper={reminders} turnOn={turnOnReminders} />
+                </>
+              }
               owner={account.name}
               googleStatus={account.googleStatus}
               screens={SCREENS}

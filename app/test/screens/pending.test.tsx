@@ -103,9 +103,10 @@ describe('Pending screen (FR-038, FR-039)', () => {
     expect(api.discard).toHaveBeenCalledWith(A);
   });
 
-  it('shows the reminders-off banner and uploads recordings kept on the phone', async () => {
+  it('uploads recordings kept on the phone, and leaves the reminders-off notice to the shell so it is not shown twice', async () => {
     const { uploadLocal } = setup({ remindersOn: false, localCount: 2 });
-    expect(await screen.findByText(/reminders are off/i)).toBeInTheDocument();
+    await screen.findByRole('list', { name: 'Pending entries' });
+    expect(screen.queryByText(/reminders are off/i)).toBeNull(); // the notice on every screen says it, with the way to turn them on
     await userEvent.click(screen.getByRole('button', { name: 'Upload 2 recordings' }));
     expect(uploadLocal).toHaveBeenCalled();
   });

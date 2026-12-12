@@ -1,0 +1,71 @@
+{
+ "_note": "Synthetic, clearly fictional scripts and ground truth for the whisper.cpp spike (specs/006-whisper-spike). The short items are the SC-007 dictations; min1 is about one minute read aloud, min5 about five. Never add real journal text. The SC-007 item 'unclear-1' is left out because its text cannot be read aloud.",
+ "items": [
+  {
+   "id": "sv-1",
+   "locale": "sv-SE",
+   "kind": "short",
+   "text": "eh idag gick jag till den fiktiva hamnen i Testby och jag tittade på båtarna en stund"
+  },
+  {
+   "id": "sv-2",
+   "locale": "sv-SE",
+   "kind": "short",
+   "text": "jag vet inte riktigt vad jag tycker om mötet med projektgruppen Alfa det kändes lite oklart"
+  },
+  {
+   "id": "sv-3",
+   "locale": "sv-SE",
+   "kind": "short",
+   "text": "ringde min påhittade kusin Bertil och vi pratade om ingenting särskilt typ vädret"
+  },
+  {
+   "id": "sv-4",
+   "locale": "sv-SE",
+   "kind": "short",
+   "text": "kort dag skrev tre sidor på den fiktiva rapporten sen var jag trött"
+  },
+  {
+   "id": "en-1",
+   "locale": "en-GB",
+   "kind": "short",
+   "text": "so um today I walked the made up dog Pixel around the fictional lake twice"
+  },
+  {
+   "id": "en-2",
+   "locale": "en-GB",
+   "kind": "short",
+   "text": "I'm not sure the test plan for project Zeta is right I'll look again tomorrow"
+  },
+  {
+   "id": "mix-1",
+   "locale": "sv-SE",
+   "kind": "short",
+   "text": "jag hade ett standup med teamet Gamma och sen blev det lunch typ sushi"
+  },
+  {
+   "id": "sv-min1",
+   "locale": "sv-SE",
+   "kind": "min1",
+   "text": "Idag vaknade jag tidigt i det lilla huset vid hamnen i Skärvik. Det regnade lätt mot fönstret och jag kokade kaffe medan Majken fortfarande sov. Vi hade bestämt oss för att åka med färjan till den lilla ön Tallholmen och titta på fyren som alla pratar om. Färjan gick klockan nio, så vi hann äta frukost i lugn och ro. På bryggan träffade vi Olle, som alltid har något att berätta om vädret. Han sa att det skulle klarna vid lunch, och han fick rätt. När vi kom fram sken solen över klipporna och luften luktade tång och salt. Jag tog många fotografier, men de flesta blev suddiga eftersom vinden var stark. Det gjorde ingenting, jag minns dagen ändå."
+  },
+  {
+   "id": "en-min1",
+   "locale": "en-GB",
+   "kind": "min1",
+   "text": "This morning I woke up early in the small house by the harbour in Marlow Bay. A light rain was tapping on the window, and I made coffee while Tessa was still asleep. We had decided to take the ferry out to Gull Island and see the lighthouse everyone keeps talking about. The ferry left at nine, so we had time for a slow breakfast. On the pier we met Walter, who always has something to say about the weather. He told us it would clear by lunchtime, and he was right. When we arrived the sun was shining over the rocks, and the air smelled of seaweed and salt. I took a lot of photographs, but most of them came out blurry because the wind was strong. It did not matter. I will remember the day anyway."
+  },
+  {
+   "id": "sv-min5",
+   "locale": "sv-SE",
+   "kind": "min5",
+   "text": "Idag vaknade jag tidigt i det lilla huset vid hamnen i Skärvik. Det regnade lätt mot fönstret och jag kokade kaffe medan Majken fortfarande sov. Vi hade bestämt oss för att åka med färjan till den lilla ön Tallholmen och titta på fyren som alla pratar om. Färjan gick klockan nio, så vi hann äta frukost i lugn och ro. På bryggan träffade vi Olle, som alltid har något att berätta om vädret. Han sa att det skulle klarna vid lunch, och han fick rätt. När vi kom fram sken solen över klipporna och luften luktade tång och salt. Jag tog många fotografier, men de flesta blev suddiga eftersom vinden var stark. Det gjorde ingenting, jag minns dagen ändå. På eftermiddagen gick vi upp till fyren. Trappan var smal och brant och Majken räknade stegen högt, ända till hundrafyrtiosju. Däruppe fanns en liten vaktmästare som visade oss lampan och förklarade hur linsen fungerar. Han hade arbetat där i tjugotre år och kände varje skrapa i golvet. Jag frågade om han någonsin blev ensam, och han skrattade och sa att måsarna är goda vänner. Utsikten var fantastisk, man såg hela skärgården, små gröna öar som låg utspridda som brödsmulor på ett blått bord. Vi stannade länge och drack te ur en termos. När vi gick ner igen var knäna darriga, men vi var båda mycket nöjda med dagen och med varandra. Hemma igen på kvällen lagade jag middag. Det blev en enkel fiskgryta med potatis, dill och lite grädde, precis som min mormor brukade göra. Majken dukade bordet och tände ljus trots att det fortfarande var ljust ute. Vi pratade om sommaren som kommer och om att kanske hyra en båt till augusti. Hon vill gärna lära sig att segla, och jag har lovat att försöka förklara det jag minns från när jag var ung. Efter maten diskade vi tillsammans och lyssnade på radion. Någon spelade en gammal vals som fick oss att dansa lite på köksgolvet. Det var en av de där enkla kvällarna som man inte vill att någon ska ta ifrån en. Nästa morgon var det grått och blåsigt igen. Jag gick en lång promenad längs stranden med hunden Pelle, som sprang efter varje fågel han såg. Han kom aldrig i närheten av någon, men han blev lika glad varje gång. På vägen tillbaka mötte jag grannen fru Lindgren, som bar en stor korg med äpplen från sin trädgård. Hon gav mig en handfull och bad mig hälsa Majken. Vi pratade en stund om det gamla skolhuset som ska rivas och om hur tyst byn har blivit sedan postkontoret stängde. Jag tänkte på hur mycket som förändras utan att man riktigt märker det, tills man en dag står där och undrar vart tiden tog vägen. På söndagen städade vi garaget, ett arbete som vi hade skjutit upp i flera månader. Det fanns kartonger fulla av gamla tidningar, trasiga stolar och en cykel utan framhjul. Majken hittade en låda med brev som hennes farfar hade skrivit, och vi satt på golvet och läste några av dem. Handstilen var vacker och språket gammaldags, men skämten var fortfarande roliga. Vi bestämde oss för att spara lådan och slänga resten. När kvällen kom var garaget nästan tomt och vi var trötta men lättade. Jag gjorde te och vi åt smörgåsar på trappan medan solen gick ner bakom tallarna. Det var en bra helg, och jag är tacksam för den."
+  },
+  {
+   "id": "en-min5",
+   "locale": "en-GB",
+   "kind": "min5",
+   "text": "This morning I woke up early in the small house by the harbour in Marlow Bay. A light rain was tapping on the window, and I made coffee while Tessa was still asleep. We had decided to take the ferry out to Gull Island and see the lighthouse everyone keeps talking about. The ferry left at nine, so we had time for a slow breakfast. On the pier we met Walter, who always has something to say about the weather. He told us it would clear by lunchtime, and he was right. When we arrived the sun was shining over the rocks, and the air smelled of seaweed and salt. I took a lot of photographs, but most of them came out blurry because the wind was strong. It did not matter. I will remember the day anyway. In the afternoon we climbed up to the lighthouse. The staircase was narrow and steep, and Tessa counted the steps out loud, all the way to one hundred and forty seven. At the top there was a small keeper who showed us the lamp and explained how the lens works. He had worked there for twenty three years and knew every scratch on the floor. I asked whether he ever felt lonely, and he laughed and said the gulls are good company. The view was wonderful. You could see the whole archipelago, little green islands scattered like crumbs on a blue table. We stayed for a long time and drank tea from a flask. Going down, our knees were shaky, but we were both very happy with the day. Back home in the evening I cooked dinner. It was a simple fish stew with potatoes, dill and a little cream, just the way my grandmother used to make it. Tessa laid the table and lit candles even though it was still light outside. We talked about the summer ahead and about maybe renting a boat in August. She would love to learn how to sail, and I have promised to try to explain what I remember from when I was young. After dinner we washed up together and listened to the radio. Someone played an old waltz that made us dance a little on the kitchen floor. It was one of those plain evenings that you never want anyone to take away. The next morning was grey and windy again. I went for a long walk along the beach with Biscuit, the dog, who chased every bird he saw. He never came close to catching one, but he was just as happy every time. On the way back I met our neighbour, Mrs Hartley, carrying a big basket of apples from her garden. She gave me a handful and asked me to say hello to Tessa. We talked for a while about the old schoolhouse that is going to be pulled down and about how quiet the village has become since the post office closed. I thought about how much changes without anyone noticing, until one day you stand there wondering where the time went. On Sunday we cleaned out the garage, a job we had put off for several months. There were boxes full of old newspapers, broken chairs and a bicycle without a front wheel. Tessa found a box of letters that her grandfather had written, and we sat on the floor and read a few of them. The handwriting was beautiful and the language old fashioned, but the jokes were still funny. We decided to keep the box and throw away the rest. By evening the garage was almost empty and we were tired but relieved. I made tea and we ate sandwiches on the steps while the sun went down behind the pine trees. It was a good weekend, and I am grateful for it."
+  }
+ ]
+}

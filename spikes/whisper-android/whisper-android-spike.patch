@@ -1,0 +1,309 @@
+diff --git a/examples/whisper.android/app/src/main/AndroidManifest.xml b/examples/whisper.android/app/src/main/AndroidManifest.xml
+index cf57850..81ebbb7 100644
+--- a/examples/whisper.android/app/src/main/AndroidManifest.xml
++++ b/examples/whisper.android/app/src/main/AndroidManifest.xml
+@@ -13,6 +13,7 @@
+         android:supportsRtl="true"
+         android:theme="@style/Theme.WhisperCppDemo"
+         tools:targetApi="31">
++        <activity android:name=".BenchActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+         <activity
+             android:name=".MainActivity"
+             android:exported="true"
+diff --git a/examples/whisper.android/app/src/main/java/com/whispercppdemo/AudioDecoder.kt b/examples/whisper.android/app/src/main/java/com/whispercppdemo/AudioDecoder.kt
+new file mode 100644
+index 0000000..a2daeae
+--- /dev/null
++++ b/examples/whisper.android/app/src/main/java/com/whispercppdemo/AudioDecoder.kt
+@@ -0,0 +1,96 @@
++package com.whispercppdemo
++
++import android.media.MediaCodec
++import android.media.MediaExtractor
++import android.media.MediaFormat
++import com.whispercppdemo.media.decodeWaveFile
++import java.io.File
++import java.nio.ByteOrder
++
++/** Spike: any audio file (wav, webm/opus, mp4/aac) to 16 kHz mono floats, with MediaExtractor and MediaCodec. */
++object AudioDecoder {
++    fun decode(path: String): FloatArray {
++        if (path.endsWith(".wav")) return decodeWaveFile(File(path))
++        val extractor = MediaExtractor()
++        extractor.setDataSource(path)
++        val track = (0 until extractor.trackCount).first {
++            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/")
++        }
++        extractor.selectTrack(track)
++        val format = extractor.getTrackFormat(track)
++        val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
++        codec.configure(format, null, null, 0)
++        codec.start()
++
++        var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
++        var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
++        var samples = ShortArray(1 shl 20)
++        var count = 0
++        val info = MediaCodec.BufferInfo()
++        var inputDone = false
++        var outputDone = false
++        while (!outputDone) {
++            if (!inputDone) {
++                val i = codec.dequeueInputBuffer(10_000)
++                if (i >= 0) {
++                    val buf = codec.getInputBuffer(i)!!
++                    val n = extractor.readSampleData(buf, 0)
++                    if (n < 0) {
++                        codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
++                        inputDone = true
++                    } else {
++                        codec.queueInputBuffer(i, 0, n, extractor.sampleTime, 0)
++                        extractor.advance()
++                    }
++                }
++            }
++            val o = codec.dequeueOutputBuffer(info, 10_000)
++            when {
++                o >= 0 -> {
++                    val out = codec.getOutputBuffer(o)!!
++                    out.order(ByteOrder.LITTLE_ENDIAN)
++                    out.position(info.offset)
++                    out.limit(info.offset + info.size)
++                    val shorts = out.asShortBuffer()
++                    val n = shorts.remaining()
++                    if (count + n > samples.size) samples = samples.copyOf(maxOf(samples.size * 2, count + n))
++                    shorts.get(samples, count, n)
++                    count += n
++                    codec.releaseOutputBuffer(o, false)
++                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
++                }
++                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
++                    rate = codec.outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
++                    channels = codec.outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
++                }
++            }
++        }
++        codec.stop(); codec.release(); extractor.release()
++
++        // Mono, then 16 kHz by averaging the source samples that fall in each output sample (a box filter).
++        val frames = count / channels
++        val mono = FloatArray(frames) { f ->
++            var s = 0f
++            for (c in 0 until channels) s += samples[f * channels + c] / 32768f
++            s / channels
++        }
++        if (rate == 16_000) return mono
++        val ratio = rate / 16_000.0
++        val outLen = (frames / ratio).toInt()
++        return FloatArray(outLen) { j ->
++            val a = j * ratio
++            val b = minOf((j + 1) * ratio, frames.toDouble())
++            var sum = 0.0
++            var w = 0.0
++            var i = a.toInt()
++            while (i < b) {
++                val lo = maxOf(a, i.toDouble())
++                val hi = minOf(b, (i + 1).toDouble())
++                val weight = hi - lo
++                if (weight > 0) { sum += mono[i] * weight; w += weight }
++                i++
++            }
++            if (w > 0) (sum / w).toFloat() else 0f
++        }
++    }
++}
+diff --git a/examples/whisper.android/app/src/main/java/com/whispercppdemo/BenchActivity.kt b/examples/whisper.android/app/src/main/java/com/whispercppdemo/BenchActivity.kt
+new file mode 100644
+index 0000000..090b3b3
+--- /dev/null
++++ b/examples/whisper.android/app/src/main/java/com/whispercppdemo/BenchActivity.kt
+@@ -0,0 +1,69 @@
++package com.whispercppdemo
++
++import android.app.Activity
++import android.os.Build
++import android.os.Bundle
++import android.util.Log
++import com.whispercpp.whisper.WhisperContext
++import kotlinx.coroutines.runBlocking
++import org.json.JSONObject
++import java.io.File
++
++/**
++ * Spike harness (specs/006-whisper-spike). Started with `adb shell am start`; loads one model,
++ * decodes one recording, transcribes it `runs` times and writes one JSON file per run to files/results.
++ * Not shipped, not part of the product.
++ */
++class BenchActivity : Activity() {
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        val model = intent.getStringExtra("model")!!
++        val audio = intent.getStringExtra("audio")!!
++        val id = intent.getStringExtra("id")!!
++        val source = intent.getStringExtra("source") ?: "tts"
++        val lang = intent.getStringExtra("lang") ?: "sv"
++        val threads = intent.getIntExtra("threads", 4)
++        val runs = intent.getIntExtra("runs", 2)
++        Thread {
++            try {
++                run(model, audio, id, source, lang, threads, runs)
++            } catch (t: Throwable) {
++                Log.e(TAG, "BENCH_FAILED ${t.javaClass.simpleName}: ${t.message}")
++                File(filesDir, "results").apply { mkdirs() }
++                File(filesDir, "results/FAILED_${model}_${threads}_${id}_${source}.txt").writeText("${t.javaClass.name}: ${t.message}")
++            }
++            runOnUiThread { finish() }
++        }.start()
++    }
++
++    private fun run(model: String, audio: String, id: String, source: String, lang: String, threads: Int, runs: Int) {
++        val out = File(filesDir, "results").apply { mkdirs() }
++        val t0 = System.nanoTime()
++        val ctx = WhisperContext.createContextFromFile(File(filesDir, "models/$model").absolutePath)
++        val loadMs = (System.nanoTime() - t0) / 1_000_000
++        val d0 = System.nanoTime()
++        val pcm = AudioDecoder.decode(File(filesDir, "audio/$audio").absolutePath)
++        val decodeMs = (System.nanoTime() - d0) / 1_000_000
++        val seconds = pcm.size / 16_000.0
++        for (r in 0 until runs) {
++            val s = System.nanoTime()
++            val text = runBlocking { ctx.transcribeData(pcm, printTimestamp = false, threads = threads, language = lang) }
++            val ms = (System.nanoTime() - s) / 1_000_000
++            val json = JSONObject()
++                .put("model", model.removeSuffix(".bin")).put("threads", threads).put("scriptId", id)
++                .put("locale", if (lang == "sv") "sv-SE" else "en-GB").put("source", source)
++                .put("audio", audio).put("audioSeconds", seconds).put("loadMs", loadMs).put("decodeMs", decodeMs)
++                .put("transcribeMs", ms).put("run", r).put("peakRssKb", peakRssKb()).put("text", text.trim())
++                .put("device", Build.MODEL)
++            File(out, "${model.removeSuffix(".bin")}_t${threads}_${id}_${source}_${audio.substringAfterLast('.')}_r$r.json").writeText(json.toString())
++            Log.i(TAG, "BENCH_RUN model=$model threads=$threads id=$id run=$r transcribeMs=$ms audioSeconds=$seconds")
++        }
++        runBlocking { ctx.release() }
++        Log.i(TAG, "BENCH_DONE")
++    }
++
++    private fun peakRssKb(): Long =
++        File("/proc/self/status").readLines().firstOrNull { it.startsWith("VmHWM:") }?.filter { it.isDigit() }?.toLong() ?: -1
++
++    companion object { const val TAG = "SpikeBench" }
++}
+diff --git a/examples/whisper.android/build.gradle b/examples/whisper.android/build.gradle
+index ae1f486..1386821 100644
+--- a/examples/whisper.android/build.gradle
++++ b/examples/whisper.android/build.gradle
+@@ -1,6 +1,6 @@
+ // Top-level build file where you can add configuration options common to all sub-projects/modules.
+ plugins {
+-    id 'com.android.application' version '8.1.1' apply false
+-    id 'com.android.library' version '8.1.1' apply false
++    id 'com.android.application' version '8.13.0' apply false
++    id 'com.android.library' version '8.13.0' apply false
+     id 'org.jetbrains.kotlin.android' version '1.9.0' apply false
+ }
+\ No newline at end of file
+diff --git a/examples/whisper.android/gradle/wrapper/gradle-wrapper.properties b/examples/whisper.android/gradle/wrapper/gradle-wrapper.properties
+index a7b943c..55a5f93 100644
+--- a/examples/whisper.android/gradle/wrapper/gradle-wrapper.properties
++++ b/examples/whisper.android/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ #Wed Dec 14 10:37:24 EST 2022
+ distributionBase=GRADLE_USER_HOME
+-distributionUrl=https\://services.gradle.org/distributions/gradle-8.2-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+ distributionPath=wrapper/dists
+ zipStorePath=wrapper/dists
+ zipStoreBase=GRADLE_USER_HOME
+diff --git a/examples/whisper.android/lib/build.gradle b/examples/whisper.android/lib/build.gradle
+index e4779e2..5be1ad1 100644
+--- a/examples/whisper.android/lib/build.gradle
++++ b/examples/whisper.android/lib/build.gradle
+@@ -14,10 +14,13 @@ android {
+         versionName "1.0"
+ 
+         ndk {
+-            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
++            abiFilters 'arm64-v8a'
+         }
+         externalNativeBuild {
+             cmake {
++                // Spike: the :lib module's debug variant builds the native code unoptimised (-O0), which
++                // made transcription about 25 times too slow. Force an optimised native build.
++                arguments "-DCMAKE_BUILD_TYPE=Release"
+                 // When set, builds whisper.android against the version located
+                 // at GGML_HOME instead of the copy bundled with whisper.cpp.
+                 if (
+@@ -53,7 +56,7 @@ android {
+         jvmTarget = '1.8'
+     }
+ 
+-    ndkVersion "25.2.9519653"
++    ndkVersion "29.0.14206865"
+     externalNativeBuild {
+         cmake {
+             path = file("src/main/jni/whisper/CMakeLists.txt")
+diff --git a/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt b/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
+index 37ae0e9..466b3b0 100644
+--- a/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
++++ b/examples/whisper.android/lib/src/main/java/com/whispercpp/whisper/LibWhisper.kt
+@@ -16,11 +16,11 @@ class WhisperContext private constructor(private var ptr: Long) {
+         Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+     )
+ 
+-    suspend fun transcribeData(data: FloatArray, printTimestamp: Boolean = true): String = withContext(scope.coroutineContext) {
++    suspend fun transcribeData(data: FloatArray, printTimestamp: Boolean = true, threads: Int = WhisperCpuConfig.preferredThreadCount, language: String = "en"): String = withContext(scope.coroutineContext) {
+         require(ptr != 0L)
+-        val numThreads = WhisperCpuConfig.preferredThreadCount
+-        Log.d(LOG_TAG, "Selecting $numThreads threads")
+-        WhisperLib.fullTranscribe(ptr, numThreads, data)
++        val numThreads = threads
++        Log.d(LOG_TAG, "Selecting $numThreads threads, language $language")
++        WhisperLib.fullTranscribe(ptr, numThreads, language, data)
+         val textCount = WhisperLib.getTextSegmentCount(ptr)
+         return@withContext buildString {
+             for (i in 0 until textCount) {
+@@ -134,7 +134,7 @@ private class WhisperLib {
+         external fun initContextFromAsset(assetManager: AssetManager, assetPath: String): Long
+         external fun initContext(modelPath: String): Long
+         external fun freeContext(contextPtr: Long)
+-        external fun fullTranscribe(contextPtr: Long, numThreads: Int, audioData: FloatArray)
++        external fun fullTranscribe(contextPtr: Long, numThreads: Int, language: String, audioData: FloatArray)
+         external fun getTextSegmentCount(contextPtr: Long): Int
+         external fun getTextSegment(contextPtr: Long, index: Int): String
+         external fun getTextSegmentT0(contextPtr: Long, index: Int): Long
+diff --git a/examples/whisper.android/lib/src/main/jni/whisper/jni.c b/examples/whisper.android/lib/src/main/jni/whisper/jni.c
+index da54c81..54ba6cc 100644
+--- a/examples/whisper.android/lib/src/main/jni/whisper/jni.c
++++ b/examples/whisper.android/lib/src/main/jni/whisper/jni.c
+@@ -163,20 +163,21 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_freeContext(
+ 
+ JNIEXPORT void JNICALL
+ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
+-        JNIEnv *env, jobject thiz, jlong context_ptr, jint num_threads, jfloatArray audio_data) {
++        JNIEnv *env, jobject thiz, jlong context_ptr, jint num_threads, jstring language, jfloatArray audio_data) {
+     UNUSED(thiz);
+     struct whisper_context *context = (struct whisper_context *) context_ptr;
++    const char *lang_chars = (*env)->GetStringUTFChars(env, language, NULL);
+     jfloat *audio_data_arr = (*env)->GetFloatArrayElements(env, audio_data, NULL);
+     const jsize audio_data_length = (*env)->GetArrayLength(env, audio_data);
+ 
+     // The below adapted from the Objective-C iOS sample
+     struct whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
+-    params.print_realtime = true;
++    params.print_realtime = false;
+     params.print_progress = false;
+     params.print_timestamps = true;
+     params.print_special = false;
+     params.translate = false;
+-    params.language = "en";
++    params.language = lang_chars;
+     params.n_threads = num_threads;
+     params.offset_ms = 0;
+     params.no_context = true;
+@@ -191,6 +192,7 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
+         whisper_print_timings(context);
+     }
+     (*env)->ReleaseFloatArrayElements(env, audio_data, audio_data_arr, JNI_ABORT);
++    (*env)->ReleaseStringUTFChars(env, language, lang_chars);
+ }
+ 
+ JNIEXPORT jint JNICALL

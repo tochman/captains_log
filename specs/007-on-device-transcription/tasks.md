@@ -58,22 +58,22 @@ description: "Task list for on-device transcription with the cloud as fallback"
 
 ## Phase 4: Native engine and plugin (device-checked)
 
-- [ ] T019 Vendor `whisper.cpp` v1.9.6 at its pinned commit into `app/android/` and build it for `arm64-v8a` with the spike's changes (optimised native build, language and thread parameters, UTF-8-safe segment text), from `spikes/whisper-android/whisper-android-spike.patch`; the app's minimum API stays 24 and the engine is off below API 26
-- [ ] T020 The `:whisper` service in its own process, with a bound interface; a crash rejects the call and the service restarts on the next one
-- [ ] T021 The `Transcribe` plugin per contracts/plugin.md: `status`, `download` (Range resume, SHA-256, free space, Wi-Fi only), `cancel`, `remove`, `detectLanguage`, `transcribe` (MediaCodec decode to 16 kHz), events; path restriction; no logging of text or paths
-- [ ] T022 JS binding and wiring in `app/src/main.tsx`; on a non-native platform the engine is absent and the cloud is used
+- [x] T019 Vendor `whisper.cpp` v1.9.6 at its pinned commit into `app/android/` and build it for `arm64-v8a` with the spike's changes (optimised native build, language and thread parameters, UTF-8-safe segment text), from `spikes/whisper-android/whisper-android-spike.patch`; the app's minimum API stays 24 and the engine is off below API 26
+- [x] T020 The `:whisper` service in its own process, with a bound interface; a crash rejects the call and the service restarts on the next one
+- [x] T021 The `Transcribe` plugin per contracts/plugin.md: `status`, `download` (Range resume, SHA-256, free space, Wi-Fi only), `cancel`, `remove`, `detectLanguage`, `transcribe` (MediaCodec decode to 16 kHz), events; path restriction; no logging of text or paths
+- [x] T022 JS binding and wiring in `app/src/main.tsx`; on a non-native platform the engine is absent and the cloud is used
 - [ ] T023 Build, install on the tablet and the phone, and run the device checks in quickstart.md; record what was and was not run in `docs/testing.md` (V-device list)
 
 **Checkpoint**: the real engine runs behind the tested flow.
 
 ## Phase 5: User Story 4 - better Swedish (P3)
 
-- [ ] T024 [US4] Tests first, then the catalogue entry, the setting and the router rule: KB-Whisper small is used for Swedish only when downloaded and selected; the default otherwise
+- [x] T024 [US4] Tests first, then the catalogue entry, the setting and the router rule: KB-Whisper small is used for Swedish only when downloaded and selected; the default otherwise
 - [x] T025 [US4] (DONE 2026-12-12: on the A56, KB-Whisper small takes 16 to 17 s for a 42 s recording and keeps the same quality, so it is worth offering; it is too slow on the tablet, 42 s. Recorded in specs/006-whisper-spike/results.md) Measure KB-Whisper small on the phone (spike harness) and record whether to offer it, in `docs/testing.md`
 
 ## Phase 6: Polish and documentation
 
-- [ ] T026 [P] Update `docs/features/epic-02-…` (US-0206), `docs/FEATURES.md`, the release plan, `CHANGELOG.md`, `docs/testing.md`, `deploy/DEVICE-GUIDE.md` (downloading the models) and the privacy documentation
+- [x] T026 [P] Update `docs/features/epic-02-…` (US-0206), `docs/FEATURES.md`, the release plan, `CHANGELOG.md`, `docs/testing.md`, `deploy/DEVICE-GUIDE.md` (downloading the models) and the privacy documentation
 - [ ] T027 [P] Re-run the spike scoring through the app (SC-005) and record the numbers
 - [ ] T028 Run the full suite, `npm run coverage` (85% or more on all four metrics in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified, including which device checks were run
 

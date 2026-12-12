@@ -9,3 +9,4 @@ specs/
 docs/
 package-lock.json
 *.md
+third_party/

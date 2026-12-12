@@ -128,6 +128,23 @@ Checked by the suite: the index builder (order, current month in the journal's t
 
 Measured by hand with the harness in `spikes/whisper-android/`, on the Galaxy Tab A9+ and the Galaxy A56, with fictional recordings only; none of it is part of `npm test`. The word-error scoring (`server/test/eval/transcribe-eval.ts`) has a unit test that does run. Results, what was and was not verified, and the owner's decision are in `specs/006-whisper-spike/results.md`; the language-detection results are in `specs/007-on-device-transcription/research.md` R4. Not measured: battery drain, heat beyond the system's thermal status, recordings longer than five minutes, a noisy room, more than one speaker.
 
+## On-device transcription (spec 007, US-0206)
+
+Checked by the suite (no network, models or journal data): the catalogue (sizes, checksums, addresses, and a test that the Android copy in `ModelCatalogue.java` matches it), the language rule, the router, the transcriber (one at a time, never throws, the cloud for every failure, no hand-over for slowness), the deliverer shared by the Record screen, the Journal list and the upload queue (a transcript is kept until the server has it, so a failed upload never means transcribing again), the model manager (one download at a time, space, Wi-Fi, checksum, cancel and resume), Settings > Transcription, the one-time offer, the review label and notice, the native-plugin adapter, and on the server the transcript route and its privacy text. The engine is replaced by a fake in all of these.
+
+**Device checks, Galaxy A56 (Android 16), release build, 2026-12-12, with fictional speech read out by the Mac (`say`):**
+
+| Check | Result |
+|---|---|
+| Offer shown after sign-in; Download | Run, works: three models downloaded with progress, each accepted only after its SHA-256 matched. |
+| Local transcription | Run: "Transcribing on this phone" shown, the engine process started, finished about 3.5 s after detection for a 16 s recording (detection about 2 s). No crash in the log. |
+| Kill the engine process mid-transcription (`adb shell am crash <pid>`) | Run, works: the app stayed up, the cloud transcribed, the review said "Transcribed in the cloud" and "The speech engine on this phone stopped, so the cloud transcribed it." |
+| Recording and transcript waiting when the server cannot take the text | Run: the live server did not yet have `PUT /api/items/{id}/transcript` (404), so the text was kept on the phone and the recording stays in "Recordings on this phone". |
+
+An error found by this check and fixed: the engine process ended itself after each request, which Android treats as a crash and answers with a restart, so a second, idle process was started each time. It no longer ends itself.
+
+**Not run:** the whole path through a redeployed server (phone transcript saved as an entry, label "Transcribed on this phone"); the 60 s Swedish and English dictations within 30 s and the word-error numbers through the app (SC-005; the same engine and models were scored in the spike, 19 of 20 language detections right); the Galaxy Tab A9+ (not attached); pausing and resuming a download on the device, and "not enough space" and "needs Wi-Fi" on the device; deleting a model and submitting; "cloud only" and KB-Whisper small on the device; transcribing with the network off; closing the app or restarting the phone during transcription; a phone that is not arm64 or lacks fp16. The Mac's volume was too low in the first attempt and the cloud answered "Nothing was heard"; that run was redone at a higher volume.
+
 ## Composer evaluation (T103)
 
 `server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. Today it runs against the offline stand-in composer; switch it to the real adapter once T104 exists. Not part of `npm test`.

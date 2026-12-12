@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { paragraphs, type DocsBody } from '../../../src/journal/docs-model';
+import { paragraphs, paragraphOf, type DocsBody } from '../../../src/journal/docs-model';
+import { loadFixture } from '../../helpers/fixtures';
 
 describe('docs model', () => {
   it('reads chips without format/locale and keeps a non-blank final paragraph', () => {
@@ -18,5 +19,13 @@ describe('docs model', () => {
       { kind: 'date', date: '2026-12-10', chip: { dateFormat: '', locale: '' } },
       { kind: 'text', text: 'Last' },
     ]);
+  });
+
+  it('reads one structural element the same way the whole body is read (also used by the archive import)', () => {
+    const body = loadFixture('two-days');
+    const viaBody = paragraphs(body);
+    const viaElements = body.content.flatMap((el) => (paragraphOf(el) ? [paragraphOf(el)!] : []));
+    expect(viaElements.slice(0, viaBody.length)).toEqual(viaBody);
+    expect(paragraphOf({ endIndex: 1, sectionBreak: {} })).toBeNull(); // not a paragraph
   });
 });

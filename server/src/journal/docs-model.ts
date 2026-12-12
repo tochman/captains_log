@@ -96,22 +96,28 @@ export function bodyFromBlocks(blocks: Block[]): DocsBody {
   return { content: reindex([{ endIndex: 1, sectionBreak: {} }, ...paragraphsFor([...blocks, { kind: 'blank' }])]) };
 }
 
+/** One paragraph element as a block: a date, text, or blank. null for anything that is not a paragraph. */
+export function paragraphOf(el: StructuralElement): Paragraph | null {
+  if (!el.paragraph) return null;
+  const text = el.paragraph.elements.map((e) => e.textRun?.content ?? '').join('').replace(/\n$/, '');
+  const chip = el.paragraph.elements.find((e) => e.dateElement)?.dateElement?.dateElementProperties;
+  const chipDate = chip?.timestamp.slice(0, 10);
+  let block: Block;
+  if (chip && text.trim() === '') {
+    block = { kind: 'date', date: chipDate!, chip: { dateFormat: chip.dateFormat ?? '', locale: chip.locale ?? '' } };
+  } else if (text.trim() === '' && !chip) {
+    block = { kind: 'blank' };
+  } else {
+    block = { kind: 'text', text };
+  }
+  return { startIndex: el.startIndex!, endIndex: el.endIndex, block, ...(chipDate ? { chipDate } : {}) };
+}
+
 export function paragraphs(body: DocsBody): Paragraph[] {
   const out: Paragraph[] = [];
   for (const el of body.content) {
-    if (!el.paragraph) continue;
-    const text = el.paragraph.elements.map((e) => e.textRun?.content ?? '').join('').replace(/\n$/, '');
-    const chip = el.paragraph.elements.find((e) => e.dateElement)?.dateElement?.dateElementProperties;
-    const chipDate = chip?.timestamp.slice(0, 10);
-    let block: Block;
-    if (chip && text.trim() === '') {
-      block = { kind: 'date', date: chipDate!, chip: { dateFormat: chip.dateFormat ?? '', locale: chip.locale ?? '' } };
-    } else if (text.trim() === '' && !chip) {
-      block = { kind: 'blank' };
-    } else {
-      block = { kind: 'text', text };
-    }
-    out.push({ startIndex: el.startIndex!, endIndex: el.endIndex, block, ...(chipDate ? { chipDate } : {}) });
+    const p = paragraphOf(el);
+    if (p) out.push(p);
   }
   // The last paragraph is the document's mandatory terminator, not content.
   const last = out.at(-1);

@@ -45,7 +45,7 @@ See the emulator checklist in `specs/001-mvp-journaling-flow/quickstart.md`. Res
 
 | # | Check | Result |
 |---|---|---|
-| 1 | Microphone prompt on first record; deny | **Pass, with a gap.** The system prompt appears on the first tap only; after "Don't allow" the app explains and names the path (Settings › Apps › Captain's Log › Permissions). There is **no button that opens the settings** (the checklist asks for a link). Capacitor has no built-in for it; open. |
+| 1 | Microphone prompt on first record; deny | Pass. The system prompt appears on the first tap only; after "Don't allow" the app explains and names the path (Settings › Apps › Captain's Log › Permissions), with an **Open app settings** button (T120, rechecked the same day): it opens Android's App info page for Captain's Log, Back returns to the app, and once access is allowed, recording starts and the explanation goes away. |
 | 2 | Home during recording, then back | Pass. "Recording was interrupted and was not saved"; nothing uploaded, no file left. |
 | 3 | No network after stop, then retry | Pass. Simulated by stopping the server (airplane mode does not cut `adb reverse`). Submit → "No connection…", the recording stays in `pending-audio/`; server back → Submit uploads the same id once, the file moves to `kept-audio/`. |
 | 4 | Sign-in in Custom Tabs, App Link back | Pass. Chrome Custom Tab, fake consent, back in the app signed in, name in the header. |
@@ -85,7 +85,7 @@ The pipeline logs one content-free line per stage attempt: `{"event":"stage","st
 | V10 | `server/test/integration/us5-flags.test.ts` | With `FAKE_FAIL=docs:changed-by-other`: second save paused and flagged, `attentionCount` 2, "I've reviewed this" → 204 → saved, no flags left |
 | V11 | `server/test/setup/log-leak.ts` (every server test) | 0 content or secret matches in the dev server log |
 
-**Manual checklist**: run on a tablet on 2026-12-12 (see § Manual device checks). Still open: the device-clock reminders (item 5), listening with TalkBack (item 6), and a button that opens the app's settings after a denied microphone (item 1).
+**Manual checklist**: run on a tablet on 2026-12-12 (see § Manual device checks). Still open: the device-clock reminders (item 5, no emulator on this machine) and listening with TalkBack (item 6).
 
 ## Composer evaluation (T103)
 

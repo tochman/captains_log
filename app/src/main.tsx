@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from './App';
 import { createApiClient } from './api/client';
 import { createRecorder } from './capture/recorder';
@@ -55,6 +55,10 @@ const onAppLink = (cb: (url: string) => void) => {
   return () => void handle.then((h) => h.remove());
 };
 
+// Local plugin in android/app/src/main/java (AppSettingsPlugin): opens this app's page in the system settings.
+const AppSettings = registerPlugin<{ open: () => Promise<void> }>('AppSettings');
+const openAppSettings = native ? () => AppSettings.open() : undefined;
+
 const local = { saveLocal, deleteLocal, listLocal, loadLocal, markReceived };
 // Kept recordings for playback on Journal; copies of entries no longer pending are deleted here.
 const keptAudio = {
@@ -72,7 +76,15 @@ const useAccount = () => useContext(AccountContext);
 
 function Record() {
   const account = useAccount();
-  return <JournalFlow api={api} recorder={recorder} local={local} googleStatus={account?.googleStatus} />;
+  return (
+    <JournalFlow
+      api={api}
+      recorder={recorder}
+      local={local}
+      googleStatus={account?.googleStatus}
+      openAppSettings={openAppSettings}
+    />
+  );
 }
 function Settings() {
   const account = useAccount();

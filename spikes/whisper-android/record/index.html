@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Läs upp</title>
+<style>
+  body { font: 20px/1.45 system-ui, sans-serif; margin: 0; padding: 1rem; background: #0b0f14; color: #e6edf3; }
+  h1 { font-size: 1rem; color: #9fb0c3; margin: 0 0 .5rem; }
+  #text { font-size: 1.5rem; padding: 1rem; background: #141b24; border-radius: 12px; min-height: 5rem; }
+  button { font: inherit; padding: .9rem 1.2rem; margin: .6rem .4rem 0 0; border-radius: 12px; border: 0; background: #5bc0f8; color: #04121c; min-height: 56px; }
+  button.rec { background: #ff5a4f; color: #fff; }
+  button:disabled { opacity: .4; }
+  #status { margin-top: .8rem; color: #9fb0c3; }
+</style>
+<h1 id="head">Läs upp</h1>
+<div id="text"></div>
+<div><button id="rec">Spela in</button><button id="again" disabled>Spela in igen</button><button id="next" disabled>Nästa</button></div>
+<div id="status"></div>
+<script>
+// Records exactly as the Captain's Log app does: getUserMedia({audio:true}) and a default MediaRecorder.
+let items = [], i = 0, mr = null, chunks = [], started = 0, saved = false;
+const $ = (id) => document.getElementById(id);
+const status = (t) => ($('status').textContent = t);
+
+async function load() {
+  items = await (await fetch('/scripts.json')).json();
+  i = Math.max(0, items.findIndex((x) => !x.done));
+  show();
+}
+function show() {
+  const it = items[i];
+  $('head').textContent = `Text ${i + 1} av ${items.length} (${it.id}, ${it.locale})`;
+  $('text').textContent = it.text;
+  $('rec').disabled = false; $('rec').textContent = 'Spela in'; $('rec').className = '';
+  $('again').disabled = true; $('next').disabled = true; saved = false;
+  status(it.done ? 'Redan inspelad. Du kan spela in igen.' : 'Tryck Spela in, läs texten, tryck Stoppa.');
+}
+$('rec').onclick = async () => {
+  if (mr && mr.state === 'recording') { mr.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = []; mr = new MediaRecorder(stream);
+    mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    mr.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(chunks, { type: mr.mimeType });
+      const secs = ((Date.now() - started) / 1000).toFixed(1);
+      status(`Sparar (${secs} s)…`);
+      const r = await fetch('/upload?id=' + items[i].id, { method: 'POST', headers: { 'content-type': mr.mimeType }, body: blob });
+      if (r.ok) { saved = true; items[i].done = true; status(`Sparad: ${secs} s, ${mr.mimeType}.`); $('next').disabled = i === items.length - 1 ? true : false; $('again').disabled = false; if (i === items.length - 1) status('Klar! Alla texter är inspelade. Tack.'); }
+      else status('Det gick inte att spara. Försök igen.');
+      $('rec').textContent = 'Spela in'; $('rec').className = ''; $('rec').disabled = true;
+    };
+    mr.start(); started = Date.now();
+    $('rec').textContent = 'Stoppa'; $('rec').className = 'rec'; status('Spelar in…');
+  } catch (e) { status('Mikrofonen kunde inte öppnas: ' + e.message); }
+};
+$('again').onclick = show;
+$('next').onclick = () => { if (i < items.length - 1) { i++; show(); } };
+load();
+</script>
+</html>

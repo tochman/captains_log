@@ -7,7 +7,7 @@ Overview of all epics. Each epic lives in its own file under [features/](feature
 | [EPIC-00](features/epic-00-context.md) | Context: select and document the application stack, hosting platform and development/test tooling | 🚧 In progress |
 | [EPIC-01](features/epic-01-voice-capture.md) | Voice Capture: record journal entries in the Android hybrid app using push to talk | 🚧 In progress |
 | [EPIC-02](features/epic-02-transcription-and-composition.md) | Transcription & Journal Composition: turn speech into readable journal prose while preserving the author's personal voice | 🚧 In progress |
-| [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and insert new entries at the top | 🚧 In progress |
+| [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and append new entries under today's date | 🚧 In progress |
 | [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 Planned |
 | [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | 🚧 In progress |
 | [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: Android hybrid app with a strongly Thadeus-aligned LCARS identity and operational foundation | 🚧 In progress |

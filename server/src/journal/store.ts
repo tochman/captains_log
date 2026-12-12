@@ -7,6 +7,12 @@ import type { Block, DocsBody } from './docs-model';
  */
 export interface InsertPlan {
   index: number;
+  /**
+   * `index` is the end of the final paragraph's text, and `blocks[0]` (a blank block) is the newline
+   * that ends that paragraph. The paragraph itself is not touched, and the document's own final
+   * newline stays last. Only used when the document's last paragraph has text.
+   */
+  afterText?: true;
   blocks: Block[];
   operationRange: { name: string; fromBlock: number; toBlock: number };
 }

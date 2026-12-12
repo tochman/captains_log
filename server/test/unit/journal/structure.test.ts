@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseStructure } from '../../../src/journal/structure';
-import { loadFixture } from '../../helpers/fixtures';
+import { bodyEndingInText, loadFixture } from '../../helpers/fixtures';
 
 describe('structure parser — chip markers', () => {
   it('finds chip markers newest first', () => {
@@ -13,6 +13,17 @@ describe('structure parser — chip markers', () => {
     const s = parseStructure(loadFixture('with-introduction'));
     expect(s.introduction.map((p) => p.block.kind)).toEqual(['text', 'blank']);
     expect(s.markers[0]!.startIndex).toBe(s.introduction.at(-1)!.endIndex);
+  });
+
+  it('says where the document ends and whether its last paragraph has text (FR-022, FR-024)', () => {
+    const blank = parseStructure(loadFixture('two-days'));
+    expect(blank.endsWithText).toBe(false);
+    const last = loadFixture('two-days').content.at(-1)!;
+    expect(blank.endIndex).toBe(last.startIndex); // the start of the blank terminator
+    const text = bodyEndingInText([{ kind: 'text', text: 'Welcome intro.' }]);
+    const s = parseStructure(text);
+    expect(s.endsWithText).toBe(true);
+    expect(s.endIndex).toBe(text.content.at(-1)!.endIndex - 1); // after the text, before the final newline
   });
 
   it('handles an empty document', () => {

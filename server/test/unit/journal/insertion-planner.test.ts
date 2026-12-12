@@ -3,7 +3,7 @@ import { parseStructure } from '../../../src/journal/structure';
 import { planInsert } from '../../../src/journal/insertion-planner';
 import { blocksFromBody, bodyFromBlocks, type Block, type DocsBody } from '../../../src/journal/docs-model';
 import { createFakeJournalStore } from '../../../src/google/fake-store';
-import { loadFixture } from '../../helpers/fixtures';
+import { bodyEndingInText, loadFixture } from '../../helpers/fixtures';
 
 const chip = { dateFormat: 'DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED', locale: 'en' };
 const show = (bs: Block[]) => bs.map((b) => (b.kind === 'text' ? b.text : b.kind === 'date' ? `[${b.date}]` : '·'));
@@ -115,5 +115,47 @@ describe('insertion planner (FR-022, FR-023)', () => {
 
   it('refuses empty text', () => {
     expect(() => planInsert(parseStructure(loadFixture('empty')), { saveDate: '2026-12-11', text: ' \n ', operationId: 'x', chip })).toThrow();
+  });
+
+  describe('a document whose last paragraph has text', () => {
+    it('appends after the last entry of today, not before it', async () => {
+      const body = bodyEndingInText([
+        { kind: 'date', date: '2026-12-11', chip },
+        { kind: 'blank' },
+        { kind: 'text', text: 'Morning.' },
+        { kind: 'blank' },
+        { kind: 'text', text: 'Noon.' },
+      ]);
+      const { after, plan } = await insert(body, '2026-12-11', 'Evening.');
+      expect(show(blocksFromBody(after.body))).toEqual(['[2026-12-11]', '·', 'Morning.', '·', 'Noon.', '·', 'Evening.', '·']);
+      // The first block is the newline that ends "Noon.", then a blank separator, then the entry.
+      expect(plan.afterText).toBe(true);
+      expect(plan.operationRange).toEqual({ name: 'cl-op-op-1', fromBlock: 2, toBlock: 4 });
+    });
+
+    it('puts a new day below the introduction, not above it', async () => {
+      const { after } = await insert(bodyEndingInText([{ kind: 'text', text: 'Welcome intro.' }]), '2026-12-11', 'First entry.');
+      expect(show(blocksFromBody(after.body))).toEqual(['Welcome intro.', '·', '[2026-12-11]', '·', 'First entry.', '·']);
+    });
+
+    it('appends below a date marker that is the last thing in the document', async () => {
+      const { after } = await insert(bodyEndingInText([{ kind: 'date', date: '2026-12-11', chip }]), '2026-12-11', 'Entry.');
+      expect(show(blocksFromBody(after.body))).toEqual(['[2026-12-11]', '·', 'Entry.', '·']);
+    });
+
+    it('leaves a newer day that sits below it, and the text before it, untouched', async () => {
+      const body = bodyEndingInText([
+        { kind: 'date', date: '2026-12-10', chip },
+        { kind: 'blank' },
+        { kind: 'text', text: 'Yesterday.' },
+      ]);
+      const { after } = await insert(body, '2026-12-11', 'Today.');
+      expect(show(blocksFromBody(after.body))).toEqual(['[2026-12-11]', '·', 'Today.', '·', '[2026-12-10]', '·', 'Yesterday.']);
+    });
+
+    it('does not need the mid-paragraph insert when the document ends in a blank paragraph', async () => {
+      const { plan } = await insert(loadFixture('two-days'), '2026-12-10', 'Newest thought.');
+      expect(plan.afterText).toBeUndefined();
+    });
   });
 });

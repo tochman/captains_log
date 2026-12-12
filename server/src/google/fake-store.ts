@@ -12,16 +12,20 @@ interface Doc {
 }
 
 /** In-memory stand-in for Drive + Docs. Faults: `docs:lost-confirmation`, `docs:changed-by-other`. */
-export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
+export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean } = {}) {
   const faults = new Set(opts.faults ?? []);
+  // `slow` models the network: every call yields before it acts, so work that is not serialised by
+  // the caller can interleave (look up, then create, as Drive's API forces).
+  const tick = () => (opts.slow ? new Promise<void>((r) => setImmediate(r)) : Promise.resolve());
   const docs = new Map<string, Doc>();
   const children: { parent: string; name: string; id: string; kind: 'folder' | 'document' }[] = [];
   const manifests = new Map<string, string>();
   const externallyChanged = new Set<string>();
 
-  function ensure(parent: string, name: string, kind: 'folder' | 'document') {
+  async function ensure(parent: string, name: string, kind: 'folder' | 'document') {
     const existing = children.find((c) => c.parent === parent && c.name === name && c.kind === kind);
     if (existing) return { id: existing.id, created: false };
+    await tick(); // look up, then create: as Drive's API forces
     const id = `${kind === 'folder' ? 'folder' : 'doc'}-${randomUUID()}`;
     children.push({ parent, name, id, kind });
     if (kind === 'document') store.seedDocument(id, bodyFromBlocks([]));
@@ -61,6 +65,7 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
     peekRevision: (id) => `rev-${get(id).revision}`,
 
     async readDocument(id) {
+      await tick();
       const d = get(id);
       // Another account edits the document once, after the app's first write to it (V10).
       if (faults.has('docs:changed-by-other') && d.writes > 0 && !externallyChanged.has(id)) {
@@ -72,12 +77,22 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
     },
 
     async applyInsert(id, requiredRevisionId, plan: InsertPlan) {
+      await tick();
       const d = get(id);
       if (requiredRevisionId !== `rev-${d.revision}`) throw new RevisionConflict();
-      const at = d.body.content.findIndex((el) => el.paragraph && el.startIndex === plan.index);
-      if (at < 0) throw new Error(`insert index ${plan.index} is not a paragraph boundary`);
       const content = [...d.body.content];
-      content.splice(at, 0, ...paragraphsFor(plan.blocks));
+      if (plan.afterText) {
+        // As Docs does it: the first inserted newline ends the final paragraph and the document's own
+        // final newline is left behind as the new, empty final paragraph.
+        const final = content.at(-1);
+        if (!final?.paragraph || plan.index !== final.endIndex - 1) throw new Error('an after-text insert goes at the end of the final paragraph');
+        if (plan.blocks[0]?.kind !== 'blank') throw new Error('an after-text insert starts with the newline that ends the paragraph');
+        content.push(...paragraphsFor([...plan.blocks.slice(1), { kind: 'blank' }]));
+      } else {
+        const at = content.findIndex((el) => el.paragraph && el.startIndex === plan.index);
+        if (at < 0) throw new Error(`insert index ${plan.index} is not a paragraph boundary`);
+        content.splice(at, 0, ...paragraphsFor(plan.blocks));
+      }
       d.body = { content: reindex(content) };
       d.namedRanges.add(plan.operationRange.name);
       d.revision++;
@@ -104,6 +119,7 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
     },
 
     async readManifest(rootId) {
+      await tick();
       const raw = manifests.get(rootId);
       if (raw === undefined) return null;
       try {
@@ -114,6 +130,7 @@ export function createFakeJournalStore(opts: { faults?: string[] } = {}) {
     },
 
     async writeManifest(rootId, manifest) {
+      await tick();
       manifests.set(rootId, JSON.stringify(manifest, null, 2));
     },
   };

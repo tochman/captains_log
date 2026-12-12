@@ -1,3 +1,4 @@
+import { createLock, type JournalLock } from '../journal/lock';
 import type { ItemStatus, PendingStage } from '@captains-log/shared';
 import type { Clock } from '../clock';
 import { HttpError } from '../errors';
@@ -49,8 +50,11 @@ export function createPipeline(deps: {
   /** Owner.timezone: used for saveDate only when the manifest cannot be read at approval. */
   timezone: string;
   now: Clock;
+  /** Serialises everything that finds or creates journal folders and documents or updates the manifest. */
+  journalLock?: JournalLock;
 }) {
   const { pending, blobs } = deps;
+  const journalLock = deps.journalLock ?? createLock();
   const running = new Map<string, Promise<void>>();
 
   const status = (item: PendingItem): ItemStatus => ({ id: item.id, stage: item.stage, lastFailure: item.lastFailure, action: actionFor(item) });
@@ -83,11 +87,15 @@ export function createPipeline(deps: {
         return false;
       }
       case 'AWAITING_SAVE': {
-        const rootFolderId = await deps.rootFolderId();
-        const documentId = item.targetDocumentId ?? (await resolveTarget(deps.journal, rootFolderId, item.saveDate!)).documentId;
-        pending.patch(item.id, { targetDocumentId: documentId });
-        const text = dec.decode(blobs.get(item.id, 'APPROVED')!);
-        const { revisionId } = await saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust });
+        // One writer at a time: another entry's save may be creating the same folder or document, or
+        // updating the manifest, right now.
+        const { revisionId } = await journalLock.run(async () => {
+          const rootFolderId = await deps.rootFolderId();
+          const documentId = item.targetDocumentId ?? (await resolveTarget(deps.journal, rootFolderId, item.saveDate!)).documentId;
+          pending.patch(item.id, { targetDocumentId: documentId });
+          const text = dec.decode(blobs.get(item.id, 'APPROVED')!);
+          return saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust });
+        });
         pending.setStage(item.id, 'SAVED', { savedRevisionId: revisionId, lastFailure: null });
         blobs.prune(item.id, 'SAVED');
         return false;

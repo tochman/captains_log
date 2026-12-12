@@ -17,8 +17,15 @@ export interface Structure {
   introduction: Paragraph[];
   /** In document order (newest first by convention). */
   markers: Marker[];
-  /** Start of the document's final (terminator) paragraph: the last valid insertion index. */
+  /**
+   * Where something can be appended at the very end of the document. When the final paragraph is a
+   * blank terminator this is its start (insert whole paragraphs there). When the final paragraph has
+   * text, it is the end of that text, before its closing newline (`endsWithText`): Docs does not
+   * allow an insert after the last newline, so the planner must end that paragraph first.
+   */
   endIndex: number;
+  /** The document's final paragraph has text (or a date chip) instead of being a blank terminator. */
+  endsWithText: boolean;
 }
 
 export function parseStructure(body: DocsBody): Structure {
@@ -29,11 +36,14 @@ export function parseStructure(body: DocsBody): Structure {
     if (m) markers.push({ date: 'date' in m ? m.date : '', ...('ambiguous' in m ? { ambiguous: true as const } : {}), startIndex: p.startIndex, endIndex: p.endIndex, position });
   });
   const last = body.content.at(-1)!;
+  // `paragraphs()` drops a blank terminator, so a last paragraph that is still listed has content.
+  const endsWithText = ps.length > 0 && ps.at(-1)!.endIndex === last.endIndex;
   return {
     paragraphs: ps,
     introduction: ps.slice(0, markers[0]?.position ?? ps.length),
     markers,
-    endIndex: last.startIndex ?? 1,
+    endIndex: endsWithText ? last.endIndex - 1 : (last.startIndex ?? 1),
+    endsWithText,
   };
 }
 

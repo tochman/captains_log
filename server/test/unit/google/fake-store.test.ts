@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createFakeJournalStore } from '../../../src/google/fake-store';
 import { bodyFromBlocks, blocksFromBody } from '../../../src/journal/docs-model';
+import { bodyEndingInText } from '../../helpers/fixtures';
 import { ProviderError, RevisionConflict } from '../../../src/errors';
 import type { InsertPlan } from '../../../src/journal/store';
 
@@ -32,6 +33,31 @@ describe('fake journal store', () => {
     expect(blocksFromBody(after.body).map((b) => (b.kind === 'text' ? b.text : b.kind === 'date' ? b.date : '-'))).toEqual(
       ['2026-12-11', '-', 'New entry.', '-', '2026-12-10', '-', 'Fictional: walked to the harbour.', '-'],
     );
+  });
+
+  it('appends after the text of a final paragraph the way Docs does: the first block ends that paragraph, the original final newline stays last', async () => {
+    const store = createFakeJournalStore();
+    const body = bodyEndingInText([{ kind: 'text', text: 'Noon.' }]);
+    store.seedDocument('doc1', body);
+    const before = await store.readDocument('doc1');
+    const endOfText = body.content.at(-1)!.endIndex - 1;
+    await store.applyInsert('doc1', before.revisionId, {
+      index: endOfText,
+      afterText: true,
+      blocks: [{ kind: 'blank' }, { kind: 'blank' }, { kind: 'text', text: 'Evening.' }, { kind: 'blank' }],
+      operationRange: { name: 'cl-op-9', fromBlock: 2, toBlock: 4 },
+    });
+    const after = await store.readDocument('doc1');
+    expect(blocksFromBody(after.body).map((b) => (b.kind === 'text' ? b.text : '-'))).toEqual(['Noon.', '-', 'Evening.', '-']);
+    expect(after.namedRanges).toContain('cl-op-9');
+  });
+
+  it('refuses an after-text insert anywhere but the end of the final paragraph', async () => {
+    const store = createFakeJournalStore();
+    store.seedDocument('doc1', bodyEndingInText([{ kind: 'text', text: 'Noon.' }]));
+    const before = await store.readDocument('doc1');
+    const plan = { index: 2, afterText: true as const, blocks: [{ kind: 'blank' as const }, { kind: 'text' as const, text: 'x' }], operationRange: { name: 'n', fromBlock: 1, toBlock: 2 } };
+    await expect(store.applyInsert('doc1', before.revisionId, plan)).rejects.toThrow(/end of the final paragraph/);
   });
 
   it('rejects a stale requiredRevisionId and an index inside a paragraph', async () => {

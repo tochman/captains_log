@@ -13,9 +13,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A new entry went before the last paragraph of a day (or above the introduction) when the document ended in text.
+- Simultaneous saves could create duplicate folders or documents; they are now serialised.
+- Discarding an entry while a step was running could keep its text and crash the server.
+- Leaving the Record screen mid-recording orphaned the microphone.
 - Security: a percent-encoded path such as `/%61pi/items` skipped the owner-session guard and answered without a sign-in. The guard now decides on the matched route and denies by default.
 
+### Added
+
+- Recordings that are stopped but not yet submitted are kept on the phone and listed in Journal, with every recording still on the phone, each with Play, Submit or Upload again, and a confirmed Discard; they count in the attention badge and the upload queue is retried whenever the app returns to the front.
+- A notice on every screen when reminders are off, with a button to turn them on; reminders are scheduled at start, on resume and after a save or discard.
+- Silent recordings, a lost connection and a withdrawn Google grant each have their own plain state; Disconnect Google is offered whenever a connection record exists.
+
 ### Changed
+
+- The app is locked to portrait; the owner's name has its own line in the header; type, buttons and navigation are sized for a phone; the splash is 0.8 to 2 seconds.
+- The Google `email` scope is no longer requested.
+- Production requires the real journal store (`JOURNAL_STORE=google`); `PENDING_GRACE_DAYS` must be at least 1.
+- A document that was never verified (found in Drive by name, or after a manifest rebuild) is checked before the first save, and the manifest is validated against its schema.
 
 - Same-day journal entries are now appended to the end of today's date section in the order they were recorded, instead of being inserted above earlier entries.
 - README describes the intended product, development status, and contributor entry points.

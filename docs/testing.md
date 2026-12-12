@@ -79,7 +79,7 @@ Owner feedback: the name in the header broke as "THOMA / S", and several things 
 
 Fixed (tests in `app/test/ui/phone-fit.test.ts`): the owner name has its own line under the title; type is sized for the phone (title 5.8 vw up to 2 rem, screen titles 1.3 rem, body 0.9375 rem, buttons 1 rem, nav 52 px); button labels wrap only between words; the main action takes the room its label needs. Every button stays at least 48 px tall. Rechecked on the phone: Record, Journal and Settings, all in portrait.
 
-Portrait lock: `android:screenOrientation="portrait"` on the main activity (`manifest.test.ts`). Checked on the A56 by forcing the system to landscape (`settings put system user_rotation 1` with auto-rotate off): the window stayed at `ROTATION_0`; the settings were restored afterwards. **Not checked on a tablet.** Android 16 ignores the lock on screens of 600 dp or wider for apps that target API 36 (T164); the Tab A9+ in use runs Android 15.
+Portrait lock: `android:screenOrientation="portrait"` on the main activity (`manifest.test.ts`). Checked on the A56 by forcing the system to landscape (`settings put system user_rotation 1` with auto-rotate off): the window stayed at `ROTATION_0`; the settings were restored afterwards. Checked the same way on the Galaxy Tab A9+ (Android 15, 1200×1920, 2026-12-12, version 1.4): with landscape forced the window stayed portrait, and Record, Journal and the header looked right. **Not checked on Android 16 tablets**, which ignore the lock on screens of 600 dp or wider for apps that target API 36 (T164).
 
 ## Layout and accessibility checks (US6, T097)
 

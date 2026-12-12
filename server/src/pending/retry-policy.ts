@@ -11,10 +11,11 @@ export type FailureOutcome =
   | { kind: 'schedule'; patch: { attemptCount: number; nextAttemptAt: string; lastFailure: 'TRANSIENT'; attemptLeaseUntil: null } }
   | { kind: 'needs-action'; lastFailure: FailureKind };
 
-export function afterFailure(item: { attemptCount: number }, failure: FailureKind, now: Date): FailureOutcome {
+/** `retryAfterMs` is what the provider asked for (Retry-After); the wait is never shorter than that or the backoff. */
+export function afterFailure(item: { attemptCount: number }, failure: FailureKind, now: Date, retryAfterMs = 0): FailureOutcome {
   if (!autoRetries(failure)) return { kind: 'needs-action', lastFailure: failure };
   if (item.attemptCount >= MAX_AUTO_ATTEMPTS) return { kind: 'needs-action', lastFailure: 'RETRIES_EXHAUSTED' };
-  const wait = BACKOFF_MINUTES[item.attemptCount]! * 60_000;
+  const wait = Math.max(BACKOFF_MINUTES[item.attemptCount]! * 60_000, retryAfterMs);
   return {
     kind: 'schedule',
     patch: { attemptCount: item.attemptCount + 1, nextAttemptAt: new Date(now.getTime() + wait).toISOString(), lastFailure: 'TRANSIENT', attemptLeaseUntil: null },

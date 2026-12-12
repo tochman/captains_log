@@ -1,3 +1,4 @@
+import { audioMimeType } from './audio-type';
 import { createLock, type JournalLock } from '../journal/lock';
 import type { ItemStatus, PendingStage } from '@captains-log/shared';
 import type { Clock } from '../clock';
@@ -46,7 +47,7 @@ export function createPipeline(deps: {
   rootFolderId: () => Promise<string>;
   trust: Pick<import('../journal/revision-trust').RevisionTrust, 'check'>;
   /** Content-free stage timings (T102): stage, outcome code, duration and operation id only. */
-  log?: (o: { event: 'stage'; stage: PendingStage; code: string; durationMs: number; operationId: string }) => void;
+  log?: (o: { event: 'stage'; stage: PendingStage; code: string; durationMs: number; operationId: string } | { event: 'warning'; code: 'TIMEZONE_DIFFERS' }) => void;
   /** Owner.timezone: used for saveDate only when the manifest cannot be read at approval. */
   timezone: string;
   now: Clock;
@@ -65,7 +66,7 @@ export function createPipeline(deps: {
 
   function fail(item: PendingItem, err: unknown) {
     if (!stillAt(item)) return; // discarded or expired meanwhile: there is nothing left to mark
-    const outcome = afterFailure(item, classify(err), deps.now());
+    const outcome = afterFailure(item, classify(err), deps.now(), err instanceof ProviderError ? err.retryAfterMs : undefined);
     if (outcome.kind === 'schedule') pending.patch(item.id, outcome.patch);
     else pending.setStage(item.id, NEEDS_ACTION[item.stage]!, { lastFailure: outcome.lastFailure });
   }
@@ -73,7 +74,8 @@ export function createPipeline(deps: {
   async function step(item: PendingItem): Promise<boolean> {
     switch (item.stage) {
       case 'AWAITING_TRANSCRIPTION': {
-        const { text } = await deps.transcriber.transcribe({ operationId: item.id, audio: blobs.get(item.id, 'AUDIO')!, mimeType: 'audio/webm', languageHint: 'auto' });
+        const audio = blobs.get(item.id, 'AUDIO')!;
+        const { text } = await deps.transcriber.transcribe({ operationId: item.id, audio, mimeType: audioMimeType(audio), languageHint: 'auto' });
         if (!stillAt(item)) return false; // discarded while the provider worked: keep nothing (FR-038)
         if (!text.trim()) {
           pending.setStage(item.id, 'TRANSCRIPTION_NEEDS_ACTION', { lastFailure: 'EMPTY_TRANSCRIPT' });
@@ -168,6 +170,8 @@ export function createPipeline(deps: {
       .rootFolderId()
       .then(async (root) => (await loadManifest(deps.journal, root)).timezone)
       .catch(() => deps.timezone);
+    // The manifest is authoritative; the configured zone only seeds it (data-model.md Owner.timezone). Codes only, no values.
+    if (timezone !== deps.timezone) deps.log?.({ event: 'warning', code: 'TIMEZONE_DIFFERS' });
     // Discarded while the manifest was being read: nothing is approved and nothing is kept.
     if (pending.get(id)?.stage !== 'READY_FOR_REVIEW') throw conflict('This entry is not ready to be approved.');
     const now = deps.now();

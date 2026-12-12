@@ -150,3 +150,14 @@ it('the real journal store needs real Google credentials', () => {
   expect(() => loadConfig({ ...base, JOURNAL_STORE: 'google' })).toThrow(/GOOGLE_CLIENT_ID/);
   expect(loadConfig({ ...base, JOURNAL_STORE: 'google', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's' }).journalStore).toBe('google');
 });
+
+describe('the grace period before expiry (FR-034)', () => {
+  it.each(['0', '', '-1', '1.5', 'abc'])('refuses %j: a notice must come before the deletion', (v) => {
+    expect(() => loadConfig({ ...base, PENDING_GRACE_DAYS: v })).toThrow('Invalid configuration: PENDING_GRACE_DAYS');
+  });
+
+  it('accepts one day or more, and defaults to seven', () => {
+    expect(loadConfig({ ...base, PENDING_GRACE_DAYS: '1' }).pendingGraceDays).toBe(1);
+    expect(loadConfig(base).pendingGraceDays).toBe(7);
+  });
+});

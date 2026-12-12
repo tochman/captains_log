@@ -66,6 +66,20 @@ describe('US5 unexpected changes (quickstart V10)', () => {
     expect(s.pending.get(B)!.stage).toBe('SAVED');
   });
 
+  it('a change whose author Google does not report pauses saves too, is worded differently, and resumes after review (FR-041)', async () => {
+    const s = await buildTestServer();
+    const doc = (await saveOne(s, A)).targetDocumentId!;
+    (s.journal as unknown as { simulateEditByUnknown(id: string): void }).simulateEditByUnknown(doc);
+    expect(await saveOne(s, B)).toMatchObject({ stage: 'SAVE_NEEDS_ACTION', lastFailure: 'DOCUMENT_FLAGGED' });
+
+    const flags = (await s.app.inject({ method: 'GET', url: '/api/flags', headers: { cookie: s.cookie } })).json();
+    expect(flags).toEqual([{ documentId: doc, flaggedAt: expect.any(String), modifiedTime: expect.any(String), modifiedByOwner: null, historyMayBeIncomplete: true }]);
+
+    expect((await s.app.inject({ method: 'POST', url: `/api/flags/${doc}/acknowledge`, headers: { cookie: s.cookie } })).statusCode).toBe(204);
+    await s.pipeline.drain();
+    expect(s.pending.get(B)!.stage).toBe('SAVED');
+  });
+
   it('acknowledging an unknown document is 404; flags require a session', async () => {
     const s = await buildTestServer();
     expect((await s.app.inject({ method: 'POST', url: '/api/flags/doc-x/acknowledge', headers: { cookie: s.cookie } })).statusCode).toBe(404);

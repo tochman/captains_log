@@ -7,7 +7,8 @@ interface Doc {
   body: DocsBody;
   revision: number;
   namedRanges: Set<string>;
-  lastModifiedByOwner: boolean;
+  /** null: Google did not say who made the last change. */
+  lastModifiedByOwner: boolean | null;
   writes: number;
 }
 
@@ -44,6 +45,8 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
     seedChild(parent: string, child: { id: string; name: string; kind: 'folder' | 'document' }): void;
     seedManifestRaw(rootId: string, text: string): void;
     simulateExternalEdit(id: string): void;
+    /** Someone changed it and Google does not report who. */
+    simulateEditByUnknown(id: string): void;
     /** The owner deleted or trashed the document in Drive: it is no longer listed or readable. */
     deleteDocument(id: string): void;
     /** The document is still in its folder but this app can no longer read it. */
@@ -71,6 +74,11 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
       const d = get(id);
       d.revision++;
       d.lastModifiedByOwner = false;
+    },
+    simulateEditByUnknown(id) {
+      const d = get(id);
+      d.revision++;
+      d.lastModifiedByOwner = null;
     },
     seedManifestRaw: (rootId, text) => void manifests.set(rootId, text),
     deleteManifest: (rootId) => void manifests.delete(rootId),

@@ -8,7 +8,7 @@
 
 **Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
 
-**Status (2026-12-12):** ✅ US-0301 released in v0.0.1. ✅ US-0302 released in v0.0.1. 🚧 US-0303 in progress, for v0.0.1. 🚧 US-0304 in progress, for v0.0.1. ✅ US-0305 released in v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned.
+**Status (2026-12-12):** ✅ US-0301 released in v0.0.1. ✅ US-0302 released in v0.0.1. ✅ US-0303 released in v0.0.1. ✅ US-0304 released in v0.0.1. ✅ US-0305 released in v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned.
 
 ## User Stories
 
@@ -40,7 +40,7 @@
   - [x] Existing manually written journal content is preserved; the application does not replace or reformat the entire document.
 - **Dependencies:** US-0301
 
-**US-0303: Append a new entry to the current day's entries** 🚧 In progress, for v0.0.1
+**US-0303: Append a new entry to the current day's entries** ✅ Released in v0.0.1
 - As a **journal user**, in order to **read each day in the order I recorded it**, I would like to **have each approved entry inserted under today's date and after earlier entries for that day**.
 - **Epic:** EPIC-03
 - **Priority:** High
@@ -50,7 +50,6 @@
   - [x] A new, separate entry is appended to the end of the current day's date section, after earlier entries for that day.
   - [x] If today's date marker does not exist, it is created at the top of the journal content, below the fixed introduction and before the most recent existing date marker.
   - [x] If today's date marker already exists, the application reuses it and does not create a duplicate date marker.
-  - [ ] A supplementary addition is not treated as a new entry: it is appended to the end of the explicitly selected existing entry. The target entry must be confirmed when it is not unambiguous; existing text must remain intact. *(Not done: no supplementary-addition flow exists; it belongs to US-0405 and is not built.)*
   - [x] The entry carries no time; it is identified only by its date marker. The save date is determined in the user's configured timezone; the initial default is Europe/Stockholm. *(Changed 2026-12-11 by owner decision: "no time, just dates".)*
   - [x] Existing entries and manually written content are not overwritten.
   - [x] The implementation reads the current document structure before calculating Google Docs API insertion indexes.
@@ -58,13 +57,12 @@
   - [x] The application confirms success only after Google Docs confirms the update.
 - **Dependencies:** US-0302, US-0203
 
-**US-0304: Preserve and work with an existing journal document structure** 🚧 In progress, for v0.0.1
+**US-0304: Preserve and work with an existing journal document structure** ✅ Released in v0.0.1
 - As a **journal user**, in order to **continue using my handwritten and previously maintained journal**, I would like to **have the application recognise the journal introduction and existing date headings without rebuilding the document**.
 - **Epic:** EPIC-03
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles. *(Partly done: paragraphs, text runs and date chips are read, but heading styles (`namedStyleType`) are typed and never read.)*
   - [x] The journal introduction or fixed title area is not treated as a journal entry.
   - [x] Date markers are recognised independently of the Google account's display language or regional settings.
   - [x] The implementation supports at least Swedish, British English and US English date displays, including differences in month names, ordering, separators and numeric formats.

@@ -275,7 +275,7 @@ description: "Task list for MVP Core Journaling Flow"
 
 ## Deferred checks (out of MVP scope)
 
-Decided 2026-12-12: these two manual checks need equipment this project does not have (an emulator, a person using a screen reader). They do not block the MVP or `speckit-implement`. **They have not been run, and nothing in the repository claims they pass.** Run them before relying on the behaviour they cover.
+Decided 2026-12-12: these two manual checks need equipment this project does not have (an emulator, a person using a screen reader). They do not block the MVP or `speckit-implement`. They are now stories US-0004 (D-1) and US-0005 (D-2), planned for v0.0.2. **They have not been run, and nothing in the repository claims they pass.** Run them before relying on the behaviour they cover.
 
 - **D-1 Device-clock reminders** (quickstart manual item 5): set the device clock 23 and then 30 days ahead with the app closed and see a content-free notification each time, and with notifications denied see that the main screen says reminders are off. Needs an emulator (or a spare device). The notifications are confirmed as scheduled (`dumpsys alarm`), and SC-009 is covered by the time-simulation tests (V8).
 - **D-2 TalkBack listening** (quickstart manual item 6, second half): with TalkBack on, listen to the record → review → save path and confirm each control is announced and reachable. Needs a person. Done instead: the accessibility tree on the tablet (readable names, focusable controls), automated axe tests, and reduced motion on the device. SC-008 is therefore verified for contrast and labels, not for the spoken experience.

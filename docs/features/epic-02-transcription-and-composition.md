@@ -8,14 +8,13 @@
 
 **Stories:** US-0201, US-0202, US-0203, US-0204
 
-**Status:** 🚧 In progress
+**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. 🚧 US-0202 in progress, for v0.0.1. 🚧 US-0204 in progress, for v0.0.1. ✅ US-0203 released in v0.0.1.
 
 ## User Stories
 
-**US-0201: Transcribe recorded speech** ✅ Done
+**US-0201: Transcribe recorded speech** ✅ Released in v0.0.1
 - As a **journal user**, in order to **turn my spoken thoughts into text**, I would like to **have each submitted recording transcribed automatically**.
 - **Epic:** EPIC-02
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -26,10 +25,9 @@
   - [x] The implementation uses a replaceable speech-to-text provider so the application is not unnecessarily coupled to one service.
 - **Dependencies:** US-0101
 
-**US-0202: Preserve the author's personal voice when composing the entry** 🚧 In progress
+**US-0202: Preserve the author's personal voice when composing the entry** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **keep my diary personal and authentic**, I would like to **have the transcription lightly edited into coherent prose without losing my way of expressing myself**.
 - **Epic:** EPIC-02
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -41,10 +39,9 @@
   - [x] The original transcription remains available for comparison during the review step.
 - **Dependencies:** US-0201
 
-**US-0204: Recover from transcription or AI processing failures** 🚧 In progress
+**US-0204: Recover from transcription or AI processing failures** 🚧 In progress, for v0.0.1
 - As a **journal user**, in order to **avoid losing a recording when an external processing service is unavailable**, I would like **the application to retain the audio or transcription needed to resume processing safely**.
 - **Epic:** EPIC-02
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -65,10 +62,9 @@
   - [ ] Reaching the 30-day expiry threshold is clearly surfaced to the user; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production. *(Partly done: the day-30 notice and a 7-day grace period before deletion are implemented and shown in the app; device delivery of the notice was never run, see D-1 in tasks.md.)*
 - **Dependencies:** US-0102, US-0201, US-0202, US-0503
 
-**US-0203: Review and approve a journal entry** ✅ Done
+**US-0203: Review and approve a journal entry** ✅ Released in v0.0.1
 - As a **journal user**, in order to **stay in control of what is written in my journal**, I would like to **review and make a quick correction to the composed text before saving it**.
 - **Epic:** EPIC-02
-- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Low
 - **Acceptance Criteria:**

@@ -8,7 +8,7 @@
 
 **Stories:** US-0401, US-0403, US-0404, US-0405
 
-**Status:** 📋 Planned
+**Status (2026-12-12):** 📋 US-0401 planned. 📋 US-0403 planned. 📋 US-0404 planned. 📋 US-0405 planned.
 
 ## User Stories
 

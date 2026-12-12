@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Flag } from '@captains-log/shared';
 import { Flags } from '../../src/screens/Flags';
@@ -34,6 +34,16 @@ describe('Flags (US5)', () => {
     expect(api.acknowledgeFlag).toHaveBeenCalledWith('doc-1');
     expect(onChange).toHaveBeenCalled();
     expect(api.flags).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows "I\'ve reviewed this" as busy while it is recorded (owner feedback)', async () => {
+    const { api } = setup();
+    let finish!: () => void;
+    api.acknowledgeFlag.mockImplementationOnce(() => new Promise((r) => (finish = () => r(undefined))));
+    const button = await screen.findByRole('button', { name: /i[’']ve reviewed this/i });
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    await act(async () => finish());
   });
 
   it('renders nothing when there are no flags, and a plain error on failure', async () => {

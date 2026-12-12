@@ -123,6 +123,7 @@ function Journal() {
           setLocalCount((await listLocal()).length);
         }}
         syncReminders={(items) => syncReminders(items, LocalNotifications)}
+        onLoaded={() => void account?.refresh()}
       >
         <Flags api={api} onChange={() => setReloads((n) => n + 1)} />
       </PendingScreen>

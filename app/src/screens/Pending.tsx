@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FAILURE_MESSAGES, type Me, type PendingListItem, type PendingStage } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import { Button } from '../ui/Button';
@@ -39,6 +39,7 @@ export function Pending({
   syncReminders,
   googleStatus,
   audio,
+  onLoaded,
   children,
 }: {
   api: Api;
@@ -54,9 +55,14 @@ export function Pending({
     load: (id: string) => Promise<Blob | null>;
     remove: (id: string) => Promise<void>;
   };
+  /** Called after every reload of the list, e.g. to refresh the attention badge. */
+  onLoaded?: () => void;
   /** Shown under the title, above the pending panel (unexpected-change flags). */
   children?: ReactNode;
 }) {
+  // A ref, so a new callback each render does not reload the list again.
+  const loaded = useRef(onLoaded);
+  loaded.current = onLoaded;
   const [items, setItems] = useState<PendingListItem[] | null>(null);
   const [kept, setKept] = useState<Set<string>>(new Set());
   const [remindersOn, setRemindersOn] = useState(true);
@@ -79,6 +85,7 @@ export function Pending({
         setItems(list);
         if (audio) setKept(new Set(await audio.kept(list.map((i) => i.id))));
         setRemindersOn((await syncReminders(list)).enabled);
+        loaded.current?.();
       }),
     [api, guard, syncReminders, audio],
   );
@@ -99,7 +106,7 @@ export function Pending({
       )}
       {!remindersOn && <p className="cl-banner">Reminders are off. Allow notifications for Captain’s Log in Settings to be reminded about waiting entries.</p>}
       {localCount > 0 && (
-        <Button variant="primary" onClick={() => void guard(async () => (await uploadLocal(), await load()))}>
+        <Button variant="primary" onClick={() => guard(async () => (await uploadLocal(), await load()))}>
           {`Upload ${localCount} recording${localCount > 1 ? 's' : ''}`}
         </Button>
       )}
@@ -123,7 +130,7 @@ export function Pending({
                 {item.action === 'RECONNECT_GOOGLE' && <p>Reconnect Google in Settings, then retry.</p>}
                 <div className="cl-actions">
                   {(item.action === 'RETRY' || item.action === 'RETRY_LATER') && (
-                    <Button onClick={() => void guard(async () => (await api.retry(item.id), await load()))}>
+                    <Button onClick={() => guard(async () => (await api.retry(item.id), await load()))}>
                       <Icon name="retry" />
                       Retry
                     </Button>
@@ -134,7 +141,7 @@ export function Pending({
                       Review
                     </Button>
                   )}
-                  <Button onClick={() => void guard(async () => setConfirming({ id: item.id, ...(await api.discardPreview(item.id)) }))}>Discard…</Button>
+                  <Button onClick={() => guard(async () => setConfirming({ id: item.id, ...(await api.discardPreview(item.id)) }))}>Discard…</Button>
                 </div>
                 {confirming?.id === item.id && (
                   <div role="group" aria-label="Confirm discard" className="cl-confirm">
@@ -142,7 +149,7 @@ export function Pending({
                     <Button
                       variant="primary"
                       onClick={() =>
-                        void guard(async () => {
+                        guard(async () => {
                           await api.discard(item.id);
                           await audio?.remove(item.id);
                           setConfirming(null);

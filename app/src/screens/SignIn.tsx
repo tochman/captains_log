@@ -10,8 +10,9 @@ import { LcarsFrame } from '../ui/LcarsFrame';
 
 type Api = Pick<ApiClient, 'me' | 'createSession' | 'signOut' | 'startGoogleConnect' | 'disconnectGoogle'>;
 export type Account = {
-  signOut: () => void;
-  disconnectGoogle: () => void;
+  /** Account actions return when done, so their buttons show busy meanwhile. */
+  signOut: () => Promise<void>;
+  disconnectGoogle: () => Promise<void>;
   attentionCount: number;
   /** Alerts and the Google banner, for the app shell to show inside its frame. */
   notice: ReactNode;
@@ -19,7 +20,9 @@ export type Account = {
   name: string | null;
   googleStatus: Me['google']['status'];
   /** Opens Google's consent in Custom Tabs; offered in Settings. */
-  connectGoogle: () => void;
+  connectGoogle: () => Promise<void>;
+  /** Reloads the account (attention count, Google status) after something changed. */
+  refresh: () => Promise<void>;
 };
 
 const GOOGLE_MESSAGES = {
@@ -132,13 +135,14 @@ export function AuthGate({
     name: typeof me === 'object' ? me.name : null,
     googleStatus: typeof me === 'object' ? me.google.status : 'NOT_CONNECTED',
     signOut: () =>
-      void run(async () => {
+      run(async () => {
         await api.signOut();
         setMe('signed-out');
       }),
-    connectGoogle: () => void run(async () => openBrowser((await api.startGoogleConnect()).url)),
+    connectGoogle: () => run(async () => openBrowser((await api.startGoogleConnect()).url)),
+    refresh: load,
     disconnectGoogle: () =>
-      void run(async () => {
+      run(async () => {
         const { revokedAtGoogle } = await api.disconnectGoogle();
         if (!revokedAtGoogle) {
           setError('Google was disconnected here, but Google could not confirm it. You can also remove access in your Google account settings.');
@@ -158,7 +162,7 @@ export function AuthGate({
     return (
       <Framed>
         {alert}
-        <Button variant="primary" onClick={() => void run(load)}>
+        <Button variant="primary" onClick={() => run(load)}>
           Try again
         </Button>
       </Framed>
@@ -171,7 +175,7 @@ export function AuthGate({
         <Panel title="Private journal" icon="mic">
           {alert}
           <p>Captain’s Log is private. Sign in with the owner’s Google account.</p>
-          <Button variant="primary" onClick={() => void run(() => openBrowser(`${baseUrl}/api/auth/signin/start`))}>
+          <Button variant="primary" onClick={() => run(() => openBrowser(`${baseUrl}/api/auth/signin/start`))}>
             Sign in with Google
           </Button>
         </Panel>

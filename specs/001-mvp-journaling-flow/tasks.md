@@ -267,6 +267,8 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T120 [US1] Write failing tests, then after a denied microphone offer an "Open app settings" button that opens the app's Android settings page (quickstart manual checklist item 1), through a local Capacitor plugin with no new dependency, in app/src/screens/JournalFlow.tsx, app/src/main.tsx and app/android/app/src/main/java/org/captainslog/app/AppSettingsPlugin.java (FR-009)
 - [x] T121 [US2] Write failing tests, then accept body-less POST/DELETE requests that carry a Content-Type with an empty or missing body (Capacitor's native HTTP sends them), so "Connect Google", "Retry", "Sign out" and "Disconnect" work on a device, in server/src/http/app.ts and server/test/integration/empty-body.test.ts (FR-004; found against the live server)
 - [x] T122 [US2] Write failing tests, then stop asking Google for previously granted scopes, and ask for offline access with consent only when connecting Drive, so the grant holds exactly the required scopes and always carries a refresh token, in server/src/google/oauth-client.ts, server/src/auth/oauth.ts and the sign-in and Google routes (FR-004, FR-005; found against real Google)
+- [x] T123 [US6] Write failing tests, then show a busy spinner (aria-busy, disabled) on any button while its action runs, and return each action's promise from Pending, Flags, sign-in and Settings, in app/src/ui/Button.tsx and the screens (FR-046; owner feedback)
+- [x] T124 [US3] Write failing tests, then refresh the account after every reload of the Journal list, so the attention badge follows retries, discards and flags, in app/src/screens/Pending.tsx, app/src/screens/SignIn.tsx and app/src/main.tsx (FR-046; owner feedback)
 
 ---
 

@@ -38,6 +38,68 @@ function setup(meResults: Array<ReturnType<typeof me> | Error>) {
   return { api, openBrowser, link: (url: string) => act(async () => linkHandler(url)) };
 }
 
+describe('account actions report when they finish (busy buttons, owner feedback)', () => {
+  it('connect, disconnect and sign-out return promises that settle after the work', async () => {
+    let acc: import('../../src/screens/SignIn').Account | null = null;
+    const api = {
+      me: vi.fn(async () => me('NOT_CONNECTED')),
+      createSession: vi.fn(async () => {}),
+      signOut: vi.fn(async () => {}),
+      startGoogleConnect: vi.fn(async () => ({ url: 'https://accounts.google.test/auth?x=1' })),
+      disconnectGoogle: vi.fn(async () => ({ revokedAtGoogle: true })),
+    };
+    const openBrowser = vi.fn(async () => {});
+    render(
+      <AuthGate api={api as unknown as Parameters<typeof AuthGate>[0]['api']} baseUrl={BASE} openBrowser={openBrowser} onAppLink={() => () => {}}>
+        {(account) => ((acc = account), <p>journal app</p>)}
+      </AuthGate>,
+    );
+    await screen.findByText('journal app');
+    const connect = acc!.connectGoogle();
+    expect(connect).toBeInstanceOf(Promise);
+    await act(async () => void (await connect));
+    expect(openBrowser).toHaveBeenCalledWith('https://accounts.google.test/auth?x=1');
+    const disconnect = acc!.disconnectGoogle();
+    expect(disconnect).toBeInstanceOf(Promise);
+    await act(async () => void (await disconnect));
+    expect(api.disconnectGoogle).toHaveBeenCalled();
+    const out = acc!.signOut();
+    expect(out).toBeInstanceOf(Promise);
+    await act(async () => void (await out));
+    expect(api.signOut).toHaveBeenCalled();
+  });
+
+  it('refresh reloads the account, so the attention badge follows changes (owner, 2026-12-12)', async () => {
+    let acc: import('../../src/screens/SignIn').Account | null = null;
+    const counts = [{ ...me(), attentionCount: 2 }, { ...me(), attentionCount: 0 }];
+    const api = { me: vi.fn(async () => counts.shift() ?? { ...me(), attentionCount: 0 }), createSession: vi.fn(), signOut: vi.fn(), startGoogleConnect: vi.fn(), disconnectGoogle: vi.fn() };
+    render(
+      <AuthGate api={api as unknown as Parameters<typeof AuthGate>[0]['api']} baseUrl={BASE} openBrowser={vi.fn()} onAppLink={() => () => {}}>
+        {(account) => ((acc = account), <p>attention {account.attentionCount}</p>)}
+      </AuthGate>,
+    );
+    expect(await screen.findByText('attention 2')).toBeInTheDocument();
+    await act(async () => acc!.refresh());
+    expect(screen.getByText('attention 0')).toBeInTheDocument();
+  });
+
+  it('shows "Sign in with Google" as busy until the browser has opened', async () => {
+    let opened!: () => void;
+    const api = { me: vi.fn(async () => Promise.reject(unauth())), createSession: vi.fn(), signOut: vi.fn(), startGoogleConnect: vi.fn(), disconnectGoogle: vi.fn() };
+    const openBrowser = vi.fn(() => new Promise<void>((r) => (opened = r)));
+    render(
+      <AuthGate api={api as unknown as Parameters<typeof AuthGate>[0]['api']} baseUrl={BASE} openBrowser={openBrowser} onAppLink={() => () => {}}>
+        {() => <p>journal app</p>}
+      </AuthGate>,
+    );
+    const button = await screen.findByRole('button', { name: 'Sign in with Google' });
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    await act(async () => opened());
+    expect(button).not.toHaveAttribute('aria-busy');
+  });
+});
+
 describe('sign-in gate (US2)', () => {
   it('shows sign-in when not signed in, opening Google in Custom Tabs', async () => {
     const { openBrowser } = setup([unauth()]);
@@ -213,7 +275,7 @@ describe('settings screen (UI drafts)', () => {
     ['REVOKED', 'Reconnect Google'],
   ] as const)('offers %s → "%s" on the destination card', async (googleStatus, label) => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus };
+    const account = { refresh: vi.fn(), signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus };
     render(<AccountScreen account={account} />);
     await userEvent.click(screen.getByRole('button', { name: label }));
     expect(account.connectGoogle).toHaveBeenCalled();
@@ -222,7 +284,7 @@ describe('settings screen (UI drafts)', () => {
 
   it('is titled Settings and shows the Google Docs destination in words', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: 'Fictional Owner', googleStatus: 'CONNECTED' as const, connectGoogle: vi.fn() };
+    const account = { refresh: vi.fn(), signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: 'Fictional Owner', googleStatus: 'CONNECTED' as const, connectGoogle: vi.fn() };
     render(<AccountScreen account={account} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByText('Google Docs').closest('.cl-destination')).toHaveTextContent('Connected');
@@ -233,7 +295,7 @@ describe('settings screen (UI drafts)', () => {
 describe('account screen', () => {
   it('offers sign-out and disconnect', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
-    const account = { signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus: 'CONNECTED' as const };
+    const account = { refresh: vi.fn(), signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus: 'CONNECTED' as const };
     render(<AccountScreen account={account} />);
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await userEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }));

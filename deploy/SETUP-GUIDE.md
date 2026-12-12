@@ -1,8 +1,17 @@
-# Step-by-step server setup (for a first-time server admin)
+# Step-by-step server setup
 
-This is the detailed version of [README.md § First setup](README.md#first-setup): every click and command, in order, from an empty Hetzner account to a running server on your own subdomain. Do one part at a time and check it before moving on.
+This guide takes you from a new Hetzner Cloud server to a running Captain's Log API behind HTTPS. Follow the parts in order. Do not skip a verification step just because a command completed without an error.
 
-> This setup has not been run end to end on a real VM yet (see README.md). If a step fails, keep the error message: the server's logs contain no journal content and are safe to share. Never share passwords, API keys or the `BLOB_KEY`.
+**Important status note:** the Docker image has now been built and the service started successfully on the target server. That verifies the container build and basic startup, but it does not by itself verify Google sign-in, Google Drive/Docs writes, AI-provider calls, Android App Links, backups or recovery. Those are separate checks below.
+
+**Where commands run**
+
+- **YOUR COMPUTER** means the Mac/Linux computer you use to administer the server. Do not type these commands into the SSH session.
+- **SERVER** means the Ubuntu terminal after `ssh root@SERVER_IP`. The prompt normally ends in `#` when logged in as root.
+- **BROWSER** means the Hetzner, DNS-provider or Google Cloud website.
+- **ANDROID BUILD COMPUTER** means the computer with JDK 21, Android SDK, Node.js and the project checkout. It may be your normal computer.
+
+If a command fails, stop at that step and keep the complete error output. You may share error messages and redacted logs, but never share passwords, OAuth client secrets, API keys, access/refresh tokens, the contents of `server.env`, or `BLOB_KEY`.
 
 **Placeholders used below**
 
@@ -11,7 +20,7 @@ This is the detailed version of [README.md § First setup](README.md#first-setup
 | `SERVER_IP` | the server's IPv4 address from the Hetzner console, e.g. `95.217.12.34` |
 | `log.yourdomain.se` | your subdomain |
 
-Commands in Parts 1, 3, 7 and the final checks in Part 10 run **on your own computer**. Everything else runs **on the server**, after you have logged in.
+Each part now states where it runs. A common source of confusion: installing or updating npm on your computer does not change the npm version inside the Docker image. Docker build commands run on the SERVER, and use the Node/npm version in `deploy/Dockerfile`.
 
 ---
 
@@ -144,7 +153,9 @@ Check from your computer (minutes to an hour after saving):
 dig +short log.yourdomain.se      # done when it prints SERVER_IP
 ```
 
-## Part 8: Google Cloud (browser)
+## Part 8: Google Cloud and the owner account (BROWSER)
+
+Use the Google account that should own the journal and be the only account allowed to sign in. Keep the Google Cloud project ID, OAuth Client ID and `OWNER_GOOGLE_SUB` separate: they are three different values.
 
 At https://console.cloud.google.com, signed in with the Google account whose Drive will hold the journal:
 
@@ -157,37 +168,72 @@ At https://console.cloud.google.com, signed in with the Google account whose Dri
 
    **Create**, then save the **Client ID** and **Client secret** in a password manager.
 
-**Your Google account ID (`OWNER_GOOGLE_SUB`)**: the only account the server lets in.
+**Find `OWNER_GOOGLE_SUB` (the owner allow-list value)**
+
+This is the long numeric Google account identifier returned by Google's UserInfo endpoint. It is **not** your email address, Google Cloud project ID, OAuth Client ID or OAuth Client secret.
 
 1. Open https://developers.google.com/oauthplayground.
-2. In the list on the left open **Google OAuth2 API v2**, tick `https://www.googleapis.com/auth/userinfo.profile`, click **Authorize APIs** and sign in with the same account.
-3. Click **Exchange authorization code for tokens**.
-4. In **Request URI** enter `https://www.googleapis.com/oauth2/v2/userinfo` and click **Send the request**.
-5. The response has `"id": "1043…"`: that long number is your `OWNER_GOOGLE_SUB`.
+2. In the left-hand list open **Google OAuth2 API v2**.
+3. Select the scope `https://www.googleapis.com/auth/userinfo.profile`, then click **Authorize APIs**.
+4. Sign in with the exact Google account you selected above and approve the request.
+5. Click **Exchange authorization code for tokens**.
+6. In **Request URI**, enter `https://www.googleapis.com/oauth2/v2/userinfo`, then click **Send the request**.
+7. In the JSON response, find the field named `id`. Copy only its value. For example, if the response contains `"id": "104601061602656542997"`, the value to put after `OWNER_GOOGLE_SUB=` is `104601061602656542997`.
 
-Afterwards you can remove the Playground's access at https://myaccount.google.com/permissions.
+Do not copy the access token or refresh token from the response. They are credentials. After copying the numeric `id`, revoke the temporary OAuth Playground permission at https://myaccount.google.com/permissions if you do not need it any longer.
 
-## Part 9: The secrets file (server)
+## Part 9: Create the server secrets file (SERVER)
+
+Run these commands in the SSH session as `root`:
 
 ```sh
-mkdir -p /etc/captains-log && chmod 700 /etc/captains-log
-git clone https://github.com/tochman/captains_log.git /opt/captains-log
-cp /opt/captains-log/deploy/server.env.example /etc/captains-log/server.env
+mkdir -p /etc/captains-log
+chmod 700 /etc/captains-log
+```
+
+Clone the repository only if it is not already present. If `/opt/captains-log` already exists, do **not** run `git clone` again:
+
+```sh
+if [ ! -d /opt/captains-log/.git ]; then
+  git clone https://github.com/tochman/captains_log.git /opt/captains-log
+else
+  echo "Repository already exists at /opt/captains-log; keeping it."
+fi
+```
+
+Create the secrets file from the template. This command is for the first setup only. If the file already exists, do not overwrite it; edit the existing file instead:
+
+```sh
+if [ ! -f /etc/captains-log/server.env ]; then
+  cp /opt/captains-log/deploy/server.env.example /etc/captains-log/server.env
+else
+  echo "Secrets file already exists; not overwriting it."
+fi
 chmod 600 /etc/captains-log/server.env
-openssl rand -base64 32       # your BLOB_KEY: copy it, and keep a copy in your password manager
+openssl rand -base64 32
+```
+
+Copy the output from `openssl rand` into your password manager as the recovery copy of `BLOB_KEY`. Then open the file:
+
+```sh
 nano /etc/captains-log/server.env
 ```
 
-In nano, move with the arrow keys and paste with **Ctrl+Shift+V**. Fill in:
+In nano, move with the arrow keys. Paste using your terminal's paste shortcut (often **Ctrl+Shift+V** on Linux, **Cmd+V** on macOS). Do not paste the secrets into chat or a GitHub issue. Fill in:
 
 | Line | Value |
 |---|---|
-| `PUBLIC_URL=` | `https://log.yourdomain.se` |
-| `OWNER_GOOGLE_SUB=` | the number from Part 8 |
-| `BLOB_KEY=` | the `openssl rand` output |
-| `GOOGLE_CLIENT_ID=`, `GOOGLE_CLIENT_SECRET=` | from Part 8, step 4 |
-| `ANDROID_CERT_SHA256=` | the release key's SHA-256 fingerprint (below) |
-| `OPENAI_API_KEY=`, `ANTHROPIC_API_KEY=` | your provider keys |
+| `PUBLIC_URL=` | The complete public origin, e.g. `https://log.yourdomain.se`. No trailing slash. It must match the domain used in Google OAuth and the Android build. |
+| `OWNER_GOOGLE_SUB=` | The numeric `id` value from the UserInfo response in Part 8. Not an email or client ID. |
+| `BLOB_KEY=` | The fresh output from `openssl rand -base64 32`. Keep a secure offline copy; do not generate a new value when updating the app. |
+| `GOOGLE_CLIENT_ID=` | The Web application OAuth Client ID from Google Cloud. |
+| `GOOGLE_CLIENT_SECRET=` | The matching OAuth Client secret. Treat it as a password. |
+| `ANDROID_CERT_SHA256=` | SHA-256 fingerprint of the certificate used to sign the release APK (instructions below). |
+| `JOURNAL_STORE=` | Keep the template value `google` for the Google Docs journal store. |
+| `PROVIDERS=` | Keep the template value `vendor` for real OpenAI transcription and Anthropic composition. |
+| `OPENAI_API_KEY=` | API key from the OpenAI project you intend to use. Required when `PROVIDERS=vendor`. |
+| `ANTHROPIC_API_KEY=` | API key from the Anthropic account you intend to use. Required when `PROVIDERS=vendor`. |
+| `OWNER_TIMEZONE=` | Keep `Europe/Stockholm` unless the journal owner uses another time zone. |
 
 The fingerprint is public, not a secret. For the release key in use on 2026-12-12 it is:
 
@@ -197,7 +243,15 @@ The fingerprint is public, not a secret. For the release key in use on 2026-12-1
 
 If the key ever changes, read the new one from a release APK on the build machine: `apksigner verify --print-certs app-release.apk` (written without colons; add them in pairs and use capitals), or `keytool -list -v -keystore ~/.config/captains-log/release.jks`.
 
-If your OpenAI project is in the **Europe** region, also remove the `#` in front of `OPENAI_BASE_URL`. Save with **Ctrl+O**, Enter; exit with **Ctrl+X**.
+If your OpenAI project was created in the **Europe** region, add or uncomment `OPENAI_BASE_URL=https://eu.api.openai.com/v1`. Only do this for a Europe-region project; otherwise leave the template setting commented out. Save with **Ctrl+O**, press Enter, then exit with **Ctrl+X**.
+
+Check the file permissions without displaying its contents:
+
+```sh
+stat -c '%a %U:%G %n' /etc/captains-log/server.env
+```
+
+Expected: `600 root:root /etc/captains-log/server.env`. Do not use `cat` to print the secrets file into a terminal transcript or chat.
 
 **Keep the `BLOB_KEY` copy safe**: without it, nothing pending on the server can be read after a restore.
 
@@ -214,12 +268,18 @@ docker compose -f deploy/compose.yaml logs server --tail 30
 docker compose -f deploy/compose.yaml logs caddy --tail 30
 ```
 
-The first build takes a few minutes. Then, from your computer:
+The first build takes a few minutes. Then run these checks from **YOUR COMPUTER**, not inside the server:
 
 ```sh
-curl -I https://log.yourdomain.se/api/privacy                  # expect HTTP/2 401 (it needs a session)
-curl https://log.yourdomain.se/.well-known/assetlinks.json     # expect org.captainslog.app and the fingerprint
+curl -I https://log.yourdomain.se/api/privacy
+curl https://log.yourdomain.se/.well-known/assetlinks.json
 ```
+
+Interpret the results:
+
+- `/api/privacy` should return **401 Unauthorized** when called without signing in. That is expected: the endpoint requires an authenticated session. A `502` or connection error is not expected; inspect the server and Caddy logs.
+- `/.well-known/assetlinks.json` should return JSON containing the Android package name `org.captainslog.app` and the same SHA-256 certificate fingerprint configured in `ANDROID_CERT_SHA256`.
+- A browser warning about an invalid certificate means HTTPS is not ready. Check the DNS A record, the Hetzner firewall rules for TCP 80/443, and Caddy's logs.
 
 | Symptom | Fix |
 |---|---|
@@ -227,12 +287,52 @@ curl https://log.yourdomain.se/.well-known/assetlinks.json     # expect org.capt
 | Caddy log shows certificate errors | DNS does not point at the server yet (`dig`, Part 7), or port 80 is blocked (Part 4). |
 | A container keeps restarting | `docker compose -f deploy/compose.yaml logs server --tail 50` shows why. |
 
-## Part 11: The app
+## Part 11: Build and install the Android app (ANDROID BUILD COMPUTER)
 
-When both checks pass, build and install the release app against the subdomain: README.md § First setup, step 10.
+Do this on the computer that has the Android build tools installed. Do not run these commands on the Hetzner server unless you have deliberately installed the full Android toolchain there.
 
-## Updating later
+1. Update the local repository checkout to the same code deployed on the server:
+   ```sh
+   cd /path/to/captains_log
+   git pull origin main
+   npm ci
+   ```
+2. Set the API URL to the exact HTTPS domain configured in `PUBLIC_URL`, then build and synchronise the Android project:
+   ```sh
+   VITE_API_BASE_URL=https://log.yourdomain.se npm run android -w app
+   ```
+3. Build the signed release APK:
+   ```sh
+   cd app/android
+   ./gradlew assembleRelease -PappLinkHost=log.yourdomain.se
+   ```
+4. Install it on the connected Android device:
+   ```sh
+   adb install -r app/build/outputs/apk/release/app-release.apk
+   ```
+5. Ask Android to verify the App Link and inspect the result:
+   ```sh
+   adb shell pm verify-app-links --re-verify org.captainslog.app
+   adb shell pm get-app-links org.captainslog.app
+   ```
+   The domain should be shown as **verified**. If it is not, compare the domain, package name and signing-certificate fingerprint in `assetlinks.json` with the installed APK. The signing key used for this APK must be the same key whose fingerprint is configured on the server.
+
+## Updating the server later (SERVER)
+
+Run this in the SSH session. It fetches the latest committed code, rebuilds the server image and recreates containers if needed:
 
 ```sh
-cd /opt/captains-log && git pull && docker compose -f deploy/compose.yaml up -d --build
+cd /opt/captains-log
+git pull origin main
+docker compose -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.yaml ps
 ```
+
+If a native Node dependency or Docker base-image change causes a cached build to fail, rebuild the server image without cache:
+
+```sh
+docker compose -f deploy/compose.yaml build --no-cache server
+docker compose -f deploy/compose.yaml up -d
+```
+
+Do not delete `/mnt/captains-log-data`, `/etc/captains-log/server.env`, the Caddy volumes, or the release-signing keystore as part of a routine update. Do not regenerate `BLOB_KEY` during an update.

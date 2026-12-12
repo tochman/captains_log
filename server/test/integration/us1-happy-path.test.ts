@@ -48,7 +48,7 @@ describe('US1: record → review → save (quickstart V1, V2)', () => {
     expect(s.pending.get(ID)).toMatchObject({ saveDate: '2026-12-11', targetDocumentId: m.activeDocumentId, savedRevisionId: doc.revisionId });
   });
 
-  it('a second entry the same day goes first under the same marker', async () => {
+  it('a second entry the same day is appended to the end of the same marker', async () => {
     const s = await buildTestServer();
     for (const [id, text] of [
       ['99999999-9999-4999-8999-999999999991', 'older thought'],
@@ -61,7 +61,7 @@ describe('US1: record → review → save (quickstart V1, V2)', () => {
     }
     const m = await loadManifest(s.journal, s.rootFolderId);
     const texts = blocksFromBody((await s.journal.readDocument(m.activeDocumentId!)).body).map((b) => (b.kind === 'text' ? b.text : b.kind));
-    expect(texts).toEqual(['date', 'blank', 'newer thought', 'blank', 'older thought', 'blank']);
+    expect(texts).toEqual(['date', 'blank', 'older thought', 'blank', 'newer thought', 'blank']);
   });
 
   it('is idempotent: repeated upload and approve create nothing new', async () => {

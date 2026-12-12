@@ -18,10 +18,42 @@ async function insert(body: DocsBody, saveDate: string, text: string) {
 }
 
 describe('insertion planner (FR-022, FR-023)', () => {
-  it('inserts directly below an existing marker for today, before earlier entries', async () => {
-    const { after } = await insert(loadFixture('two-days'), '2026-12-10', 'Newest thought.');
-    expect(show(blocksFromBody(after.body)).slice(0, 5)).toEqual(['[2026-12-10]', '·', 'Newest thought.', '·', 'Fictional: the ferry was late again, so I read on the pier.']);
-    expect(show(blocksFromBody(after.body)).filter((x) => x === '[2026-12-10]')).toHaveLength(1);
+  it('appends to the end of an existing marker for today, after earlier entries', async () => {
+    const { after, plan } = await insert(loadFixture('two-days'), '2026-12-10', 'Newest thought.');
+    const blocks = show(blocksFromBody(after.body));
+    expect(blocks.slice(0, 8)).toEqual([
+      '[2026-12-10]',
+      '·',
+      'Fictional: the ferry was late again, so I read on the pier.',
+      '·',
+      'Later the fog lifted.',
+      '·',
+      'Newest thought.',
+      '·',
+    ]);
+    expect(blocks[8]).toBe('[2026-12-09]');
+    expect(blocks.filter((x) => x === '[2026-12-10]')).toHaveLength(1);
+    expect(plan.operationRange).toEqual({ name: 'cl-op-op-1', fromBlock: 0, toBlock: 2 });
+  });
+
+  it('appends after the last paragraph when today is the only day', async () => {
+    const body = bodyFromBlocks([
+      { kind: 'date', date: '2026-12-11', chip },
+      { kind: 'blank' },
+      { kind: 'text', text: 'Morning.' },
+      { kind: 'blank' },
+      { kind: 'text', text: 'Noon.' },
+      { kind: 'blank' },
+    ]);
+    const { after } = await insert(body, '2026-12-11', 'Evening.');
+    expect(show(blocksFromBody(after.body))).toEqual(['[2026-12-11]', '·', 'Morning.', '·', 'Noon.', '·', 'Evening.', '·']);
+  });
+
+  it('inserts only the same-day entry and its separating blank', async () => {
+    const before = blocksFromBody(loadFixture('two-days'));
+    const { after } = await insert(loadFixture('two-days'), '2026-12-10', 'Appended.');
+    const inserted: Block[] = [{ kind: 'text', text: 'Appended.' }, { kind: 'blank' }];
+    expect(blocksFromBody(after.body)).toEqual([...before.slice(0, 6), ...inserted, ...before.slice(6)]);
   });
 
   it('creates a chip marker above the newest marker when today has none', async () => {
@@ -42,13 +74,37 @@ describe('insertion planner (FR-022, FR-023)', () => {
     expect(show(blocksFromBody(after.body))).toEqual(['[2026-12-11]', '·', 'Only entry.', '·']);
   });
 
-  it('adds a separating blank when an intro ends without one or a marker has no blank after it', async () => {
+  it('adds a separating blank when an intro ends without one or a day ends without one', async () => {
     const intro = await insert(bodyFromBlocks([{ kind: 'text', text: 'Intro without gap.' }]), '2026-12-11', 'E.');
     expect(show(blocksFromBody(intro.after.body))).toEqual(['Intro without gap.', '·', '[2026-12-11]', '·', 'E.', '·']);
     const tight = await insert(bodyFromBlocks([{ kind: 'date', date: '2026-12-11', chip }, { kind: 'text', text: 'Old.' }]), '2026-12-11', 'New.');
-    expect(show(blocksFromBody(tight.after.body))).toEqual(['[2026-12-11]', '·', 'New.', '·', 'Old.']);
+    expect(show(blocksFromBody(tight.after.body))).toEqual(['[2026-12-11]', 'Old.', '·', 'New.', '·']);
     const bare = await insert(bodyFromBlocks([{ kind: 'date', date: '2026-12-11', chip }]), '2026-12-11', 'New.');
     expect(show(blocksFromBody(bare.after.body))).toEqual(['[2026-12-11]', '·', 'New.', '·']);
+  });
+
+  it('adds a separating blank before an appended entry above the next day marker', async () => {
+    const body = bodyFromBlocks([
+      { kind: 'date', date: '2026-12-11', chip },
+      { kind: 'text', text: 'Earlier.' },
+      { kind: 'date', date: '2026-12-10', chip },
+      { kind: 'blank' },
+      { kind: 'text', text: 'Yesterday.' },
+      { kind: 'blank' },
+    ]);
+    const { after, plan } = await insert(body, '2026-12-11', 'Later.');
+    expect(show(blocksFromBody(after.body))).toEqual([
+      '[2026-12-11]',
+      'Earlier.',
+      '·',
+      'Later.',
+      '·',
+      '[2026-12-10]',
+      '·',
+      'Yesterday.',
+      '·',
+    ]);
+    expect(plan.operationRange).toEqual({ name: 'cl-op-op-1', fromBlock: 1, toBlock: 3 });
   });
 
   it('leaves everything outside the inserted range untouched', async () => {

@@ -161,18 +161,18 @@ Names are for humans. The app never looks anything up by name, so a rename by th
 |---|---|
 | Introduction | All content before the first recognised date marker; never modified |
 | DateMarker | `{date, startIndex, endIndex, form: chip\|typed}` |
-| Day section | All paragraphs between a marker and the next marker. Existing entries carry no time and no reliable separator, so this feature never splits a section into entries; it only inserts directly below the marker |
+| Day section | All paragraphs between a marker and the next marker. Existing entries carry no time and no reliable separator, so this feature never splits a section into entries; it appends new paragraphs at the end of the section |
 | OperationMarker | Named range `cl-op-<PendingItem.id>` over an inserted entry |
 
 **Entry format written** (matches the owner's journal): each approved-text paragraph followed by one empty paragraph. No time, headings or labels are added. A new date marker is a chip alone in a `NORMAL_TEXT` paragraph followed by one empty paragraph.
 
-**Layout of an app-created monthly document**, newest first, no introduction:
+**Layout of an app-created monthly document**, newest day first, no introduction:
 
 ```text
 [chip: Dec 11, 2026]
 (blank)
-newest entry paragraph(s), each followed by (blank)
-older entry for the same day …
+first entry paragraph(s) for the day, each followed by (blank)
+later entry recorded the same day …
 [chip: Dec 10, 2026]
 …
 ```

@@ -41,6 +41,14 @@ describe('scoped ambiguity check (FR-026, research.md §R5)', () => {
   it('typed markers work as today’s marker', async () => {
     const r = await saveInto('typed-dates-sv-en', '2026-12-10');
     expect(r.result).toBe('saved');
-    expect(r.after.slice(0, 4)).toEqual([{ kind: 'text', text: '10 december 2026' }, { kind: 'blank' }, { kind: 'text', text: 'Fictional new entry.' }, { kind: 'blank' }]);
+    expect(r.after).toEqual([
+      { kind: 'text', text: '10 december 2026' },
+      { kind: 'blank' },
+      { kind: 'text', text: 'Fictional: Swedish typed marker.' },
+      { kind: 'blank' },
+      { kind: 'text', text: 'Fictional new entry.' },
+      { kind: 'blank' },
+      ...r.before.slice(4),
+    ]);
   });
 });

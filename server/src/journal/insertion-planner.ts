@@ -12,7 +12,8 @@ function entryBlocks(text: string): Block[] {
 }
 
 /**
- * Where and what to insert so the new entry is first under the save date's marker (FR-022).
+ * Where and what to insert so the new entry lands at the end of the save date's section (FR-022).
+ * A later recording the same day is appended after the earlier entries, in recorded order.
  * Only the inserted range changes (FR-023). No time is added (spec Clarifications).
  */
 export function planInsert(
@@ -23,14 +24,17 @@ export function planInsert(
   const entry = entryBlocks(input.text);
   const name = `cl-op-${input.operationId}`;
   const top = s.markers[0];
-  const indexAt = (position: number) => s.paragraphs[position]?.startIndex ?? s.endIndex;
 
   if (top?.date === input.saveDate) {
-    const next = s.paragraphs[top.position + 1];
-    const lead = next?.block.kind === 'blank' ? [] : [BLANK];
-    const index = indexAt(top.position + (lead.length ? 1 : 2));
+    const next = s.markers[1];
+    const last = s.paragraphs[(next?.position ?? s.paragraphs.length) - 1];
+    const lead = last && last.block.kind !== 'blank' ? [BLANK] : [];
     const blocks = [...lead, ...entry];
-    return { index, blocks, operationRange: { name, fromBlock: lead.length, toBlock: blocks.length } };
+    return {
+      index: next ? next.startIndex : s.endIndex,
+      blocks,
+      operationRange: { name, fromBlock: lead.length, toBlock: blocks.length },
+    };
   }
 
   const before = s.paragraphs[(top?.position ?? s.paragraphs.length) - 1];

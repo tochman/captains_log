@@ -84,7 +84,7 @@ description: "Task list for MVP Core Journaling Flow"
 
 ## Phase 3: User Story 1 — Record, review and save a journal entry (P1) 🎯 MVP
 
-**Goal**: dictate → transcribe → compose → review → approve → entry saved under today's date in the right monthly doc, newest first, no time.
+**Goal**: dictate → transcribe → compose → review → approve → entry saved under today's date in the right monthly doc, newest day first and same-day entries in recorded order, no time.
 
 **Independent Test**: spec.md US1. Uses fake STT, fake LLM and the fake journal store (quickstart V1, V2).
 
@@ -93,7 +93,7 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T033 [P] [US1] Write a failing state-machine test in server/test/unit/pending/state-machine.test.ts. Cover happy-path transitions for `data-model.md` `PendingItem.stage`. Approve is allowed only from `READY_FOR_REVIEW`; illegal transitions throw; `PendingItem.stageChangedAt` updates
 - [x] T034 [P] [US1] Write a failing blob-lifecycle test in server/test/unit/pending/blobs.test.ts. Retained kinds per stage follow data-model.md § Retained material by stage (FR-037). Size limits for `data-model.md` `RetainedBlob.sizeBytes`; ciphertext-only files at `RetainedBlob.path`
 - [x] T035 [P] [US1] Write a failing structure-parser test (chip markers) in server/test/unit/journal/structure.test.ts. On two-days.json and with-introduction.json: markers found from `DateElement` timestamps; content before the first marker is the introduction (FR-024)
-- [x] T036 [P] [US1] Write a failing insertion-planner test in server/test/unit/journal/insertion-planner.test.ts. Cover: today's marker exists → insert directly below it, before earlier entries; no marker → new chip (`data-model.md` `Manifest.conventions.markerChip`) below the introduction and above the newest marker; empty doc; each paragraph followed by a blank paragraph; no time text; named range `cl-op-<id>` covers the entry; the plan leaves all other indexes untouched (FR-022, FR-023)
+- [x] T036 [P] [US1] Write a failing insertion-planner test in server/test/unit/journal/insertion-planner.test.ts. Cover: today's marker exists → append at the end of that day's section, after earlier entries; no marker → new chip (`data-model.md` `Manifest.conventions.markerChip`) below the introduction and above the newest marker; empty doc; each paragraph followed by a blank paragraph; no time text; named range `cl-op-<id>` covers the entry; the plan leaves all other indexes untouched (FR-022, FR-023)
 - [x] T037 [P] [US1] Write a failing target-resolution test in server/test/unit/journal/target.test.ts. Cover: `data-model.md` `PendingItem.saveDate` computed in `Owner.timezone` at approval (23:58/00:03 boundary); year folder `2026` and monthly doc `2026-12 December` (data-model.md § Drive naming) created exactly once; `PendingItem.targetDocumentId` fixed at approval (FR-019, FR-020)
 - [x] T038 [P] [US1] Write a failing manifest test in server/test/unit/journal/manifest.test.ts. Cover: create on first use with `data-model.md` `Manifest.schemaVersion`, `Manifest.projectId`, `Manifest.rootFolderId`, `Manifest.timezone`, `Manifest.dateLocales`, `Manifest.conventions.newMarkerForm`, `Manifest.conventions.markerChip`; append `Manifest.years[].months[].documentId`; `Manifest.activeDocumentId` moves only after the new doc is read back; extra properties and content fields are rejected (FR-029, FR-030)
 - [x] T039 [P] [US1] Write a failing composition test in server/test/unit/processing/composition.test.ts. The request built for the Composer contains only the transcript and fixed instructions (FR-016). The instructions state the FR-014 voice rules. `uncertainSpans` are passed through to review
@@ -269,6 +269,7 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T122 [US2] Write failing tests, then stop asking Google for previously granted scopes, and ask for offline access with consent only when connecting Drive, so the grant holds exactly the required scopes and always carries a refresh token, in server/src/google/oauth-client.ts, server/src/auth/oauth.ts and the sign-in and Google routes (FR-004, FR-005; found against real Google)
 - [x] T123 [US6] Write failing tests, then show a busy spinner (aria-busy, disabled) on any button while its action runs, and return each action's promise from Pending, Flags, sign-in and Settings, in app/src/ui/Button.tsx and the screens (FR-046; owner feedback)
 - [x] T124 [US3] Write failing tests, then refresh the account after every reload of the Journal list, so the attention badge follows retries, discards and flags, in app/src/screens/Pending.tsx, app/src/screens/SignIn.tsx and app/src/main.tsx (FR-046; owner feedback)
+- [x] T125 [US1] Write failing unit and integration tests, then append a later same-day entry to the end of today's date section instead of directly below the marker, so each day reads in recorded order, in server/src/journal/insertion-planner.ts, server/test/unit/journal/insertion-planner.test.ts and server/test/integration/us1-happy-path.test.ts (FR-022; owner decision 2026-12-12)
 
 ---
 

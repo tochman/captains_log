@@ -28,11 +28,11 @@
 
 ### User Story 1 - Record, review and save a journal entry (Priority: P1)
 
-The journal owner opens Captain's Log on their Android phone, is already signed in and connected to Google, presses the prominent record control, speaks, and stops. The app shows that recording has stopped; the owner submits it. The recording is transcribed and lightly composed into readable first-person diary prose. The owner sees the proposed text next to the original transcription, makes a quick correction, and approves it. The entry appears under today's date, first among today's entries, in the correct monthly journal document, and only then does the app say "saved".
+The journal owner opens Captain's Log on their Android phone, is already signed in and connected to Google, presses the prominent record control, speaks, and stops. The app shows that recording has stopped; the owner submits it. The recording is transcribed and lightly composed into readable first-person diary prose. The owner sees the proposed text next to the original transcription, makes a quick correction, and approves it. The entry appears under today's date, appended after today's earlier entries, in the correct monthly journal document, and only then does the app say "saved".
 
 **Why this priority**: This is the product. Every other story protects or enables this flow.
 
-**Independent Test**: With a fake transcription provider, a fake composition provider and a fake journal document store, a tester records synthetic audio, approves the proposed text, and verifies that the text appears as a new, timestamped entry immediately below today's date marker, before any earlier entries for today, with all other document content unchanged.
+**Independent Test**: With a fake transcription provider, a fake composition provider and a fake journal document store, a tester records synthetic audio, approves the proposed text, and verifies that the text appears as a new entry at the end of today's date section, after any earlier entries for today, with all other document content unchanged.
 
 **Acceptance Scenarios**:
 
@@ -42,7 +42,7 @@ The journal owner opens Captain's Log on their Android phone, is already signed 
 4. **Given** a recording has stopped, **When** the owner chooses discard, **Then** the recording is deleted and nothing is submitted; **When** the owner chooses submit, **Then** it is submitted once, and further submit presses are ignored while it is processing. [US-0102]
 5. **Given** a transcription has been composed, **When** the review screen opens, **Then** the composed text is editable, the original transcription is available for comparison, and the only ways forward are an explicit save or discard. [US-0202, US-0203]
 6. **Given** the dictation mentioned no feelings or events beyond what was said, **When** the text is composed, **Then** the proposed text stays first-person, keeps the owner's tone and expressions, adds no events, opinions, emotions or facts, and marks passages it could not make out instead of guessing at them. [US-0202]
-7. **Given** today's date marker already exists with earlier entries, **When** the owner approves an entry, **Then** the new entry is inserted directly below that marker, before the earlier entries, as plain paragraphs without any time, and no duplicate date marker is created. [US-0303]
+7. **Given** today's date marker already exists with earlier entries, **When** the owner approves an entry, **Then** the new entry is appended to the end of that day's section, after the earlier entries, as plain paragraphs without any time, and no duplicate date marker is created. [US-0303]
 8. **Given** today's date marker does not exist, **When** the owner approves an entry, **Then** a date marker for today is created below the fixed introduction and above the most recent existing date marker, and the entry is placed beneath it. [US-0303, US-0304]
 9. **Given** no year folder or monthly document exists yet for today, **When** the owner approves an entry, **Then** the missing folder and/or document is created exactly once inside the Captain's Log root folder, and the manifest is updated to point at it. [US-0302, US-0307]
 10. **Given** the save request has been sent, **When** the journal store has not yet confirmed the write, **Then** the entry is shown as "saving", never as "saved". [US-0303, US-0305]
@@ -91,7 +91,7 @@ Recordings and approved text survive failures. If upload, transcription, composi
 
 ### User Story 4 - Respect the existing journal document (Priority: P2)
 
-Monthly documents follow the owner's established layout: an optional introduction, then date-chip markers (newest first), then ordinary paragraphs separated by blank lines. The owner may also edit them by hand. Captain's Log reads that structure before every write, recognises dates whether written in Swedish, British English or US English, never treats the introduction as an entry, and stops rather than writing somewhere unsafe when the structure is unclear.
+Monthly documents follow the owner's established layout: an optional introduction, then date-chip markers (newest day first), then ordinary paragraphs separated by blank lines. Within a day, entries read in the order they were recorded. The owner may also edit them by hand. Captain's Log reads that structure before every write, recognises dates whether written in Swedish, British English or US English, never treats the introduction as an entry, and stops rather than writing somewhere unsafe when the structure is unclear.
 
 **Why this priority**: Inserting in the wrong place or damaging hand-written content is a data-integrity failure, but Story 1 can be demonstrated against a clean document first.
 
@@ -152,7 +152,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 - The review text is edited to empty: save is not offered.
 - A recording reaches the 10-minute limit: recording stops automatically, the owner is told the limit was reached, and the captured recording can be submitted or discarded as normal.
 - Device notifications are turned off: the main screen states that reminders cannot reach the owner outside the app, with a way to turn them on.
-- Existing entries have no time and no clear separator: the app never needs to tell old entries apart to insert a new one; it only inserts directly below the date marker.
+- Existing entries have no time and no clear separator: the app never needs to tell old entries apart to insert a new one; it only appends after the last paragraph of today's date section.
 - Two devices or sessions try to save at the same time: revision checks ensure the second write re-reads the document before inserting.
 
 ## Requirements *(mandatory)*
@@ -196,7 +196,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 - **FR-019**: The system MUST use a dedicated Captain's Log root folder, identified by its stable folder ID, containing one folder per year and one document per month. Year folders MUST be named by the four-digit year (e.g. `2026`), and monthly documents `YYYY-MM Month` with the English month name (e.g. `2026-12 December`), so they sort chronologically in Drive. Names are for people only; the app MUST track folders and documents by ID. [US-0302]
 - **FR-020**: The system MUST determine the correct year folder and monthly document for the save date in the configured timezone, creating any missing folder or document exactly once. [US-0302]
 - **FR-021**: Before every write, the system MUST read the target document's current structure and revision, and MUST calculate the insertion point from that read. [US-0303, US-0304]
-- **FR-022**: Each approved entry MUST be inserted as a separate entry directly below today's date marker and before earlier entries for that day, as plain paragraphs with no time added. The save date is determined in the configured timezone (default Europe/Stockholm). If today's marker is missing, it MUST be created below the introduction and above the most recent existing marker. A duplicate date marker MUST NOT be created. [US-0303]
+- **FR-022**: Each approved entry MUST be inserted as a separate entry at the end of today's date section, after earlier entries for that day, as plain paragraphs with no time added. The save date is determined in the configured timezone (default Europe/Stockholm). If today's marker is missing, it MUST be created below the introduction and above the most recent existing marker. A duplicate date marker MUST NOT be created. [US-0303]
 - **FR-023**: The system MUST NOT overwrite, reformat or replace existing content; only the inserted entry (and, when needed, the new date marker) may change. [US-0302, US-0303, US-0304]
 - **FR-024**: The system MUST treat everything before the first recognised date marker as the fixed introduction, and MUST NOT assume the document is empty. [US-0304]
 - **FR-025**: The system MUST recognise date markers in Swedish, British English and US English display formats, preferring a structured date value when one is available, and MUST NOT guess ambiguous numeric dates; it MUST stop safely and explain instead. Both Google Docs date smart chips and manually typed dates MUST be recognised when reading; date markers the app creates MUST be date smart chips. [US-0304]

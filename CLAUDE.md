@@ -113,7 +113,7 @@ These principles take precedence over convenience or implementation shortcuts.
 - A limited, protected operational store may be used for pending work and recovery, but it must not become an alternative journal or content source of truth.
 - Use a dedicated Captain's Log project root folder, identified by its stable Google Drive folder ID rather than its display name.
 - The planned organisation is year folders containing monthly Google Docs documents.
-- Keep the newest entry for a day first, as specified by the requirements.
+- Keep the newest day at the top, and append later same-day entries after earlier ones, as specified by the requirements.
 - The `captains-log-manifest.json` file belongs in the Captain's Log project root folder. It is a human-readable UTF-8 JSON text file containing metadata about the document structure and active document, never journal entries or transcript copies.
 - Read and understand existing document structure before writing. Preserve user-created content and formatting.
 - Check document revisions before modifying existing content. Handle unexpected changes conservatively.

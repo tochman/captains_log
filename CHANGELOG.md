@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Same-day journal entries are now appended to the end of today's date section in the order they were recorded, instead of being inserted above earlier entries.
 - README describes the intended product, development status, and contributor entry points.
 
 ### Notes

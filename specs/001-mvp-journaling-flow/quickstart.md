@@ -30,7 +30,7 @@ npm run dev -w app                                        # browser at http://lo
 
 | # | Story | Steps | Expected |
 |---|---|---|---|
-| V1 | US1 | Record → stop → submit → approve | Entry appears directly under today's marker, as plain paragraphs separated by blank paragraphs, no time; other content byte-identical (fake store diff) |
+| V1 | US1 | Record → stop → submit → approve | Entry appears at the end of today's date section, as plain paragraphs separated by blank paragraphs, no time; other content byte-identical (fake store diff) |
 | V2 | US1 | Approve with no marker for today | New chip marker below introduction, above latest marker |
 | V3 | US2 | Call `GET /api/items` without cookie | `401` |
 | V4 | US2 | Sign in with fake non-owner `sub` | Refused |

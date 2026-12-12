@@ -27,7 +27,7 @@ Captain's Log is designed around a few important principles:
 - **Your voice matters.** The application may correct obvious transcription errors and improve readability, but it should preserve your meaning, tone and characteristic expressions.
 - **You stay in control.** Review an entry before it is saved. Commands that change existing content must identify the target and provide appropriate confirmation.
 - **Google Docs is the journal.** Your journal remains readable and accessible in your own Google Drive. Captain's Log does not intend to create a separate permanent journal database.
-- **Your entries stay organised.** The planned structure uses year folders and one Google Docs document per month, with the newest entry for a day placed first.
+- **Your entries stay organised.** The planned structure uses year folders and one Google Docs document per month, with the newest day at the top and each day's entries in the order they were recorded.
 - **Reliability is part of the experience.** If transcription or saving fails, the application is designed to retain the pending work safely and make recovery clear rather than silently losing it.
 
 ### More than dictation
@@ -62,7 +62,7 @@ Captain's Log is under development and is not yet usable as a real journal. The 
 
 - owner-only sign-in with Google and a separate, least-privilege Google Drive connection;
 - recording, review with the original transcription alongside, and approval before anything is saved;
-- saving into year folders and monthly Google Docs, newest entry first under today's date, with a safe stop when the document's structure is unclear;
+- saving into year folders and monthly Google Docs, appending same-day entries after earlier ones under today's date, with a safe stop when the document's structure is unclear;
 - recovery: bounded retries, no duplicate entries after an uncertain save, pending items kept for 30 days with reminders;
 - unexpected changes to a journal document are flagged and pause saving until you have reviewed them;
 - a mobile-first LCARS interface and a privacy page listing each provider.

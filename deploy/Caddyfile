@@ -1,7 +1,8 @@
 # HTTPS termination for Captain's Log (T105). Caddy obtains and renews the certificate and
 # redirects HTTP to HTTPS. The server trusts X-Forwarded-Proto in production and sends HSTS.
 {$DOMAIN} {
-	# Recordings are uploaded in one request; the server's own limit is 26 MiB.
+	# Recordings are uploaded in one request. The server's limit is 25 MiB for audio (26 MiB for other
+	# bodies); this sits just above it, so the server answers with its own plain message.
 	request_body {
 		max_size 27MB
 	}

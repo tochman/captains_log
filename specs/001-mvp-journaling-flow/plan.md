@@ -23,7 +23,7 @@ The only server-side state is one SQLite file holding pending items, sessions an
 
 **Primary Dependencies** (*proposed*):
 - App: Capacitor 8 (all `@capacitor/*` packages aligned on 8.x on 2026-12-11: Capacitor 9's CLI needs Node 24 and the existing Android project is the Capacitor 8 template; Android shell; `@capacitor/app` for lifecycle, `@capacitor/filesystem` for app-private storage, built-in CapacitorHttp/CapacitorCookies for HttpOnly session cookies, `@capacitor/browser` for OAuth via Custom Tabs, `@capacitor/local-notifications` for day-23/day-30 reminders). Vite, React 19, browser `MediaRecorder` for audio.
-- Server: Fastify 5 (with its built-in pino logger, redaction configured), `googleapis` (Drive v3 and Docs v1), `zod` for boundary validation, `node:crypto` (AES-256-GCM) for encryption at rest, `better-sqlite3`.
+- Server: Fastify 5 (with its built-in pino logger, an allow-list of fields instead of redaction), Drive v3 and Docs v1 called directly with `fetch` (no `googleapis` package), `tsx` to run the TypeScript sources in the container, `zod` for boundary validation, `node:crypto` (AES-256-GCM) for encryption at rest, `better-sqlite3`.
 - Providers: adapters for one speech-to-text service and one language model. Candidates are listed in research.md §R6, and selecting them belongs to EPIC-05/US-0505.
 
 **Storage**: Google Docs is the journal, with `captains-log-manifest.json` in the root folder. The server keeps one SQLite file with pending items, sessions, Google connection and document flags, plus encrypted blob files on the same protected volume. It holds no journal record after a save is confirmed.
@@ -103,7 +103,8 @@ server/
 │   ├── journal/             # structure parser, date markers, insertion planner, manifest, revision trust
 │   ├── google/              # Drive/Docs adapter implementing JournalStore + in-memory fake
 │   ├── crypto/              # AES-256-GCM blob vault
-│   └── log.ts               # pino with redaction
+│   ├── compose.ts           # the composition root (tested); main.ts only starts it
+│   └── log.ts               # pino with an allow-list of fields
 └── test/
     ├── fixtures/docs/       # synthetic Google Docs JSON (fictional content only)
     ├── unit/

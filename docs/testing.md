@@ -28,7 +28,12 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | – | Required with `PROVIDERS=vendor`; server-side only |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Set to `https://eu.api.openai.com/v1` with a Europe-region OpenAI project (must be `https://`) |
 | `TRANSCRIBE_MODEL` / `COMPOSE_MODEL` | `gpt-transcribe` / `claude-opus-5-5` | Model overrides. Anthropic Covered Models (Fable, Mythos) are refused because they require 30-day retention |
-| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model; `google` (Drive/Docs) arrives with T091 and  |
+| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model (development and tests); `google` uses Drive and Docs and needs Google credentials. **Production requires `google`** |
+| `OWNER_GOOGLE_SUB` | – (required) | The numeric Google account ID of the one allowed owner. Not an email or client ID (deploy/SETUP-GUIDE.md Part 8) |
+| `BLOB_KEY` | – (required) | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts retained audio and text and the Google token; keep an offline copy |
+| `OWNER_TIMEZONE` | `Europe/Stockholm` | IANA zone that seeds the manifest at first setup; the manifest's zone decides afterwards, and a difference is logged as a content-free warning |
+| `DATA_DIR` | `./data` | Where the SQLite file and encrypted blobs live (`/data` in the container, on the Hetzner Volume) |
+| `ANDROID_CERT_SHA256` | – | Release signing certificate fingerprint(s), comma-separated, served in `/.well-known/assetlinks.json`. Required in production |
 | `FAKE_FAIL` | – | Comma-separated fault injection for fakes, e.g. `stt:transient:2`, `stt:quota`, `llm:transient:1`, `docs:lost-confirmation`, `docs:changed-by-other` |
 | `PENDING_GRACE_DAYS` | `7` | Days after the day-30 notice before an unresolved pending item is deleted (FR-034) |
 | `NODE_ENV` | `development` | `production` requires an `https://` `PUBLIC_URL` and Google credentials, refuses plain HTTP (308) and sends HSTS |

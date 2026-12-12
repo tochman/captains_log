@@ -25,7 +25,7 @@ Behavioural contract (FR-014, tested with fake + synthetic evaluation set):
 
 ## ProviderError
 
-Adapters throw `ProviderError` (`server/src/errors.ts`) with `kind` ∈ `TRANSIENT` | `QUOTA_EXHAUSTED` | `AUTH_REVOKED` | `PERMISSION_DENIED` | `UNKNOWN` and an optional `retryAfterMs`. The journal store additionally throws `RevisionConflict`.
+Adapters throw `ProviderError` (`server/src/errors.ts`) with `kind` ∈ `TRANSIENT` | `QUOTA_EXHAUSTED` | `AUTH_REVOKED` | `PERMISSION_DENIED` | `STRUCTURE_AMBIGUOUS` | `DOCUMENT_FLAGGED` | `UNKNOWN` (the last three are raised by the journal code, not the vendors) and an optional `retryAfterMs`, which the retry policy honours (never waiting less than the provider asked). The journal store additionally throws `RevisionConflict`.
 
 Adapters map vendor errors to these kinds and **must not** include vendor response bodies (which may echo content) in errors or logs.
 
@@ -38,14 +38,17 @@ Vendor mapping (T104):
 
 ```ts
 readDocument(documentId): Promise<{ revisionId: string; body: DocsBody; namedRanges: string[] }>
-applyInsert(documentId, requiredRevisionId, plan: InsertPlan, operationId): Promise<{ revisionId: string }>
-    // rejects with RevisionConflict | ProviderFailure | PermissionDenied
+applyInsert(documentId, requiredRevisionId, plan: InsertPlan): Promise<{ revisionId: string }>
+    // the operation ID is carried by plan.operationRange.name (cl-op-<id>)
+    // rejects with RevisionConflict | ProviderError
 getRevisionMetadata(documentId): Promise<{ modifiedTime?: string; modifiedByOwner?: boolean | null }>
-ensureFolder(parentId, name): Promise<{ id: string; created: boolean }>   // lookup-then-create, never duplicates
+ensureFolder(parentId, name): Promise<{ id: string; created: boolean }>   // looks up by name, then creates; callers hold the journal lock so it never duplicates
 ensureMonthlyDocument(yearFolderId, title): Promise<{ id: string; created: boolean }>
 listChildren(folderId): Promise<Array<{ id; name; kind: "folder" | "document" }>>   // app-visible items only (drive.file); used by manifest reconcile
 readManifest(rootFolderId)   // parsed JSON, raw text if not JSON, or null if missing
 writeManifest(rootFolderId, manifest)
 ```
 
-`InsertPlan` is produced by the pure insertion planner from `DocsBody` and contains the date-marker request (if needed), the entry text requests, and the `cl-op-<operationId>` named range — applied in a single atomic batch.
+`InsertPlan` is produced by the pure insertion planner from `DocsBody`: `{ index, blocks, operationRange, afterText? }`. The blocks are the date marker (if needed), the entry paragraphs and the blank paragraphs; `operationRange` marks the entry with the `cl-op-<operationId>` named range. It is applied in a single atomic batch. `afterText` is set only when the document's last paragraph has text: `index` is then the end of that text and the first block is the newline that ends that paragraph.
+
+A write refused with `400` is either a stale revision or an invalid request, and Docs does not say which. `saveEntry` tells them apart by re-reading the document: a changed revision is a conflict (re-plan, at most three times), an unchanged one is a bad request (`UNKNOWN`, not retried).

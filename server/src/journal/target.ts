@@ -13,6 +13,17 @@ export function monthlyDocumentTitle(saveDate: string): string {
 }
 
 /**
+ * Whether the manifest's document is still in its year folder. A document the owner deleted or
+ * trashed in Drive reads as "no access" (drive.file), which is not a reason to reconnect Google.
+ */
+export async function documentStillListed(store: JournalStore, rootFolderId: string, documentId: string): Promise<boolean> {
+  const manifest = await loadManifest(store, rootFolderId);
+  const year = manifest.years.find((y) => y.months.some((m) => m.documentId === documentId));
+  if (!year) return false;
+  return (await store.listChildren(year.folderId)).some((c) => c.id === documentId);
+}
+
+/**
  * The monthly document for a save date. Creates the year folder / document once, records
  * them in the manifest, and moves the active pointer only after the document was read back.
  */
@@ -26,7 +37,8 @@ export async function resolveTarget(store: JournalStore, rootFolderId: string, s
   const folderId = manifest.years.find((y) => y.year === year)?.folderId ?? (await store.ensureFolder(rootFolderId, String(year))).id;
   const doc = await store.ensureMonthlyDocument(folderId, monthlyDocumentTitle(saveDate));
   const { revisionId } = await store.readDocument(doc.id);
-  manifest = withMonth(manifest, { year, folderId, month, documentId: doc.id, revisionId });
+  // Only a document this call created is trusted at once; one found by name is verified on its first save.
+  manifest = withMonth(manifest, { year, folderId, month, documentId: doc.id, revisionId: doc.created ? revisionId : null });
   await saveManifest(store, rootFolderId, { ...manifest, activeDocumentId: doc.id, updatedAt: new Date().toISOString() });
   return { documentId: doc.id };
 }

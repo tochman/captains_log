@@ -1,12 +1,12 @@
 import { createLock, type JournalLock } from '../journal/lock';
 import type { ItemStatus, PendingStage } from '@captains-log/shared';
 import type { Clock } from '../clock';
-import { HttpError } from '../errors';
+import { HttpError, ProviderError } from '../errors';
 import type { Composer, Transcriber } from '../processing/ports';
 import { buildCompositionRequest } from '../processing/composition';
 import type { JournalStore } from '../journal/store';
 import { loadManifest } from '../journal/manifest';
-import { resolveTarget, saveDateFor } from '../journal/target';
+import { documentStillListed, resolveTarget, saveDateFor } from '../journal/target';
 import { saveEntry } from '../journal/save';
 import type { BlobStore } from './blobs';
 import type { PendingItem, PendingStore } from './store';
@@ -44,7 +44,7 @@ export function createPipeline(deps: {
   composer: Composer;
   journal: JournalStore;
   rootFolderId: () => Promise<string>;
-  trust?: Pick<import('../journal/revision-trust').RevisionTrust, 'check'>;
+  trust: Pick<import('../journal/revision-trust').RevisionTrust, 'check'>;
   /** Content-free stage timings (T102): stage, outcome code, duration and operation id only. */
   log?: (o: { event: 'stage'; stage: PendingStage; code: string; durationMs: number; operationId: string }) => void;
   /** Owner.timezone: used for saveDate only when the manifest cannot be read at approval. */
@@ -101,7 +101,13 @@ export function createPipeline(deps: {
           const documentId = item.targetDocumentId ?? (await resolveTarget(deps.journal, rootFolderId, item.saveDate!)).documentId;
           pending.patch(item.id, { targetDocumentId: documentId });
           const text = dec.decode(blobs.get(item.id, 'APPROVED')!);
-          return saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust });
+          try {
+            return await saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust });
+          } catch (err) {
+            // A document gone from its folder is the owner's to look at, not a reason to reconnect Google.
+            const gone = err instanceof ProviderError && err.kind === 'PERMISSION_DENIED' && !(await documentStillListed(deps.journal, rootFolderId, documentId).catch(() => true));
+            throw gone ? new ProviderError('STRUCTURE_AMBIGUOUS') : err;
+          }
         });
         // Discarded during the write itself: Google may already hold the entry, but the item stays discarded.
         if (!saved || !stillAt(item)) return false;

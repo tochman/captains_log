@@ -5,6 +5,7 @@ import { resolveTarget } from '../../../src/journal/target';
 import { createFakeJournalStore } from '../../../src/google/fake-store';
 import { blocksFromBody, bodyFromBlocks, type Block, type DocsBody } from '../../../src/journal/docs-model';
 import { loadFixture } from '../../helpers/fixtures';
+import { newTrust } from '../../helpers/trust';
 
 async function saveInto(fixture: string | DocsBody, saveDate = '2026-12-11') {
   const store = createFakeJournalStore();
@@ -12,7 +13,7 @@ async function saveInto(fixture: string | DocsBody, saveDate = '2026-12-11') {
   const { documentId } = await resolveTarget(store, rootFolderId, saveDate);
   store.seedDocument(documentId, typeof fixture === 'string' ? loadFixture(fixture) : fixture);
   const before = blocksFromBody((await store.readDocument(documentId)).body);
-  const result = await saveEntry(store, { rootFolderId, documentId, saveDate, text: 'Fictional new entry.', operationId: 'op-amb' }).then(
+  const result = await saveEntry(store, { rootFolderId, documentId, saveDate, text: 'Fictional new entry.', operationId: 'op-amb', trust: newTrust() }).then(
     () => 'saved',
     (e) => e.kind as string,
   );

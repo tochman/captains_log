@@ -26,11 +26,22 @@ export async function rebuildManifest(store: JournalStore, rootFolderId: string,
     years.push({ year: +folder.name, folderId: folder.id, months: months.sort((a, b) => a.month - b.month) });
   }
   years.sort((a, b) => a.year - b.year);
-  const newest = [...years].reverse().find((y) => y.months.length)?.months.at(-1);
+  // The active pointer moves only to a document that was read successfully (data-model.md): the
+  // newest one that can be read, or none.
+  let activeDocumentId: string | null = null;
+  for (const month of years.flatMap((y) => y.months.map((m) => m.documentId)).reverse()) {
+    try {
+      await store.readDocument(month);
+      activeDocumentId = month;
+      break;
+    } catch {
+      // In its folder but unreadable (trashed, or access lost): not verified, so not active.
+    }
+  }
   const manifest = {
     ...newManifest({ projectId: crypto.randomUUID(), rootFolderId, timezone: o.timezone, now: o.now() }),
     years,
-    activeDocumentId: newest?.documentId ?? null,
+    activeDocumentId,
   };
   await saveManifest(store, rootFolderId, manifest);
   return manifest;

@@ -42,10 +42,25 @@ describe('manifest reconcile (FR-031)', () => {
     store.writeManifest = realWrite;
     const m = await loadManifest(store, rootFolderId);
     expect(m.years.map((y) => y.year)).toEqual([2026]); // interrupted: active pointer still on a verified doc
+    expect(m.activeDocumentId).not.toBeNull();
+    await expect(store.readDocument(m.activeDocumentId!)).resolves.toBeDefined();
     const jan = await resolveTarget(store, rootFolderId, '2027-01-02');
     const yearFolder = (await store.listChildren(rootFolderId)).find((c) => c.name === '2027')!;
     expect((await store.listChildren(yearFolder.id)).map((c) => c.id)).toEqual([jan.documentId]);
     expect((await loadManifest(store, rootFolderId)).activeDocumentId).toBe(jan.documentId);
+  });
+
+  it('points a rebuilt manifest only at a document that can be read, falling back to the newest one that can', async () => {
+    const { store, rootFolderId, nov, dec } = await journalWithTwoMonths();
+    store.denyAccess(dec); // the newest document is in its folder but unreadable
+    store.deleteManifest(rootFolderId);
+    await bootstrapJournal(store, { timezone: 'Europe/Stockholm', knownRootFolderId: rootFolderId });
+    expect((await loadManifest(store, rootFolderId)).activeDocumentId).toBe(nov);
+
+    store.denyAccess(nov);
+    store.deleteManifest(rootFolderId);
+    await bootstrapJournal(store, { timezone: 'Europe/Stockholm', knownRootFolderId: rootFolderId });
+    expect((await loadManifest(store, rootFolderId)).activeDocumentId).toBeNull(); // nothing verified: no pointer
   });
 
   it('stops with STRUCTURE_AMBIGUOUS when two documents claim the same month', async () => {

@@ -119,7 +119,7 @@ Retained material by stage (FR-037):
 | `DocumentTrust.modifiedByOwner` | boolean \| null | null = metadata unavailable (never treated as "unchanged") |
 | `DocumentTrust.acknowledgedAt` | timestamp | Nullable; set by "I've reviewed this" → `flagged=false`, trusted revision := observed |
 
-Trust rule (implemented in `server/src/journal/revision-trust.ts`, checked before every write): no trusted revision yet, or the same revision → write. A different revision → Drive metadata; only `modifiedByOwner === true` proceeds, anything else (another account **or unknown**) flags the document. Drive reports only the *last* modifier, so an edit by someone else followed by one by the owner is not detected; and Docs revision IDs are only guaranteed stable for 24 hours, so an older trusted ID costs one metadata lookup.
+Trust rule (implemented in `server/src/journal/revision-trust.ts`, checked before every write): the same revision as the trusted one → write. Any other revision, **including one that was never trusted** (a month document found in Drive by name, or any document after the manifest was rebuilt) → Drive metadata; only `modifiedByOwner === true` proceeds, anything else (another account **or unknown**) flags the document. Drive reports only the *last* modifier, so an edit by someone else followed by one by the owner is not detected; and Docs revision IDs are only guaranteed stable for 24 hours, so an older trusted ID costs one metadata lookup.
 
 The **trusted revision** itself is stored once, in the manifest (`documents[].lastTrustedRevisionId`). It is not duplicated here.
 

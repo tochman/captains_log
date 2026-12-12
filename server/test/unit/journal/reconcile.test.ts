@@ -4,6 +4,7 @@ import { bootstrapJournal } from '../../../src/journal/bootstrap';
 import { resolveTarget } from '../../../src/journal/target';
 import { createFakeJournalStore } from '../../../src/google/fake-store';
 import { RevisionConflict } from '../../../src/errors';
+import { newTrust } from '../../helpers/trust';
 import { parseStructure } from '../../../src/journal/structure';
 import { planInsert } from '../../../src/journal/insertion-planner';
 import { loadManifest } from '../../../src/journal/manifest';
@@ -12,7 +13,7 @@ async function setup(faults: string[] = []) {
   const store = createFakeJournalStore({ faults });
   const { rootFolderId } = await bootstrapJournal(store, { timezone: 'Europe/Stockholm' });
   const { documentId } = await resolveTarget(store, rootFolderId, '2026-12-11');
-  return { store, o: { rootFolderId, documentId, saveDate: '2026-12-11', text: 'Fictional line.', operationId: 'op-7' } };
+  return { store, o: { rootFolderId, documentId, saveDate: '2026-12-11', text: 'Fictional line.', operationId: 'op-7', trust: newTrust() } };
 }
 
 describe('save reconciliation (FR-036, research.md §R4)', () => {

@@ -22,7 +22,9 @@ export function createRevisionTrust(db: Db, now: Clock) {
     async check(store: Pick<JournalStore, 'getRevisionMetadata'>, documentId: string, trustedRevisionId: string | null, revisionId: string) {
       const flagged = db.prepare('SELECT 1 FROM document_trust WHERE document_id = ? AND flagged = 1').get(documentId);
       if (flagged) throw new ProviderError('DOCUMENT_FLAGGED');
-      if (!trustedRevisionId || trustedRevisionId === revisionId) return;
+      // A revision that was never trusted (a document found by name, or a manifest that was rebuilt)
+      // is checked like a changed one: Google is asked who changed it last (FR-041).
+      if (trustedRevisionId === revisionId) return;
       const meta = await store.getRevisionMetadata(documentId);
       if (meta.modifiedByOwner === true) return;
       db.prepare(

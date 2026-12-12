@@ -32,9 +32,10 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
     return { id, created: true };
   }
 
+  const denied = new Set<string>();
   const get = (id: string) => {
     const d = docs.get(id);
-    if (!d) throw new ProviderError('PERMISSION_DENIED');
+    if (!d || denied.has(id)) throw new ProviderError('PERMISSION_DENIED');
     return d;
   };
 
@@ -43,6 +44,10 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
     seedChild(parent: string, child: { id: string; name: string; kind: 'folder' | 'document' }): void;
     seedManifestRaw(rootId: string, text: string): void;
     simulateExternalEdit(id: string): void;
+    /** The owner deleted or trashed the document in Drive: it is no longer listed or readable. */
+    deleteDocument(id: string): void;
+    /** The document is still in its folder but this app can no longer read it. */
+    denyAccess(id: string): void;
     deleteManifest(rootId: string): void;
     writeCount(id: string): number;
     peekRevision(id: string): string;
@@ -53,6 +58,14 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
     seedChild(parent, child) {
       children.push({ parent, ...child });
       if (child.kind === 'document') store.seedDocument(child.id, bodyFromBlocks([]));
+    },
+    deleteDocument(id) {
+      docs.delete(id);
+      const at = children.findIndex((c) => c.id === id);
+      if (at >= 0) children.splice(at, 1);
+    },
+    denyAccess(id) {
+      denied.add(id);
     },
     simulateExternalEdit(id) {
       const d = get(id);

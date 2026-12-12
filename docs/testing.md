@@ -49,8 +49,8 @@ See the emulator checklist in `specs/001-mvp-journaling-flow/quickstart.md`. Res
 | 2 | Home during recording, then back | Pass. "Recording was interrupted and was not saved"; nothing uploaded, no file left. |
 | 3 | No network after stop, then retry | Pass. Simulated by stopping the server (airplane mode does not cut `adb reverse`). Submit → "No connection…", the recording stays in `pending-audio/`; server back → Submit uploads the same id once, the file moves to `kept-audio/`. |
 | 4 | Sign-in in Custom Tabs, App Link back | Pass. Chrome Custom Tab, fake consent, back in the app signed in, name in the header. |
-| 5 | Device clock +23 / +30 days | **Not done.** Not run on the owner's own device; needs an emulator. Reminders are scheduled (`dumpsys alarm`). |
-| 6 | TalkBack; reduced motion | Reduced motion: **pass.** With Android's "Remove animations" on, the WebView reports `prefers-reduced-motion: reduce` and the wave, splash and spinner run at 0.01 ms, once (read over WebView devtools). TalkBack: every clickable control from record to stop, Journal and Settings has a readable name and is focusable (accessibility tree). **Listening with TalkBack on is not done** (needs a person). |
+| 5 | Device clock +23 / +30 days | **Not done; out of MVP scope** (tasks.md D-1). Needs an emulator. Reminders are scheduled (`dumpsys alarm`), and the day-23/30/37 behaviour is covered by the time-simulation tests (V8). |
+| 6 | TalkBack; reduced motion | Reduced motion: **pass.** With Android's "Remove animations" on, the WebView reports `prefers-reduced-motion: reduce` and the wave, splash and spinner run at 0.01 ms, once (read over WebView devtools). TalkBack: every clickable control from record to stop, Journal and Settings has a readable name and is focusable (accessibility tree). **Listening with TalkBack on is not done; out of MVP scope** (tasks.md D-2, needs a person). |
 
 Also checked: playback during review reads the kept copy (0:01 → 0:03 of 0:04); discarding deletes the kept copy. The tablet's settings were recorded first and restored afterwards.
 
@@ -70,7 +70,7 @@ Automated (`app/test/ui/screens-a11y.test.tsx`): axe on every screen inside the 
 
 Measured once in Chrome on 2026-12-11 (a temporary preview page rendering each screen with fake data inside 320 px and 412 px iframes): Record, Pending (with a flag) and Account all had `scrollWidth` equal to the viewport width, so nothing scrolled sideways. This is not part of `npm test`.
 
-**T099**: reduced motion checked on a device (2026-12-12, above). Listening with TalkBack on is still to do.
+**T099**: reduced motion and the accessibility tree checked on a device (2026-12-12, above). Listening with TalkBack on is out of MVP scope (tasks.md D-2) and has not been run.
 
 ## Log-leak check and stage timings (T101, T102)
 
@@ -99,7 +99,7 @@ This is the server-side part of SC-001; the app's upload and review render are n
 | V10 | `server/test/integration/us5-flags.test.ts` | With `FAKE_FAIL=docs:changed-by-other`: second save paused and flagged, `attentionCount` 2, "I've reviewed this" → 204 → saved, no flags left |
 | V11 | `server/test/setup/log-leak.ts` (every server test) | 0 content or secret matches in the dev server log |
 
-**Manual checklist**: run on a tablet on 2026-12-12 (see § Manual device checks). Still open: the device-clock reminders (item 5, no emulator on this machine) and listening with TalkBack (item 6).
+**Manual checklist**: run on a tablet on 2026-12-12 (see § Manual device checks). Out of MVP scope and not run: the device-clock reminders (item 5, tasks.md D-1, needs an emulator) and listening with TalkBack (item 6, tasks.md D-2, needs a person).
 
 ## Composer evaluation (T103)
 
@@ -164,7 +164,7 @@ Verified on the device:
 - record, stop and upload;
 - the LCARS layout with all three navigation items visible.
 
-**Not yet done**: the TalkBack and reduced-motion pass (T099) and the rest of the manual checklist.
+*Superseded: the manual checklist and the reduced-motion pass were done on 2026-12-12 (see § Manual device checks). Only tasks.md D-1 and D-2 remain, out of MVP scope.*
 
 ### Branding: Auctum mark and splash (Galaxy A56, Android 16, 2026-12-11)
 

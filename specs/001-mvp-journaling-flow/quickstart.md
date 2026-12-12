@@ -48,5 +48,5 @@ npm run dev -w app                                        # browser at http://lo
 2. Pressing Home during recording, then returning: no "captured" state is shown for the partial recording.
 3. Airplane mode after stop → submit fails, recording kept → back online → Retry uploads without re-recording.
 4. Sign-in opens Custom Tabs and returns to the app (App Link) signed in.
-5. Set the device clock 23 and then 30 days ahead with the app closed: a content-free notification appears each time. With notifications denied, the main screen says reminders are off.
-6. TalkBack: every control in the record → review → save path is announced and reachable; the reduced-motion setting removes animations.
+5. *(Deferred, out of MVP scope: tasks.md D-1.)* Set the device clock 23 and then 30 days ahead with the app closed: a content-free notification appears each time. With notifications denied, the main screen says reminders are off.
+6. TalkBack: every control in the record → review → save path is announced and reachable; the reduced-motion setting removes animations. *(Reduced motion and the accessibility tree: done. Listening with TalkBack on is deferred, out of MVP scope: tasks.md D-2.)*

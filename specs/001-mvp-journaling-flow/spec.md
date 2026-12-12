@@ -269,6 +269,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 ## Assumptions
 
 - Out of scope here, specified separately later: voice commands (supplementary update, find, edit, delete — EPIC-04, planned spec 002), weekly text backup (US-0306, planned spec 003). Both are MVP under the constitution, so the MVP is not complete until those specs are delivered too. Also out of scope: stack/hosting/tooling selection (EPIC-00), app distribution (US-0603), standalone browser and iOS clients.
+- Two manual device checks are deferred and not part of MVP sign-off: the day-23/day-30 notifications on a device clock moved forward (SC-009 is covered by time-simulation tests), and listening with TalkBack on (SC-008 is verified for contrast, labels and focus, not for the spoken experience). See tasks.md, Deferred checks.
 - The app requires connectivity for transcription, composition and saving; offline recording beyond retaining a captured recording for retry is not in scope. [US-0603]
 - The save date is the date on which the owner approves the entry, in the configured timezone; a retried save keeps the date and target document computed at approval time.
 - Duplicated or out-of-order date markers count as ambiguous (FR-026) only where they decide the insertion point (see Edge Cases).

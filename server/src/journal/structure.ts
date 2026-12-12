@@ -56,10 +56,14 @@ export function assertSafeToInsert(s: Structure, saveDate: string) {
   const top = s.markers[0];
   if (!top) return;
   const today = s.markers.filter((m) => m.date === saveDate);
+  // The newest marker is the one with the latest date, wherever it sits: the first marker is not
+  // always it (a hand-edited document), and a newer day further down still decides where today goes.
+  const dated = s.markers.filter((m) => !m.ambiguous);
+  const newest = dated.reduce((latest, m) => (m.date > latest ? m.date : latest), '');
   const unsafe =
     top.ambiguous ||
-    top.date > saveDate ||
-    s.markers.filter((m) => m.date === top.date).length > 1 ||
+    newest > saveDate ||
+    dated.filter((m) => m.date === newest).length > 1 ||
     today.length > 1 ||
     (today.length === 1 && today[0] !== top);
   if (unsafe) throw new ProviderError('STRUCTURE_AMBIGUOUS');

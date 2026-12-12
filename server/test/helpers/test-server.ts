@@ -81,7 +81,7 @@ export async function buildTestServer(
       registerMeRoutes(a, { db, connection });
       registerItemRoutes(a, pipeline);
       registerPrivacyRoutes(a);
-      registerFlagRoutes(a, { trust, journal, rootFolderId: () => ensureJournalRoot(root), pending, retry: (id) => pipeline.retry(id) });
+      registerFlagRoutes(a, { trust, journal, rootFolderId: () => ensureJournalRoot(root), pending, retry: (id) => pipeline.retry(id), journalLock: pipeline.journalLock });
     },
   });
   const ensureRoot = () => ensureJournalRoot(root);

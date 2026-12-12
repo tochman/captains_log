@@ -173,6 +173,7 @@ export function createPipeline(deps: {
   }
 
   return {
+    journalLock,
     status: (id: string) => status(must(id)),
 
     receiveAudio(id: string, audio: Uint8Array) {

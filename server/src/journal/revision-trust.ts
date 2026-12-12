@@ -46,6 +46,12 @@ export function createRevisionTrust(db: Db, now: Clock) {
       return rows.map((r) => ({ ...r, modifiedByOwner: r.modifiedByOwner === null ? null : r.modifiedByOwner === 1, historyMayBeIncomplete: true as const }));
     },
 
+    /** The revision the owner would be trusting by reviewing this document; null when it is not flagged. */
+    observed(documentId: string): { observedRevisionId: string } | null {
+      const row = db.prepare('SELECT observed_revision_id AS r FROM document_trust WHERE document_id = ? AND flagged = 1').get(documentId) as { r: string } | undefined;
+      return row ? { observedRevisionId: row.r } : null;
+    },
+
     /** "I've reviewed this": clears the flag; the caller trusts the returned revision. */
     acknowledge(documentId: string): { observedRevisionId: string } | null {
       const row = db.prepare('SELECT observed_revision_id AS r FROM document_trust WHERE document_id = ? AND flagged = 1').get(documentId) as { r: string } | undefined;

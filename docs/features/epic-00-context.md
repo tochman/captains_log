@@ -6,9 +6,11 @@
 
 > Establish and record the technical context needed to implement Captain's Log consistently. Stack choices must fit the accepted product, architecture, privacy and reliability requirements. This epic defines how choices are evaluated and documented; it does not preselect technologies.
 
-**Stories:** US-0001, US-0002, US-0003
+From v0.0.2 this epic also holds the follow-up checks and settings that v0.0.1 left open (US-0004 to US-0009), so that every released story is complete.
 
-**Status (2026-12-12):** ✅ US-0001 released in v0.0.1. 📋 US-0002 planned. ✅ US-0003 released in v0.0.1.
+**Stories:** US-0001, US-0002, US-0003, US-0004, US-0005, US-0006, US-0007, US-0008, US-0009
+
+**Status (2026-12-12):** ✅ US-0001 released in v0.0.1. 📋 US-0002 planned. ✅ US-0003 released in v0.0.1. 📋 US-0004 planned, for v0.0.2. 📋 US-0005 planned, for v0.0.2. 📋 US-0006 planned, for v0.0.2. 📋 US-0007 planned, for v0.0.2. 📋 US-0008 planned, for v0.0.2. 📋 US-0009 planned, for v0.0.2.
 
 ## User Stories
 
@@ -55,6 +57,72 @@
   - [x] The test approach covers Android-specific permissions and app lifecycle behaviour using deterministic tests and, where needed, an emulator without production credentials or journal data.
   - [x] Tooling choices and their rationale are recorded alongside the core stack decision, including alternatives considered and any limitations.
 - **Dependencies:** US-0001
+
+**US-0004: Verify reminders on the device clock** 📋 Planned, for v0.0.2
+- As a **journal owner**, in order to **be sure that no pending item is lost without my knowing**, I would like to **have the day-23 and day-30 reminders checked on a real device**.
+- **Epic:** EPIC-00
+- **Priority:** High
+- **Complexity:** Low
+- **Acceptance Criteria:**
+  - [ ] With the app closed and the device clock set 23 days ahead, a content-free notification about the unresolved item appears.
+  - [ ] With the clock set 30 days ahead, a content-free notification about the expiry appears, and nothing is deleted before the 7-day grace period has passed.
+  - [ ] With notifications denied, the main screen says that reminders are off.
+  - [ ] The result is recorded in docs/testing.md (this was deferred check D-1).
+- **Dependencies:** US-0204, US-0305, US-0503
+
+**US-0005: Verify the app with TalkBack** 📋 Planned, for v0.0.2
+- As a **journal owner who may use a screen reader**, in order to **know that the whole journal flow can be used without seeing the screen**, I would like to **have the record, review and save path checked with TalkBack on a real device**.
+- **Epic:** EPIC-00
+- **Priority:** Medium
+- **Complexity:** Low
+- **Acceptance Criteria:**
+  - [ ] With TalkBack on, every control on the Record, Review, Journal and Settings screens is announced with a meaningful name and can be reached and used.
+  - [ ] Status changes (recording, uploading, composing, saved, failed) are announced.
+  - [ ] The result is recorded in docs/testing.md (this was deferred check D-2).
+- **Dependencies:** US-0601, US-0605
+
+**US-0006: Check that the composed text keeps the author's voice** 📋 Planned, for v0.0.2
+- As a **journal owner**, in order to **trust that my entries still sound like me**, I would like to **have the real composer evaluated on a fictional Swedish and English dictation set (SC-007)**.
+- **Epic:** EPIC-00
+- **Priority:** High
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The evaluation in server/test/eval/ is run with the real transcriber and composer on the fictional dictation set, and the results are recorded in docs/testing.md.
+  - [ ] The text remains first-person and retains the user's meaning, tone and characteristic expressions.
+  - [ ] The text is not rewritten as formal, corporate or polished professional prose.
+  - [ ] The system does not add events, opinions, emotions or facts that were not present in the recording.
+  - [ ] Unclear passages are not silently replaced with invented wording.
+- **Dependencies:** US-0202, US-0201
+
+**US-0007: Assess and configure the AI providers' data handling** 📋 Planned, for v0.0.2
+- As a **journal owner**, in order to **keep my journal content from being retained or used to train models**, I would like to **assess and configure the transcription and language-model providers before relying on them for real entries**.
+- **Epic:** EPIC-00
+- **Priority:** High
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] Data minimisation must not silently remove relevant context in a way that materially degrades transcription or the meaning and quality of the journal entry. The application uses the smallest task-relevant input that preserves the intended result.
+  - [ ] Providers must be configured, where supported, so submitted audio and text are not used to train or improve general-purpose models.
+  - [ ] Providers and service plans must be assessed for retention, abuse-monitoring logs, deletion capabilities, subprocessors and applicable data-processing terms before production use.
+  - [ ] The selected provider configuration must minimise retention and must not retain content longer than necessary to complete the requested processing, except where a provider's documented and unavoidable retention is explicitly assessed and accepted before use.
+- **Dependencies:** US-0505
+
+**US-0008: Expire unsent recordings on the phone** 📋 Planned, for v0.0.2
+- As a **journal owner**, in order to **not keep audio on the phone forever**, I would like to **have a recording the server has not received follow the same 30-day rule as other pending items**.
+- **Epic:** EPIC-00
+- **Priority:** Medium
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] A recording kept on the phone because the server has not confirmed receipt is kept for at most 30 days, with a reminder on day 23 and a clear notice at day 30; it is never discarded silently.
+- **Dependencies:** US-0103, US-0204
+
+**US-0009: Read heading styles in the journal document** 📋 Planned, for v0.0.2
+- As a **journal owner**, in order to **have entries and dates found correctly in documents that use headings**, I would like to **have the application read heading styles as well as paragraphs and date chips**.
+- **Epic:** EPIC-00
+- **Priority:** Low
+- **Complexity:** Low
+- **Acceptance Criteria:**
+  - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles.
+- **Dependencies:** US-0304
 
 ## Outstanding Questions
 

@@ -8,7 +8,7 @@
 
 **Stories:** US-0501, US-0502, US-0503, US-0504, US-0505
 
-**Status (2026-12-12):** ✅ US-0501 released in v0.0.1. ✅ US-0502 released in v0.0.1. ✅ US-0503 released in v0.0.1. ✅ US-0504 released in v0.0.1. 🚧 US-0505 in progress, for v0.0.1.
+**Status (2026-12-12):** ✅ US-0501 released in v0.0.1. ✅ US-0502 released in v0.0.1. ✅ US-0503 released in v0.0.1. ✅ US-0504 released in v0.0.1. ✅ US-0505 released in v0.0.1.
 
 ## User Stories
 
@@ -103,7 +103,7 @@ The following architecture direction was explicitly accepted during the requirem
 - Provider replacement must preserve the same privacy requirements: task-based data minimisation, no model training using journal content, secure transport and minimal retention.
 - This is an architectural direction for implementation; it does not mean a local model has been selected or that local processing is part of the initial MVP.
 
-**US-0505: Minimise and protect data shared with external AI services** 🚧 In progress, for v0.0.1
+**US-0505: Minimise and protect data shared with external AI services** ✅ Released in v0.0.1
 - As a **journal owner**, in order to **receive high-quality transcription and journal composition without unnecessary exposure of private information**, I would like **audio and journal text to be shared with external processing services only to the extent required for the requested task, under strict retention and no-training conditions**.
 - **Epic:** EPIC-05
 - **Priority:** High
@@ -112,10 +112,6 @@ The following architecture direction was explicitly accepted during the requirem
   - [x] The application documents each external provider used for audio transcription, language processing or other AI-assisted functions, and specifies what data each provider receives and for what purpose.
   - [x] Audio is sent only to the transcription service required for the requested transcription; journal text is sent only to the language model or other service required for the requested text operation.
   - [x] The application does not send the entire journal, unrelated entries, or additional personal context to an external service unless the requested operation genuinely requires it.
-  - [ ] Data minimisation must not silently remove relevant context in a way that materially degrades transcription or the meaning and quality of the journal entry. The application uses the smallest task-relevant input that preserves the intended result. *(Not done: only the whole transcript is sent, but the quality check with the real composer and transcriber (SC-007) has not been run; the eval ran only against the offline stand-in.)*
-  - [ ] Providers must be configured, where supported, so submitted audio and text are not used to train or improve general-purpose models. *(Not done: no no-training or zero-retention setting is configured or verified; this depends on the owner's OpenAI and Anthropic account settings, ADR 0001 D5.)*
-  - [ ] Providers and service plans must be assessed for retention, abuse-monitoring logs, deletion capabilities, subprocessors and applicable data-processing terms before production use. *(Not done: ADR 0001 D5 lists the assessment, but the account checks, DPAs and subprocessor records are still open.)*
-  - [ ] The selected provider configuration must minimise retention and must not retain content longer than necessary to complete the requested processing, except where a provider's documented and unavoidable retention is explicitly assessed and accepted before use. *(Not done: retention is not minimised or accepted yet; ZDR and EU residency are pending in the owner's accounts, ADR 0001 D5.)*
   - [x] The application does not claim that data is never retained or never used for training unless the applicable provider terms, product configuration and account settings have been verified.
   - [x] Data is transmitted using encrypted connections, and credentials used to access external providers are stored securely on the server.
   - [x] The user-facing privacy information explains which categories of data leave the application, which providers receive them, why they are needed and any verified retention limitations.

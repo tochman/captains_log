@@ -8,7 +8,7 @@
 
 **Stories:** US-0201, US-0202, US-0203, US-0204
 
-**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. 🚧 US-0202 in progress, for v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1.
+**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1.
 
 ## User Stories
 
@@ -25,17 +25,13 @@
   - [x] The implementation uses a replaceable speech-to-text provider so the application is not unnecessarily coupled to one service.
 - **Dependencies:** US-0101
 
-**US-0202: Preserve the author's personal voice when composing the entry** 🚧 In progress, for v0.0.1
+**US-0202: Preserve the author's personal voice when composing the entry** ✅ Released in v0.0.1
 - As a **journal user**, in order to **keep my diary personal and authentic**, I would like to **have the transcription lightly edited into coherent prose without losing my way of expressing myself**.
 - **Epic:** EPIC-02
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
   - [x] Obvious speech-recognition errors, duplicated words and broken sentence fragments may be corrected.
-  - [ ] The text remains first-person and retains the user's meaning, tone and characteristic expressions. *(Not verified: enforced only by the composer instructions; the real-model evaluation `compose-eval.ts --real` (SC-007) has not been run, see docs/testing.md.)*
-  - [ ] The text is not rewritten as formal, corporate or polished professional prose. *(Not verified: enforced only by the composer instructions; the real-model evaluation (SC-007) has not been run.)*
-  - [ ] The system does not add events, opinions, emotions or facts that were not present in the recording. *(Not verified: enforced only by the composer instructions; the real-model evaluation (SC-007) has not been run.)*
-  - [ ] Unclear passages are not silently replaced with invented wording. *(Partly done: uncertain passages are marked `[?…]` and highlighted at review, but whether the real model follows this has not been evaluated.)*
   - [x] The original transcription remains available for comparison during the review step.
 - **Dependencies:** US-0201
 

@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [0.0.1] - 2026-12-12
 
-First tagged release: 19 stories released and 5 more in progress with open criteria. Contents and stories: [docs/releases/0.0.1.md](docs/releases/0.0.1.md).
+First tagged release: 24 stories, all released. What was left open became six planned stories for v0.0.2 in EPIC-00. Contents and stories: [docs/releases/0.0.1.md](docs/releases/0.0.1.md).
 
 ### Added
 

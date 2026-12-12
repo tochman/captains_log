@@ -17,6 +17,14 @@ describe('retry policy (FR-035)', () => {
     expect(afterFailure({ attemptCount: 6 }, 'TRANSIENT', NOW)).toEqual({ kind: 'needs-action', lastFailure: 'RETRIES_EXHAUSTED' });
   });
 
+  it('waits at least as long as the provider asked (Retry-After), never less than the backoff (FR-035)', () => {
+    const wait = (n: number, retryAfterMs?: number) => (afterFailure({ attemptCount: n }, 'TRANSIENT', NOW, retryAfterMs) as { patch: { nextAttemptAt: string } }).patch.nextAttemptAt;
+    expect(wait(0, 5 * 60_000)).toBe(at(5)); // asked for 5 min, backoff is 1
+    expect(wait(2, 60_000)).toBe(at(5)); // asked for 1 min, backoff is 5: the longer wins
+    expect(wait(0, undefined)).toBe(at(1));
+    expect(wait(0, 0)).toBe(at(1));
+  });
+
   it('never schedules non-transient failures', () => {
     for (const k of ['QUOTA_EXHAUSTED', 'AUTH_REVOKED', 'PERMISSION_DENIED', 'UNKNOWN'] as const) {
       expect(afterFailure({ attemptCount: 0 }, k, NOW)).toEqual({ kind: 'needs-action', lastFailure: k });

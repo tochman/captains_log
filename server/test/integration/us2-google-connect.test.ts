@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildTestServer, OWNER_SUB, PUBLIC_URL } from '../helpers/test-server';
 import { REQUIRED_SCOPES } from '../../src/auth/google-connection';
+import { ProviderError } from '../../src/errors';
 
 type S = Awaited<ReturnType<typeof buildTestServer>>;
 const ID = '12121212-1212-4212-8212-121212121212';
@@ -16,7 +17,7 @@ async function connect(s: S, o: { sub?: string; scopes?: string[] } = {}) {
 const tokenRow = (s: S) => s.db.prepare('SELECT * FROM google_connection').get() as Record<string, unknown>;
 
 describe('US2 Google connection (FR-004…FR-007)', () => {
-  it('requests exactly drive.file + openid email, incrementally', async () => {
+  it('requests exactly drive.file + openid (no email), incrementally', async () => {
     const s = await buildTestServer({ connected: false });
     const { url } = await connect(s);
     expect(new URL(url).searchParams.get('scope')!.split(' ').sort()).toEqual([...REQUIRED_SCOPES].sort());
@@ -45,7 +46,10 @@ describe('US2 Google connection (FR-004…FR-007)', () => {
     expect(extra.res.headers.location).toBe(`${PUBLIC_URL}/app/oauth-return?google=error`);
     expect(s.google.revokeCalls).toHaveLength(1);
     expect(tokenRow(s).status).toBe('NOT_CONNECTED');
-    const missing = await connect(s, { scopes: ['openid', 'email'] });
+    const withEmail = await connect(s, { scopes: [...REQUIRED_SCOPES, 'email'] }); // the account email is not needed (FR-005)
+    expect(withEmail.res.headers.location).toBe(`${PUBLIC_URL}/app/oauth-return?google=error`);
+    expect(tokenRow(s).refresh_token_enc).toBeNull();
+    const missing = await connect(s, { scopes: ['openid'] });
     expect(missing.res.headers.location).toBe(`${PUBLIC_URL}/app/oauth-return?google=error`);
     expect(tokenRow(s).refresh_token_enc).toBeNull();
   });
@@ -121,5 +125,42 @@ describe('Google callback failure paths', () => {
     const state = async () => new URL((await s.app.inject({ method: 'POST', url: '/api/google/connect/start', headers: { cookie: s.cookie } })).json().url).searchParams.get('state')!;
     expect((await s.app.inject({ url: `/api/auth/google/callback?state=${await state()}` })).statusCode).toBe(400);
     expect((await s.app.inject({ url: `/api/auth/google/callback?code=bogus&state=${await state()}` })).statusCode).toBe(400);
+  });
+});
+
+describe('the app finds out when Google access was withdrawn (FR-007, US2 scenario 4)', () => {
+  const me = async (s: S) => (await s.app.inject({ url: '/api/me', headers: { cookie: s.cookie } })).json();
+
+  it('shows a grant the owner revoked in Google as REVOKED as soon as the app opens, before anything is recorded', async () => {
+    const s = await buildTestServer();
+    expect((await me(s)).google.status).toBe('CONNECTED');
+    s.clock.advance(6 * 60_000);
+    await s.google.oauth.revoke('rt-seeded'); // the owner removes the app in their Google account settings
+    expect((await me(s)).google.status).toBe('REVOKED');
+    expect(tokenRow(s).status).toBe('REVOKED');
+  });
+
+  it('keeps CONNECTED when Google cannot be reached: a network error is not a revocation', async () => {
+    const s = await buildTestServer();
+    s.google.oauth.refreshAccessToken = async () => {
+      throw new ProviderError('TRANSIENT');
+    };
+    expect((await me(s)).google.status).toBe('CONNECTED');
+  });
+
+  it('asks Google at most once every five minutes', async () => {
+    const s = await buildTestServer();
+    const original = s.google.oauth.refreshAccessToken.bind(s.google.oauth);
+    let asked = 0;
+    s.google.oauth.refreshAccessToken = async (rt) => {
+      asked++;
+      return original(rt);
+    };
+    await me(s);
+    await me(s);
+    expect(asked).toBe(1);
+    s.clock.advance(5 * 60_000 + 1);
+    await me(s);
+    expect(asked).toBe(2);
   });
 });

@@ -62,7 +62,11 @@ export function createRecorder(deps: RecorderDeps) {
     active = null;
     deps.clearTimer(a.timer);
     a.unsubscribe();
-    a.meter?.close();
+    try {
+      a.meter?.close();
+    } catch {
+      // A meter that is already dead must not lose the recording.
+    }
     a.stream.getTracks().forEach((t) => t.stop());
     return a;
   }
@@ -80,12 +84,19 @@ export function createRecorder(deps: RecorderDeps) {
   return {
     state: () => (active ? ('recording' as const) : ('idle' as const)),
     /** Live microphone level, 0–1; 0 when not recording or no meter is available. */
-    level: () => active?.meter?.level() ?? 0,
+    level: () => {
+      try {
+        return active?.meter?.level() ?? 0;
+      } catch {
+        return 0; // the waveform stops; the recording is unaffected (FR-009a)
+      }
+    },
     on<E extends keyof typeof handlers>(event: E, cb: NonNullable<(typeof handlers)[E]>) {
       handlers[event] = cb;
     },
     /** The microphone is requested here, on the first record press, never earlier (FR-009). */
     async start() {
+      if (active) return; // already recording: a second stream would leak the first and break its timer
       let stream: MediaStream;
       try {
         stream = await deps.getUserMedia({ audio: true });
@@ -95,6 +106,20 @@ export function createRecorder(deps: RecorderDeps) {
       const mr = deps.createMediaRecorder(stream);
       const chunks: Blob[] = [];
       mr.ondataavailable = (e) => chunks.push(e.data);
+      // Anything that ends this recording other than the owner stopping it: never reported as captured (FR-010).
+      const interrupt = () => {
+        if (active?.mr !== mr) return; // already stopped or interrupted: one report only
+        const a = end();
+        a.mr.onstop = null;
+        try {
+          a.mr.stop();
+        } catch {
+          // Already inactive.
+        }
+        handlers.interrupted?.();
+      };
+      mr.onerror = interrupt;
+      for (const track of stream.getTracks()) track.onended = interrupt; // the microphone was taken (a call, another app)
       active = {
         mr,
         stream,
@@ -103,13 +128,7 @@ export function createRecorder(deps: RecorderDeps) {
         meter: startMeter(stream),
         timer: deps.setTimer(() => void stop().then((r) => handlers.limit?.(r)), RECORDING_LIMIT_MS),
         // Backgrounding mid-recording discards the partial audio; it is never reported as captured.
-        unsubscribe: deps.onAppBackground(() => {
-          if (!active) return;
-          const a = end();
-          a.mr.onstop = null;
-          a.mr.stop();
-          handlers.interrupted?.();
-        }),
+        unsubscribe: deps.onAppBackground(interrupt),
       };
       mr.start();
     },

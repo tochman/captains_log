@@ -81,7 +81,7 @@ export async function composeApp(config: Config, opts: { logger?: Logger } = {})
       registerItemRoutes(a, pipeline);
       registerPrivacyRoutes(a, config.providers);
       registerAssetLinksRoutes(a, config.androidCertSha256);
-      registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id) });
+      registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id), journalLock: pipeline.journalLock });
       if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
     },
   });

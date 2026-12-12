@@ -6,8 +6,11 @@ const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
-// Google reports the `email` scope by its long name.
-const SCOPE_ALIASES: Record<string, string> = { 'https://www.googleapis.com/auth/userinfo.email': 'email' };
+// Google reports the basic scopes by their long names.
+const SCOPE_ALIASES: Record<string, string> = {
+  'https://www.googleapis.com/auth/userinfo.email': 'email',
+  'https://www.googleapis.com/auth/userinfo.profile': 'profile',
+};
 
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 

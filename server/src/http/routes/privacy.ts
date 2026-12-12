@@ -8,7 +8,7 @@ const BASE = [
   {
     role: 'SIGN_IN',
     provider: 'Google sign-in',
-    receives: 'Your sign-in request. Google returns your account ID, email address and display name.',
+    receives: 'Your sign-in request. Google returns your account ID and display name.',
     purpose: 'Checking that you are the owner of this journal, and showing your name in the header.',
     retention:
       'Google keeps sign-in records under your Google account’s terms. Captain’s Log keeps your account ID, and your display name only until you sign out or the session ends.',
@@ -52,10 +52,11 @@ const VENDOR = [
   {
     role: 'COMPOSITION',
     provider: 'Anthropic (Claude API)',
-    receives: 'The transcription of each recording, with fixed editing instructions. No other journal content.',
+    receives:
+      'The transcription of each recording, with fixed editing instructions. No other journal content. If the model declines a request, the same text and instructions may be sent once to a second Claude model, and nothing else.',
     purpose: 'Lightly tidying the text in your own voice for you to review.',
     retention:
-      'May be processed and stored outside the EU: Anthropic offers no EU-only option. Governed by Anthropic’s commercial terms and this account’s settings, which are not yet confirmed.',
+      'May be processed and stored outside the EU: Anthropic offers no EU-only option. Governed by Anthropic’s commercial terms and this account’s settings, which are not yet confirmed, and the same applies to the second model.',
   },
 ];
 

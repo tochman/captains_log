@@ -12,6 +12,19 @@ describe('Android manifest', () => {
     expect(main).toContain(`<uses-permission android:name="android.permission.${p}" />`);
   });
 
+  it('registers the verified App Link for the sign-in return: https, the server host, only /app/oauth-return (T067, R1)', () => {
+    const filters = [...main.matchAll(/<intent-filter android:autoVerify="true">([\s\S]*?)<\/intent-filter>/g)].map((m) => m[1]!);
+    expect(filters).toHaveLength(1);
+    const filter = filters[0]!;
+    expect(filter).toContain('android.intent.action.VIEW');
+    expect(filter).toContain('android.intent.category.BROWSABLE');
+    expect(filter).toContain('android.intent.category.DEFAULT');
+    expect(filter).toMatch(/android:scheme="https"/);
+    expect(filter).toContain('android:host="${appLinkHost}"'); // set at build time: -PappLinkHost=<server host>
+    expect(filter).toContain('android:path="/app/oauth-return"');
+    expect(filter).not.toMatch(/pathPrefix|pathPattern|android:scheme="http"/); // nothing wider than the one path
+  });
+
   it('locks the app to portrait (owner, 2026-12-12)', () => {
     const activity = main.match(/<activity\b[^>]*android:name="\.MainActivity"[^>]*>/)?.[0] ?? '';
     expect(activity).toContain('android:screenOrientation="portrait"');

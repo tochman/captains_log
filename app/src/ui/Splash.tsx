@@ -4,11 +4,12 @@ import { Mark } from './Mark';
 /**
  * Long enough to be seen. On a real phone the session check settles before the WebView has even
  * painted, so a splash without a minimum was never visible (found on a device, 2026-12-11).
- * Shorter than Thadeus's 2.5 s so the record action is reachable quickly (CLAUDE.md §9).
+ * Kept short (0.8 s to 2 s, owner decision 2026-12-12, spec FR-008) so the record control is
+ * reachable quickly.
  */
-export const SPLASH_MIN_MS = 1500;
+export const SPLASH_MIN_MS = 800;
 /** Upper bound when the server is slow: the app's own loading states take over after this. */
-export const SPLASH_MAX_MS = 3000;
+export const SPLASH_MAX_MS = 2000;
 export const SPLASH_FADE_MS = 250;
 
 /**

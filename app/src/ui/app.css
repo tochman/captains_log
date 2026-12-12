@@ -75,7 +75,10 @@
   font-size: 0.9375rem; line-height: 1.4; /* body text, sized for a phone */
   padding: 0.5rem 0.6rem 0.5rem 0.7rem; background: var(--cl-canvas); border-radius: 18px 0 0 18px;
 }
-.cl-main > * { flex: none; }
+.cl-main > *, .cl-slot > * { flex: none; }
+/* A screen's own slot adds no box: its parts lay out in .cl-main as if they were its children. */
+.cl-slot { display: contents; }
+.cl-slot[hidden] { display: none; }
 
 /* Screen title tab ("TODAY", "REVIEW ENTRY") */
 .cl-screen-title {
@@ -109,6 +112,8 @@
   background: var(--cl-panel); border: 1px solid var(--cl-segment); color: var(--cl-text); font-size: 0.85rem; line-height: 1.3;
 }
 .cl-notice p { margin: 0; }
+.cl-notice--action { flex-wrap: wrap; border-radius: 14px; padding: 0.5rem 0.75rem; }
+.cl-notice--action .lcars-button { flex: 1 1 auto; }
 .cl-notice > span {
   flex: none; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%;
   background: var(--cl-segment); color: var(--cl-canvas); font-weight: 700;
@@ -126,7 +131,7 @@
 .cl-nav__item[aria-current='page'] { background: var(--cl-accent); color: var(--cl-canvas); }
 
 /* Record stage: fills the height left over, so the record control is as large as fits */
-.cl-main > .cl-stage { flex: 1 1 auto; }
+.cl-main > .cl-stage, .cl-slot > .cl-stage { flex: 1 1 auto; }
 .cl-stage {
   min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;
   padding: 0.9rem 0.9rem 1rem; text-align: center;
@@ -164,8 +169,6 @@
 @keyframes cl-spin { to { transform: rotate(360deg); } }
 @media (max-height: 700px) { .cl-stage__hint { display: none; } }
 
-/* Status strip under the stage: the destination */
-.cl-strip { display: grid; gap: 0.5rem; }
 [data-ok='true'] { color: var(--cl-ok); }
 
 /* Playback of a recording kept on the phone */
@@ -194,7 +197,7 @@
 /* Review: only the draft being saved is editable; the original is folded away, read-only */
 .cl-accordion { border: 1px solid var(--cl-frame-dim); border-radius: 14px; background: var(--cl-panel); }
 .cl-accordion summary {
-  padding: 0.7rem 0.9rem; cursor: pointer;
+  padding: 0.75rem 0.9rem; min-height: 48px; cursor: pointer;
   font-family: var(--cl-font-display); text-transform: uppercase; letter-spacing: 0.04em;
 }
 .cl-accordion summary::marker { color: var(--cl-accent); }
@@ -236,7 +239,7 @@
 .cl-privacy details { border-bottom: 1px solid var(--cl-frame-dim); padding: 0.25rem 0; }
 .cl-privacy details:last-child { border-bottom: 0; }
 .cl-privacy summary {
-  padding: 0.6rem 0; cursor: pointer; /* list-item keeps the disclosure marker; ≥ 44 px tall */
+  padding: 0.75rem 0; min-height: 48px; cursor: pointer; /* list-item keeps the disclosure marker; at least 48 px tall */
   font-family: var(--cl-font-display); text-transform: uppercase; letter-spacing: 0.04em;
 }
 .cl-privacy summary::marker { color: var(--cl-accent); }
@@ -245,7 +248,7 @@
 /* The Google notice is redundant on Settings, where the connect action is */
 .cl-shell[data-screen='settings'] .cl-notice { display: none; }
 
-/* Startup splash (Thadeus style; at least 1.5 s, then until the session check settles, max 3 s) */
+/* Startup splash (Thadeus style; at least 0.8 s, then until the session check settles, max 2 s) */
 .cl-splash {
   position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; gap: 6px;
   background: var(--cl-canvas);

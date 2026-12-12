@@ -28,7 +28,12 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | – | Required with `PROVIDERS=vendor`; server-side only |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Set to `https://eu.api.openai.com/v1` with a Europe-region OpenAI project (must be `https://`) |
 | `TRANSCRIBE_MODEL` / `COMPOSE_MODEL` | `gpt-transcribe` / `claude-opus-5-5` | Model overrides. Anthropic Covered Models (Fable, Mythos) are refused because they require 30-day retention |
-| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model; `google` (Drive/Docs) arrives with T091 and is refused until then |
+| `JOURNAL_STORE` | `fake` | `fake` uses the in-memory Docs model (development and tests); `google` uses Drive and Docs and needs Google credentials. **Production requires `google`** |
+| `OWNER_GOOGLE_SUB` | – (required) | The numeric Google account ID of the one allowed owner. Not an email or client ID (deploy/SETUP-GUIDE.md Part 8) |
+| `BLOB_KEY` | – (required) | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts retained audio and text and the Google token; keep an offline copy |
+| `OWNER_TIMEZONE` | `Europe/Stockholm` | IANA zone that seeds the manifest at first setup; the manifest's zone decides afterwards, and a difference is logged as a content-free warning |
+| `DATA_DIR` | `./data` | Where the SQLite file and encrypted blobs live (`/data` in the container, on the Hetzner Volume) |
+| `ANDROID_CERT_SHA256` | – | Release signing certificate fingerprint(s), comma-separated, served in `/.well-known/assetlinks.json`. Required in production |
 | `FAKE_FAIL` | – | Comma-separated fault injection for fakes, e.g. `stt:transient:2`, `stt:quota`, `llm:transient:1`, `docs:lost-confirmation`, `docs:changed-by-other` |
 | `PENDING_GRACE_DAYS` | `7` | Days after the day-30 notice before an unresolved pending item is deleted (FR-034) |
 | `NODE_ENV` | `development` | `production` requires an `https://` `PUBLIC_URL` and Google credentials, refuses plain HTTP (308) and sends HSTS |
@@ -74,7 +79,7 @@ Owner feedback: the name in the header broke as "THOMA / S", and several things 
 
 Fixed (tests in `app/test/ui/phone-fit.test.ts`): the owner name has its own line under the title; type is sized for the phone (title 5.8 vw up to 2 rem, screen titles 1.3 rem, body 0.9375 rem, buttons 1 rem, nav 52 px); button labels wrap only between words; the main action takes the room its label needs. Every button stays at least 48 px tall. Rechecked on the phone: Record, Journal and Settings, all in portrait.
 
-Portrait lock: `android:screenOrientation="portrait"` on the main activity (`manifest.test.ts`). Checked on the A56 by forcing the system to landscape (`settings put system user_rotation 1` with auto-rotate off): the window stayed at `ROTATION_0`; the settings were restored afterwards. **Not checked on a tablet.** Android 16 ignores the lock on screens of 600 dp or wider for apps that target API 36 (T164); the Tab A9+ in use runs Android 15.
+Portrait lock: `android:screenOrientation="portrait"` on the main activity (`manifest.test.ts`). Checked on the A56 by forcing the system to landscape (`settings put system user_rotation 1` with auto-rotate off): the window stayed at `ROTATION_0`; the settings were restored afterwards. Checked the same way on the Galaxy Tab A9+ (Android 15, 1200×1920, 2026-12-12, version 1.4): with landscape forced the window stayed portrait, and Record, Journal and the header looked right. **Not checked on Android 16 tablets**, which ignore the lock on screens of 600 dp or wider for apps that target API 36 (T164).
 
 ## Layout and accessibility checks (US6, T097)
 
@@ -183,7 +188,7 @@ Verified on the device:
 The Auctum mark is the same geometry as the Thadeus app. It appears in four places:
 - the launcher icon (adaptive, with a themed-icon layer);
 - Android's launch screen;
-- the in-app splash (at least 1.5 s, then until the session check settles, at most 3 s);
+- the in-app splash (at least 1.5 s then; since 2026-12-12 at least 0.8 s, then until the session check settles, at most 2 s: owner decision, spec FR-008);
 - the LCARS header.
 
 I filmed a cold start from the launcher with `adb shell screenrecord`. The sequence is the mark on the dark canvas, then the splash, then the app, with no white or black flash. Two defects showed up only on the device:

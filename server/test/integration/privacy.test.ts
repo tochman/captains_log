@@ -38,6 +38,19 @@ describe('privacy list with the real providers (D5)', () => {
     expect(byRole('COMPOSITION').receives).toMatch(/no other journal/i);
   });
 
+  it('does not claim to receive the account email, which is no longer asked for', () => {
+    expect(byRole('SIGN_IN').receives).not.toMatch(/e-?mail/i);
+    expect(byRole('SIGN_IN').receives).toMatch(/account ID/i);
+  });
+
+  it('says that a declined request may be re-run once on a second Claude model, with the same text and nothing else (FR-045, ADR 0001 D5)', () => {
+    const composition = byRole('COMPOSITION');
+    expect(composition.receives).toMatch(/declines/i);
+    expect(composition.receives).toMatch(/second Claude model/i);
+    expect(composition.receives).toMatch(/same (text|transcription)/i);
+    expect(composition.retention).toMatch(/second model/i); // the same terms and the same open questions apply to it
+  });
+
   it('says plainly that composition is processed outside the EU', () => {
     expect(byRole('COMPOSITION').retention).toMatch(/outside the EU/i);
   });

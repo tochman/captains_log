@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { ItemStatus, PendingStage, ReviewPayload } from '@captains-log/shared';
+import { FAILURE_MESSAGES, type ItemStatus, type PendingStage, type ReviewPayload } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import type { Recorder, Recording, RecorderFailure } from '../capture/recorder';
 import { Button } from '../ui/Button';
@@ -10,8 +10,11 @@ import { ScreenTitle } from '../ui/ScreenTitle';
 import { StatusBadge, type StatusState } from '../ui/StatusBadge';
 
 type Api = Pick<ApiClient, 'uploadAudio' | 'getItem' | 'getReview' | 'approve' | 'discard'>;
-type Local = {
+export type Local = {
+  /** Queue for upload (the owner submitted it). */
   saveLocal: (id: string, a: Blob) => Promise<void>;
+  /** Keep a recording that was just stopped, before the owner chooses to submit or discard it. */
+  holdLocal: (id: string, a: Blob) => Promise<void>;
   /** The server has it: keep the phone copy for playback until saved or discarded. */
   markReceived: (id: string) => Promise<void>;
   loadLocal: (id: string) => Promise<Blob | null>;
@@ -23,6 +26,8 @@ type Phase =
   | { name: 'recording' }
   | { name: 'stopped'; rec: Recording; note?: string }
   | { name: 'processing'; id: string }
+  | { name: 'silent'; id: string }
+  | { name: 'offline'; id: string; saving: boolean }
   | { name: 'review'; review: ReviewPayload }
   | { name: 'saving'; id: string };
 
@@ -33,13 +38,15 @@ const MIC_MESSAGES: Record<RecorderFailure, string> = {
   failed: 'Recording could not start. Please try again.',
 };
 const NEEDS_ACTION =
-  'This entry could not be finished right now. It is kept safely and you can retry it from Pending.';
+  'This entry could not be finished right now. It is kept safely and you can retry it from Journal.';
 
 const STATUS: Record<Phase['name'], [StatusState, string]> = {
   idle: ['idle', 'Ready to record'],
   recording: ['recording', 'Recording'],
   stopped: ['idle', 'Recording stopped'],
   processing: ['processing', 'Transcribing and composing'],
+  silent: ['attention', 'Nothing was heard'],
+  offline: ['attention', 'Waiting for the connection'],
   review: ['review', 'Ready for review'],
   saving: ['saving', 'Saving'],
 };
@@ -70,6 +77,8 @@ export function JournalFlow({
   pollMs = 1500,
   resumeId,
   openAppSettings,
+  onItemsChanged,
+  onLocalChanged,
 }: {
   api: Api;
   recorder: Recorder;
@@ -79,6 +88,10 @@ export function JournalFlow({
   resumeId?: string;
   /** Opens this app's page in the system settings (Android); not offered where it is not given. */
   openAppSettings?: () => Promise<void>;
+  /** An entry stopped being pending (saved or discarded): the device reminders for it must go (FR-034). */
+  onItemsChanged?: () => void;
+  /** Recordings on the phone changed (held, queued, received, deleted): counts and lists need a refresh. */
+  onLocalChanged?: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>(
     resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' },
@@ -98,13 +111,14 @@ export function JournalFlow({
       setError('Recording was interrupted and was not saved. Tap to record again.');
       setPhase({ name: 'idle' });
     });
-    recorder.on('limit', (rec) =>
+    recorder.on('limit', (rec) => {
+      void hold(rec);
       setPhase({
         name: 'stopped',
         rec,
         note: 'Recording stopped at the 10-minute limit. You can submit it now.',
-      }),
-    );
+      });
+    });
     return () => {
       alive.current = false;
     };
@@ -127,6 +141,9 @@ export function JournalFlow({
       await fn();
     } catch (e) {
       setError(errorText(e));
+      // A check that fails while an entry is being worked on must not leave a spinner with no way
+      // forward: the entry is safe on the server, and the owner can check again.
+      setPhase((p) => (p.name === 'processing' || p.name === 'saving' ? { name: 'offline', id: p.id, saving: p.name === 'saving' } : p));
     } finally {
       busy.current = false;
     }
@@ -145,15 +162,32 @@ export function JournalFlow({
       }
     });
 
-  const stop = () => guarded(async () => setPhase({ name: 'stopped', rec: await recorder.stop() }));
+  /** Written to storage at stop so it survives the app closing; if that fails it still lives in memory. */
+  async function hold(rec: Recording) {
+    try {
+      await local.holdLocal(rec.id, rec.audio);
+      onLocalChanged?.();
+    } catch {
+      // Not stored: the owner can still submit or discard it from here.
+    }
+  }
+
+  const stop = () =>
+    guarded(async () => {
+      const rec = await recorder.stop();
+      await hold(rec);
+      setPhase({ name: 'stopped', rec });
+    });
 
   async function toReview(id: string) {
     setPhase({ name: 'processing', id });
     const s = await poll(id, ['AWAITING_TRANSCRIPTION', 'AWAITING_COMPOSITION']);
     if (!s) return;
     if (s.stage !== 'READY_FOR_REVIEW') {
+      // Silence: a retry cannot help, so offer to start over instead of "kept for a retry".
+      if (s.lastFailure === 'EMPTY_TRANSCRIPT') return setPhase({ name: 'silent', id });
       setPhase({ name: 'idle' });
-      setError(NEEDS_ACTION);
+      setError(s.lastFailure ? `${FAILURE_MESSAGES[s.lastFailure]} ${NEEDS_ACTION}` : NEEDS_ACTION);
       return;
     }
     const review = await api.getReview(id);
@@ -165,8 +199,10 @@ export function JournalFlow({
   const submit = (rec: Recording) =>
     guarded(async () => {
       await local.saveLocal(rec.id, rec.audio);
+      onLocalChanged?.(); // out of the held folder, into the upload queue
       await api.uploadAudio(rec.id, rec.audio);
       await local.markReceived(rec.id); // the server has it; kept on the phone for playback
+      onLocalChanged?.();
       await toReview(rec.id);
     });
 
@@ -174,18 +210,23 @@ export function JournalFlow({
     if (resumeId) void guarded(() => toReview(resumeId));
   }, [resumeId]); // run once for the item being resumed
 
+  async function waitForSave(id: string) {
+    setPhase({ name: 'saving', id });
+    const s = await poll(id, ['AWAITING_SAVE']);
+    if (!s) return;
+    if (s.stage === 'SAVED') {
+      await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
+      onItemsChanged?.();
+      return setPhase({ name: 'idle', saved: true });
+    }
+    setPhase({ name: 'idle' });
+    setError(NEEDS_ACTION);
+  }
+
   const approve = (id: string) =>
     guarded(async () => {
       await api.approve(id, draft);
-      setPhase({ name: 'saving', id });
-      const s = await poll(id, ['AWAITING_SAVE']);
-      if (!s) return;
-      if (s.stage === 'SAVED') {
-        await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
-        return setPhase({ name: 'idle', saved: true });
-      }
-      setPhase({ name: 'idle' });
-      setError(NEEDS_ACTION);
+      await waitForSave(id);
     });
 
   const [state, label] =
@@ -249,6 +290,7 @@ export function JournalFlow({
                 guarded(async () => {
                   await api.discard(id);
                   await local.deleteLocal(id);
+                  onItemsChanged?.();
                   setConfirmDiscard(false);
                   setPhase({ name: 'idle' });
                 })
@@ -312,11 +354,38 @@ export function JournalFlow({
               onClick={() =>
                 guarded(async () => {
                   await local.deleteLocal(phase.rec.id);
+                  onLocalChanged?.();
                   setPhase({ name: 'idle' });
                 })
               }
             >
               Discard recording
+            </Button>
+          </div>
+        )}
+        {phase.name === 'silent' && (
+          <div className="cl-stage__choices">
+            <p>{FAILURE_MESSAGES.EMPTY_TRANSCRIPT}</p>
+            <Button
+              variant="primary"
+              onClick={() =>
+                guarded(async () => {
+                  await api.discard(phase.id);
+                  await local.deleteLocal(phase.id);
+                  onItemsChanged?.();
+                  setPhase({ name: 'idle' });
+                })
+              }
+            >
+              Discard and record again
+            </Button>
+          </div>
+        )}
+        {phase.name === 'offline' && (
+          <div className="cl-stage__choices">
+            <p>Your entry is safe. Check the connection, then try again.</p>
+            <Button variant="primary" onClick={() => guarded(() => (phase.saving ? waitForSave(phase.id) : toReview(phase.id)))}>
+              Try again
             </Button>
           </div>
         )}

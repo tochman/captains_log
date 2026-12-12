@@ -7,7 +7,7 @@ import { HttpError } from '../../errors';
 import { readCookie, SESSION_COOKIE } from '../app';
 
 // `profile` only for the display name in the header (owner decision, 2026-12-11).
-const SIGNIN_SCOPES = ['openid', 'email', 'profile'];
+const SIGNIN_SCOPES = ['openid', 'profile'];
 const STATE_TTL_MS = 10 * 60_000;
 const APP_CODE_TTL_MS = 60_000; // FR-003: the only credential ever in a URL, single-use, 60 s
 const SESSION_MAX_AGE_S = 90 * 86_400;

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -103,5 +104,45 @@ describe('display typeface', () => {
     const { join } = await import('node:path');
     const src = readFileSync(join(__dirname, '../src/App.tsx'), 'utf8');
     expect(src).toMatch(/import '@fontsource\/antonio\/(600|700)\.css'/);
+  });
+
+  describe('leaving the Record screen (FR-008, FR-010, FR-012; assessment finding)', () => {
+    it('keeps the Record screen and its state while another screen is shown, so a recording is never orphaned', async () => {
+      let mounts = 0;
+      function Record() {
+        const [taps, setTaps] = useState(0);
+        useState(() => void mounts++);
+        return <button onClick={() => setTaps(taps + 1)}>taps {taps}</button>;
+      }
+      render(<App screens={{ ...screens, record: Record }} />);
+      await userEvent.click(screen.getByRole('button', { name: 'taps 0' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Journal' }));
+      expect(screen.getByText('journal screen')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /taps/ })).toBeNull(); // hidden from the page and from assistive tech
+      await userEvent.click(screen.getByRole('button', { name: 'Record' }));
+      expect(screen.getByRole('button', { name: 'taps 1' })).toBeInTheDocument();
+      expect(mounts).toBe(1);
+    });
+
+    it('still builds Journal and Settings afresh on every visit, so their lists reload', async () => {
+      let journalMounts = 0;
+      function Journal() {
+        useState(() => void journalMounts++);
+        return <p>journal screen</p>;
+      }
+      render(<App screens={{ ...screens, journal: Journal }} />);
+      for (let visit = 1; visit <= 2; visit++) {
+        await userEvent.click(screen.getByRole('button', { name: 'Journal' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Record' }));
+        expect(journalMounts).toBe(visit);
+      }
+    });
+
+    it('does not leave the Record screen in the layout while it is hidden', async () => {
+      const { container } = render(<App screens={screens} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+      const slot = container.querySelector('.cl-slot')!;
+      expect(slot).toHaveAttribute('hidden');
+    });
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildTestServer, OWNER_SUB, PUBLIC_URL } from '../helpers/test-server';
+import { capturedLog } from '../setup/log-leak';
 
 type S = Awaited<ReturnType<typeof buildTestServer>>;
 
@@ -18,10 +19,10 @@ async function signinReturn(s: S, sub = OWNER_SUB, name?: string) {
 const codeFrom = (location: string) => new URL(location).searchParams.get('code')!;
 
 describe('US2 owner sign-in (FR-001…FR-003)', () => {
-  it('asks Google only for openid email profile (the name shown in the header), with state and S256 PKCE', async () => {
+  it('asks Google only for openid profile (the name shown in the header), with state and S256 PKCE', async () => {
     const s = await buildTestServer();
     const u = new URL(await startSignin(s));
-    expect(u.searchParams.get('scope')).toBe('openid email profile');
+    expect(u.searchParams.get('scope')).toBe('openid profile');
     expect(u.searchParams.get('code_challenge_method')).toBe('S256');
     expect(u.searchParams.get('state')!.length).toBeGreaterThanOrEqual(32);
     expect(u.searchParams.get('redirect_uri')).toBe(`${PUBLIC_URL}/api/auth/signin/callback`);
@@ -119,5 +120,23 @@ describe('production transport (FR-042)', () => {
     const secure = await s.app.inject({ url: '/api/me', headers: { 'x-forwarded-proto': 'https', cookie: s.cookie } });
     expect(secure.statusCode).toBe(200);
     expect(secure.headers['strict-transport-security']).toMatch(/max-age=\d+/);
+  });
+
+  it('never writes the authorisation code, the state, the exchange code or the session token to the log (FR-003, FR-043)', async () => {
+    const s = await buildTestServer();
+    const url = await startSignin(s);
+    const state = new URL(url).searchParams.get('state')!;
+    const query = s.google.consent(url, { sub: OWNER_SUB });
+    const googleCode = new URLSearchParams(query).get('code')!;
+    const back = await s.app.inject({ url: `/api/auth/signin/callback?${query}` });
+    const exchange = codeFrom(back.headers.location as string);
+    const session = await s.app.inject({ method: 'POST', url: '/api/auth/session', payload: { code: exchange } });
+    const token = /cl_session=([^;]+)/.exec(String(session.headers['set-cookie']))![1]!;
+    expect(session.statusCode).toBeLessThan(300);
+
+    const log = capturedLog.join('\n');
+    expect(log).toContain('/api/auth/signin/callback'); // the request was logged, as a route and a status only
+    for (const secret of [state, googleCode, exchange, token]) expect(log).not.toContain(secret);
+    expect(log).not.toMatch(/[?&]code=|[?&]state=/);
   });
 });

@@ -16,11 +16,20 @@ function setup(meta: { modifiedTime?: string; modifiedByOwner: boolean | null })
 const kind = (p: Promise<unknown>) => p.then(() => 'ok', (e) => e.kind);
 
 describe('revision trust (FR-040, FR-041)', () => {
-  it('an unchanged or never-trusted revision proceeds without asking Google', async () => {
+  it('an unchanged revision proceeds without asking Google', async () => {
     const s = setup({ modifiedByOwner: false });
     expect(await kind(s.trust.check(s.store, 'd1', 'rev-1', 'rev-1'))).toBe('ok');
-    expect(await kind(s.trust.check(s.store, 'd1', null, 'rev-9'))).toBe('ok');
     expect(s.getRevisionMetadata).not.toHaveBeenCalled();
+  });
+
+  it('a revision that was never trusted is not taken on faith: Google is asked who changed it last (FR-041)', async () => {
+    const byOwner = setup({ modifiedByOwner: true });
+    expect(await kind(byOwner.trust.check(byOwner.store, 'd1', null, 'rev-9'))).toBe('ok');
+    expect(byOwner.getRevisionMetadata).toHaveBeenCalledWith('d1');
+    const byOther = setup({ modifiedByOwner: false });
+    expect(await kind(byOther.trust.check(byOther.store, 'd1', null, 'rev-9'))).toBe('DOCUMENT_FLAGGED');
+    const unknown = setup({ modifiedByOwner: null });
+    expect(await kind(unknown.trust.check(unknown.store, 'd1', null, 'rev-9'))).toBe('DOCUMENT_FLAGGED');
   });
 
   it('a change by the owner proceeds', async () => {

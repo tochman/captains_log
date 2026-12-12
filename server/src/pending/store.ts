@@ -90,6 +90,10 @@ export function createPendingStore(db: Db, now: Clock, opts: { graceDays: number
     /** Items still in progress or waiting for the owner (not SAVED / DISCARDED / EXPIRED). */
     listActive: () =>
       db.prepare(`${SELECT} WHERE stage NOT IN ('SAVED', 'DISCARDED', 'EXPIRED') ORDER BY created_at`).all() as PendingItem[],
+    /** Remove an item that never got its audio (its retained-blob rows go with it). */
+    remove(id: string) {
+      db.prepare('DELETE FROM pending_items WHERE id = ?').run(id);
+    },
     /** Content-free tombstones older than `before` are deleted (research.md § retention). */
     purgeTombstones(before: Date) {
       db.prepare("DELETE FROM pending_items WHERE stage IN ('SAVED', 'DISCARDED', 'EXPIRED') AND stage_changed_at <= ?").run(before.toISOString());

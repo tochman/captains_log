@@ -36,7 +36,8 @@ export function insertRequests(plan: InsertPlan): object[] {
       });
     }
   }
-  const range = { startIndex: index, endIndex: index + lengthOf(plan.blocks) };
+  // After the text of an existing paragraph, the first inserted newline belongs to that paragraph: leave its style alone (FR-023).
+  const range = { startIndex: index + (plan.afterText ? 1 : 0), endIndex: index + lengthOf(plan.blocks) };
   requests.push({ updateParagraphStyle: { range, paragraphStyle: { namedStyleType: 'NORMAL_TEXT' }, fields: 'namedStyleType' } });
   requests.push({ updateTextStyle: { range, textStyle: {}, fields: 'bold,italic,underline,strikethrough,link' } });
   const { name, fromBlock, toBlock } = plan.operationRange;

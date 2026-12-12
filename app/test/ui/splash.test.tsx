@@ -62,7 +62,7 @@ describe('splash (Thadeus-style, short enough not to hold up recording)', () => 
   it('stays long enough to be seen even when the app is ready at once (found on a device)', () => {
     vi.useFakeTimers();
     const { container } = render(<Splash ready />);
-    expect(SPLASH_MIN_MS).toBeGreaterThanOrEqual(1000);
+    expect(SPLASH_MIN_MS).toBe(800); // long enough to be seen, short enough not to hold up the record control (FR-008)
     act(() => vi.advanceTimersByTime(SPLASH_MIN_MS - 1));
     expect(container.querySelector('.cl-splash')).not.toHaveClass('is-leaving');
     act(() => vi.advanceTimersByTime(1));
@@ -84,7 +84,7 @@ describe('splash (Thadeus-style, short enough not to hold up recording)', () => 
     vi.useFakeTimers();
     const { container } = render(<Splash ready={false} />);
     expect(SPLASH_MAX_MS).toBeGreaterThan(SPLASH_MIN_MS);
-    expect(SPLASH_MAX_MS).toBeLessThanOrEqual(3000);
+    expect(SPLASH_MAX_MS).toBe(2000); // FR-008: a splash of at most 2 seconds
     act(() => vi.advanceTimersByTime(SPLASH_MAX_MS - 1));
     expect(container.querySelector('.cl-splash')).not.toHaveClass('is-leaving');
     act(() => vi.advanceTimersByTime(1));

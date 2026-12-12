@@ -33,8 +33,6 @@ const listWords = (w: string[]) => (w.length > 1 ? `${w.slice(0, -1).join(', ')}
 export function Pending({
   api,
   onOpen,
-  localCount,
-  uploadLocal,
   syncReminders,
   audio,
   onLoaded,
@@ -42,8 +40,6 @@ export function Pending({
 }: {
   api: Api;
   onOpen: (id: string) => void;
-  localCount: number;
-  uploadLocal: () => Promise<unknown>;
   syncReminders: (items: PendingListItem[]) => Promise<{ enabled: boolean }>;
   /** Recordings kept on the phone until saved or discarded: playback and tidying. */
   audio?: {
@@ -62,7 +58,6 @@ export function Pending({
   loaded.current = onLoaded;
   const [items, setItems] = useState<PendingListItem[] | null>(null);
   const [kept, setKept] = useState<Set<string>>(new Set());
-  const [remindersOn, setRemindersOn] = useState(true);
   const [confirming, setConfirming] = useState<{ id: string; deletes: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,7 +76,7 @@ export function Pending({
         const list = await api.listItems();
         setItems(list);
         if (audio) setKept(new Set(await audio.kept(list.map((i) => i.id))));
-        setRemindersOn((await syncReminders(list)).enabled);
+        await syncReminders(list); // schedules the device reminders; whether they can reach the owner is shown by the shell
         loaded.current?.();
       }),
     [api, guard, syncReminders, audio],
@@ -100,12 +95,6 @@ export function Pending({
         <p role="alert" className="cl-error">
           {error}
         </p>
-      )}
-      {!remindersOn && <p className="cl-banner">Reminders are off. Allow notifications for Captain’s Log in Settings to be reminded about waiting entries.</p>}
-      {localCount > 0 && (
-        <Button variant="primary" onClick={() => guard(async () => (await uploadLocal(), await load()))}>
-          {`Upload ${localCount} recording${localCount > 1 ? 's' : ''}`}
-        </Button>
       )}
       <Panel title="Pending entries" icon="clock" tone={count ? 'attention' : undefined} className="cl-pending-panel">
         {count > 0 && <span className="cl-panel-count">{count === 1 ? '1 item' : `${count} items`}</span>}

@@ -88,6 +88,12 @@ describe('sizes for a phone (owner, 2026-12-12)', () => {
     expect(detail).not.toMatch(/white-space:\s*nowrap/);
   });
 
+  it('gives the folding rows (original transcription, privacy providers) a 48 px touch target (FR-048)', () => {
+    for (const selector of ['.cl-accordion summary', '.cl-privacy summary']) {
+      expect(rule(selector), selector).toMatch(/min-height:\s*48px/);
+    }
+  });
+
   it('keeps every button and the playback toggle at least 48 px tall', () => {
     expect(rule('.lcars-button')).toMatch(/min-height:\s*48px/);
     expect(rule('.cl-playback__toggle')).toMatch(/min-height:\s*48px/);

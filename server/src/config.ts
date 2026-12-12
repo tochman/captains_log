@@ -15,7 +15,8 @@ const schema = z.object({
     .string()
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
   OWNER_TIMEZONE: z.string().default('Europe/Stockholm').refine(isIanaZone, 'must be an IANA zone'),
-  PENDING_GRACE_DAYS: z.coerce.number().int().min(0).default(7),
+  // At least one day: with none, deletion would coincide with the day-30 notice (FR-034). An empty value coerces to 0 and is refused.
+  PENDING_GRACE_DAYS: z.coerce.number().int().min(1).default(7),
   DATA_DIR: z.string().default('./data'),
   PROVIDERS: z.enum(['fake', 'vendor']).default('fake'),
   OPENAI_API_KEY: z.string().min(1).optional(),
@@ -45,6 +46,8 @@ const schema = z.object({
     if (e.PROVIDERS === 'vendor' && !e.ANTHROPIC_API_KEY) fail('ANTHROPIC_API_KEY');
     if (e.NODE_ENV !== 'production') return;
     if (e.PROVIDERS === 'fake') fail('PROVIDERS');
+    // The in-memory store would report entries as saved and lose them on restart (Constitution V).
+    if (e.JOURNAL_STORE !== 'google') fail('JOURNAL_STORE');
     if (!e.PUBLIC_URL.startsWith('https://')) fail('PUBLIC_URL');
     if (!e.GOOGLE_CLIENT_ID) fail('GOOGLE_CLIENT_ID');
     if (e.ANDROID_CERT_SHA256.length === 0) fail('ANDROID_CERT_SHA256');

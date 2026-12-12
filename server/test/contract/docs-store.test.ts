@@ -42,6 +42,27 @@ describe('Docs store contract (mocked Google HTTP)', () => {
     expect(r[7]).toEqual({ createNamedRange: { name: 'cl-op-abc', range: { startIndex: 8, endIndex: 14 } } });
   });
 
+  it('appends after the text of the final paragraph without restyling that paragraph (FR-023)', () => {
+    const after: InsertPlan = {
+      index: 20,
+      afterText: true,
+      // "\n" ends the existing paragraph, "\n" is the blank separator, then the entry and its blank.
+      blocks: [{ kind: 'blank' }, { kind: 'blank' }, { kind: 'text', text: 'Hej.' }, { kind: 'blank' }],
+      operationRange: { name: 'cl-op-abc', fromBlock: 2, toBlock: 4 },
+    };
+    const r = insertRequests(after);
+    expect(r.slice(0, 4)).toEqual([
+      { insertText: { location: { index: 20 }, text: '\n' } },
+      { insertText: { location: { index: 20 }, text: 'Hej.\n' } },
+      { insertText: { location: { index: 20 }, text: '\n' } },
+      { insertText: { location: { index: 20 }, text: '\n' } },
+    ]);
+    // 1 + 1 + 5 + 1 = 8 characters inserted; styling starts after the newline that ends the old paragraph.
+    expect(r[4]).toMatchObject({ updateParagraphStyle: { range: { startIndex: 21, endIndex: 28 } } });
+    expect(r[5]).toMatchObject({ updateTextStyle: { range: { startIndex: 21, endIndex: 28 } } });
+    expect(r[6]).toEqual({ createNamedRange: { name: 'cl-op-abc', range: { startIndex: 22, endIndex: 28 } } });
+  });
+
   it('sends writeControl.requiredRevisionId and returns the new revision', async () => {
     const { store, calls } = mock([['POST', /documents\/d1:batchUpdate$/, 200, { writeControl: { requiredRevisionId: 'rev-2' } }]]);
     expect(await store.applyInsert('d1', 'rev-1', plan)).toEqual({ revisionId: 'rev-2' });

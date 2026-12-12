@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PendingStage } from '@captains-log/shared';
 import type { Db } from '../db';
@@ -54,6 +54,32 @@ export function createBlobStore(db: Db, vault: Vault, dir: string) {
     /** Delete every blob the stage no longer needs. */
     prune(id: string, stage: PendingStage) {
       for (const k of kinds(id)) if (!RETAINED[stage].includes(k)) remove(id, k);
+    },
+    /**
+     * Catch up after a crash between a stage change and the deletion that goes with it: remove
+     * material the item's stage no longer needs (or that has no item), and ciphertext files that no
+     * record points at (a crash between writing the file and recording it).
+     */
+    sweep() {
+      const rows = db
+        .prepare('SELECT b.pending_item_id AS id, b.kind AS kind, b.path AS path, p.stage AS stage FROM retained_blobs b LEFT JOIN pending_items p ON p.id = b.pending_item_id')
+        .all() as { id: string; kind: BlobKind; path: string; stage: PendingStage | null }[];
+      let removed = 0;
+      for (const r of rows) {
+        if (r.stage === null || !RETAINED[r.stage].includes(r.kind)) {
+          remove(r.id, r.kind);
+          removed++;
+        }
+      }
+      const known = new Set((db.prepare('SELECT path FROM retained_blobs').all() as { path: string }[]).map((r) => r.path));
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (name.endsWith('.bin') && !known.has(path)) {
+          rmSync(path, { force: true });
+          removed++;
+        }
+      }
+      return removed;
     },
   };
 }

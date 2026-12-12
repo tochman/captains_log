@@ -61,8 +61,6 @@ const SCREENS: Record<string, ComponentType> = {
           } as never
         }
         onOpen={() => {}}
-        localCount={1}
-        uploadLocal={noop}
         syncReminders={async () => ({ enabled: false })}
       >
         <Flags api={{ flags: async () => [flag], acknowledgeFlag: async () => undefined }} onChange={() => {}} />

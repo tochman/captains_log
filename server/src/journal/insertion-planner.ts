@@ -29,20 +29,25 @@ export function planInsert(
     const next = s.markers[1];
     const last = s.paragraphs[(next?.position ?? s.paragraphs.length) - 1];
     const lead = last && last.block.kind !== 'blank' ? [BLANK] : [];
-    const blocks = [...lead, ...entry];
+    // At the very end of a document whose last paragraph has text, the first newline ends that paragraph.
+    const ends = !next && s.endsWithText ? [BLANK] : [];
+    const blocks = [...ends, ...lead, ...entry];
     return {
       index: next ? next.startIndex : s.endIndex,
       blocks,
-      operationRange: { name, fromBlock: lead.length, toBlock: blocks.length },
+      ...(ends.length ? { afterText: true as const } : {}),
+      operationRange: { name, fromBlock: ends.length + lead.length, toBlock: blocks.length },
     };
   }
 
   const before = s.paragraphs[(top?.position ?? s.paragraphs.length) - 1];
   const lead = before && before.block.kind !== 'blank' ? [BLANK] : [];
-  const blocks: Block[] = [...lead, { kind: 'date', date: input.saveDate, chip: input.chip }, BLANK, ...entry];
+  const ends = !top && s.endsWithText ? [BLANK] : [];
+  const blocks: Block[] = [...ends, ...lead, { kind: 'date', date: input.saveDate, chip: input.chip }, BLANK, ...entry];
   return {
     index: top ? top.startIndex : s.endIndex,
     blocks,
-    operationRange: { name, fromBlock: lead.length + 2, toBlock: blocks.length },
+    ...(ends.length ? { afterText: true as const } : {}),
+    operationRange: { name, fromBlock: ends.length + lead.length + 2, toBlock: blocks.length },
   };
 }

@@ -19,14 +19,14 @@
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] Evaluation criteria trace to accepted requirements, including the Android hybrid app MVP, supported Android versions, microphone capture and permissions, owner-only authentication, Google APIs, replaceable transcription and language-model providers, and the absence of a permanent application-owned journal database.
-  - [ ] Candidate technologies are assessed for compatibility, security support, maintainability, accessibility, and fit with the project's open-source development model.
-  - [ ] Hybrid app candidates are assessed for Android packaging, access to required device capabilities, app lifecycle behaviour, and a maintainable boundary between the client and backend.
-  - [ ] The evaluation identifies material trade-offs and avoids choosing technologies solely from familiarity or trend.
-  - [ ] The proposed core stack and its rationale are recorded in a decision record, including alternatives considered, consequences, and unresolved questions.
-  - [ ] Choices with material privacy, security, cost, data-location or service-retention implications are presented for explicit review rather than silently treated as accepted.
-  - [ ] No specific framework, language or runtime is treated as selected until its decision is explicitly accepted.
-  - [ ] Evaluation and acceptance of specific transcription and language-model providers remains in EPIC-05.
+  - [ ] Evaluation criteria trace to accepted requirements, including the Android hybrid app MVP, supported Android versions, microphone capture and permissions, owner-only authentication, Google APIs, replaceable transcription and language-model providers, and the absence of a permanent application-owned journal database. *(Not done: ADR 0001 D1 and plan.md's Constitution Check cover most requirements, but no explicit list of evaluation criteria traces them, and microphone capture and Google API fit are not assessed as criteria.)*
+  - [ ] Candidate technologies are assessed for compatibility, security support, maintainability, accessibility, and fit with the project's open-source development model. *(Not done: ADR D1 gives one-line reasons per alternative; there is no assessment of security support, licensing or open-source fit.)*
+  - [ ] Hybrid app candidates are assessed for Android packaging, access to required device capabilities, app lifecycle behaviour, and a maintainable boundary between the client and backend. *(Not done: the ADR's Kotlin, Flutter and React Native rows give one-line reasons and name lifecycle only as a consequence; no per-candidate assessment of packaging, device capabilities, lifecycle or the client/backend boundary.)*
+  - [x] The evaluation identifies material trade-offs and avoids choosing technologies solely from familiarity or trend.
+  - [x] The proposed core stack and its rationale are recorded in a decision record, including alternatives considered, consequences, and unresolved questions.
+  - [x] Choices with material privacy, security, cost, data-location or service-retention implications are presented for explicit review rather than silently treated as accepted.
+  - [x] No specific framework, language or runtime is treated as selected until its decision is explicitly accepted.
+  - [x] Evaluation and acceptance of specific transcription and language-model providers remains in EPIC-05.
 - **Dependencies:** None
 
 **US-0002: Select the hosting and operational platform** 📋 Planned
@@ -43,19 +43,19 @@
   - [ ] Backup destination and retention policies remain open until decided; platform selection does not imply either policy.
 - **Dependencies:** US-0001
 
-**US-0003: Select development and test tooling** 🚧 In progress
+**US-0003: Select development and test tooling** ✅ Done
 - As a **project contributor**, in order to **make changes safely and reproduce quality checks**, I would like **the development, test and coverage tooling to be selected to fit the accepted application stack**.
 - **Epic:** EPIC-00
 - **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The test framework, runner and coverage provider are compatible with the selected application framework and build tooling.
-  - [ ] The test approach supports deterministic fakes at external service boundaries and does not require real accounts, production credentials or journal data.
-  - [ ] Coverage checks enforce at least 85% for statements, branches, functions and lines across application code.
-  - [ ] A contributor can install dependencies and run the documented test and quality checks using reproducible project commands.
-  - [ ] The test approach covers Android-specific permissions and app lifecycle behaviour using deterministic tests and, where needed, an emulator without production credentials or journal data.
-  - [ ] Tooling choices and their rationale are recorded alongside the core stack decision, including alternatives considered and any limitations.
+  - [x] The test framework, runner and coverage provider are compatible with the selected application framework and build tooling.
+  - [x] The test approach supports deterministic fakes at external service boundaries and does not require real accounts, production credentials or journal data.
+  - [x] Coverage checks enforce at least 85% for statements, branches, functions and lines across application code.
+  - [x] A contributor can install dependencies and run the documented test and quality checks using reproducible project commands.
+  - [x] The test approach covers Android-specific permissions and app lifecycle behaviour using deterministic tests and, where needed, an emulator without production credentials or journal data.
+  - [x] Tooling choices and their rationale are recorded alongside the core stack decision, including alternatives considered and any limitations.
 - **Dependencies:** US-0001
 
 ## Outstanding Questions

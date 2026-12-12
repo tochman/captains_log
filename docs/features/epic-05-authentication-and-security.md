@@ -12,33 +12,33 @@
 
 ## User Stories
 
-**US-0501: Authenticate the journal owner** 🚧 In progress
+**US-0501: Authenticate the journal owner** ✅ Done
 - As a **journal owner**, in order to **prevent other people from accessing my journal application**, I would like to **sign in before using the application**.
 - **Epic:** EPIC-05
 - **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The application requires authentication before exposing journal functions.
-  - [ ] Unauthenticated requests to protected backend endpoints are rejected.
-  - [ ] The initial deployment can be restricted to a single authorised owner.
-  - [ ] Session handling uses secure, HTTP-only cookies or an equivalently secure mechanism.
-  - [ ] The selected session approach works with the installed Android app without exposing session credentials in URLs, logs or insecure client storage.
-  - [ ] The user can sign out.
+  - [x] The application requires authentication before exposing journal functions.
+  - [x] Unauthenticated requests to protected backend endpoints are rejected.
+  - [x] The initial deployment can be restricted to a single authorised owner.
+  - [x] Session handling uses secure, HTTP-only cookies or an equivalently secure mechanism.
+  - [x] The selected session approach works with the installed Android app without exposing session credentials in URLs, logs or insecure client storage.
+  - [x] The user can sign out.
 - **Dependencies:** US-0601
 
-**US-0502: Protect Google credentials and tokens** 🚧 In progress
+**US-0502: Protect Google credentials and tokens** ✅ Done
 - As a **journal owner**, in order to **protect access to my Google Drive**, I would like to **have Google OAuth credentials handled securely by the backend**.
 - **Epic:** EPIC-05
 - **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] OAuth client secrets and refresh tokens are never sent to the browser or Android app.
-  - [ ] Tokens are stored using encrypted or managed secret storage appropriate to the deployment.
-  - [ ] OAuth redirect URIs are explicitly configured and validated.
-  - [ ] The application requests the minimum Google scopes needed for the journal workflow.
-  - [ ] Token revocation or expiry is handled without exposing credentials in logs.
+  - [x] OAuth client secrets and refresh tokens are never sent to the browser or Android app.
+  - [x] Tokens are stored using encrypted or managed secret storage appropriate to the deployment.
+  - [x] OAuth redirect URIs are explicitly configured and validated.
+  - [x] The application requests the minimum Google scopes needed for the journal workflow.
+  - [x] Token revocation or expiry is handled without exposing credentials in logs.
 - **Dependencies:** US-0301, US-0501
 
 **US-0503: Protect journal content in transit and in application logs** 🚧 In progress
@@ -48,32 +48,32 @@
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] All production traffic uses HTTPS.
-  - [ ] Audio and journal text are not written to application logs by default.
-  - [ ] Temporary audio files and pending journal text are stored only in protected server-side storage when required for recovery; access is restricted to the authenticated journal owner and authorised processing components.
-  - [ ] Temporary audio is deleted as soon as successful transcription makes it unnecessary; temporary approved journal text is deleted only after Google Docs confirms the save.
-  - [ ] Pending audio and text have a defined maximum retention period and expiry behaviour before production use; expiry must not silently discard a pending item without clear user-facing information.
-  - [ ] The default retention period for unresolved audio or text processing items is 30 days, with a user reminder on day 23.
-  - [ ] The 30-day expiry threshold is surfaced clearly; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production.
-  - [ ] Error messages do not expose tokens, secrets or journal content.
-  - [ ] The application documents which external services receive audio or text for processing.
+  - [ ] All production traffic uses HTTPS. *(Not done: the server redirects HTTP, sends HSTS and refuses a non-https PUBLIC_URL in production, but the Caddy/Hetzner deployment has not been built or run, so HTTPS in production is unverified.)*
+  - [x] Audio and journal text are not written to application logs by default.
+  - [x] Temporary audio files and pending journal text are stored only in protected server-side storage when required for recovery; access is restricted to the authenticated journal owner and authorised processing components.
+  - [x] Temporary audio is deleted as soon as successful transcription makes it unnecessary; temporary approved journal text is deleted only after Google Docs confirms the save.
+  - [ ] Pending audio and text have a defined maximum retention period and expiry behaviour before production use; expiry must not silently discard a pending item without clear user-facing information. *(Not done: expiry is defined (day 30 notice, deletion at day 37) and shown in the app, but the device notification that keeps it from being silent is unverified, deferred check D-1.)*
+  - [ ] The default retention period for unresolved audio or text processing items is 30 days, with a user reminder on day 23. *(Not done: 30 days and the day-23 reminder are implemented and covered by time-simulation tests, but device notifications on day 23 and day 30 were never run, deferred check D-1.)*
+  - [ ] The 30-day expiry threshold is surfaced clearly; pending content is never silently discarded. The exact final expiry/discard interaction must be defined before production. *(Not done: the day-30 notice is shown in the app and scheduled as a device notification, but notification delivery is unverified, deferred check D-1.)*
+  - [x] Error messages do not expose tokens, secrets or journal content.
+  - [x] The application documents which external services receive audio or text for processing.
 - **Dependencies:** US-0101, US-0201
 
-**US-0504: Detect unexpected changes to journal documents** 🚧 In progress
+**US-0504: Detect unexpected changes to journal documents** ✅ Done
 - As a **journal owner**, in order to **notice changes to my journal that I did not make**, I would like the application to **detect document changes and surface available information about who made them**.
 - **Epic:** EPIC-05
 - **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] The application stores the latest known Google Docs revision identifier for each journal document after a verified read or write.
-  - [ ] Before a write, the application checks whether the document revision has changed since the last trusted state.
-  - [ ] When a change is detected, the application retrieves available Google Drive revision metadata, such as modification time and modifying user, where the API makes it available.
-  - [ ] If metadata indicates that another user modified the document, the application clearly flags the change for the journal owner to review.
-  - [ ] The application can pause further automated writes to the affected document until the owner has reviewed the unexpected change.
-  - [ ] Missing, incomplete or unavailable revision metadata is never treated as proof that the document is unchanged or trusted.
-  - [ ] The application explains that Google revision metadata may not expose every individual edit or a complete history of all changes.
-  - [ ] The application does not accuse another user of malicious activity; it presents the event as an unexpected change requiring review.
+  - [x] The application stores the latest known Google Docs revision identifier for each journal document after a verified read or write.
+  - [x] Before a write, the application checks whether the document revision has changed since the last trusted state.
+  - [x] When a change is detected, the application retrieves available Google Drive revision metadata, such as modification time and modifying user, where the API makes it available.
+  - [x] If metadata indicates that another user modified the document, the application clearly flags the change for the journal owner to review.
+  - [x] The application can pause further automated writes to the affected document until the owner has reviewed the unexpected change.
+  - [x] Missing, incomplete or unavailable revision metadata is never treated as proof that the document is unchanged or trusted.
+  - [x] The application explains that Google revision metadata may not expose every individual edit or a complete history of all changes.
+  - [x] The application does not accuse another user of malicious activity; it presents the event as an unexpected change requiring review.
 - **Dependencies:** US-0301, US-0501, US-0502
 
 ## Outstanding Questions
@@ -114,16 +114,16 @@ The following architecture direction was explicitly accepted during the requirem
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] The application documents each external provider used for audio transcription, language processing or other AI-assisted functions, and specifies what data each provider receives and for what purpose.
-  - [ ] Audio is sent only to the transcription service required for the requested transcription; journal text is sent only to the language model or other service required for the requested text operation.
-  - [ ] The application does not send the entire journal, unrelated entries, or additional personal context to an external service unless the requested operation genuinely requires it.
-  - [ ] Data minimisation must not silently remove relevant context in a way that materially degrades transcription or the meaning and quality of the journal entry. The application uses the smallest task-relevant input that preserves the intended result.
-  - [ ] Providers must be configured, where supported, so submitted audio and text are not used to train or improve general-purpose models.
-  - [ ] Providers and service plans must be assessed for retention, abuse-monitoring logs, deletion capabilities, subprocessors and applicable data-processing terms before production use.
-  - [ ] The selected provider configuration must minimise retention and must not retain content longer than necessary to complete the requested processing, except where a provider's documented and unavoidable retention is explicitly assessed and accepted before use.
-  - [ ] The application does not claim that data is never retained or never used for training unless the applicable provider terms, product configuration and account settings have been verified.
-  - [ ] Data is transmitted using encrypted connections, and credentials used to access external providers are stored securely on the server.
-  - [ ] The user-facing privacy information explains which categories of data leave the application, which providers receive them, why they are needed and any verified retention limitations.
+  - [x] The application documents each external provider used for audio transcription, language processing or other AI-assisted functions, and specifies what data each provider receives and for what purpose.
+  - [x] Audio is sent only to the transcription service required for the requested transcription; journal text is sent only to the language model or other service required for the requested text operation.
+  - [x] The application does not send the entire journal, unrelated entries, or additional personal context to an external service unless the requested operation genuinely requires it.
+  - [ ] Data minimisation must not silently remove relevant context in a way that materially degrades transcription or the meaning and quality of the journal entry. The application uses the smallest task-relevant input that preserves the intended result. *(Not done: only the whole transcript is sent, but the quality check with the real composer and transcriber (SC-007) has not been run; the eval ran only against the offline stand-in.)*
+  - [ ] Providers must be configured, where supported, so submitted audio and text are not used to train or improve general-purpose models. *(Not done: no no-training or zero-retention setting is configured or verified; this depends on the owner's OpenAI and Anthropic account settings, ADR 0001 D5.)*
+  - [ ] Providers and service plans must be assessed for retention, abuse-monitoring logs, deletion capabilities, subprocessors and applicable data-processing terms before production use. *(Not done: ADR 0001 D5 lists the assessment, but the account checks, DPAs and subprocessor records are still open.)*
+  - [ ] The selected provider configuration must minimise retention and must not retain content longer than necessary to complete the requested processing, except where a provider's documented and unavoidable retention is explicitly assessed and accepted before use. *(Not done: retention is not minimised or accepted yet; ZDR and EU residency are pending in the owner's accounts, ADR 0001 D5.)*
+  - [x] The application does not claim that data is never retained or never used for training unless the applicable provider terms, product configuration and account settings have been verified.
+  - [x] Data is transmitted using encrypted connections, and credentials used to access external providers are stored securely on the server.
+  - [x] The user-facing privacy information explains which categories of data leave the application, which providers receive them, why they are needed and any verified retention limitations.
 - **Dependencies:** US-0101, US-0201, US-0202, US-0502, US-0503
 
 

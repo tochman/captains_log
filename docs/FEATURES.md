@@ -36,4 +36,4 @@ A story names the release that contains it in a `- **Release:**` line. A story w
 
 | Release | Date | Contents |
 |---|---|---|
-| [v0.0.1](releases/0.0.1.md) | 2026-12-12 | The 24 stories in progress at the first tag |
+| [v0.0.1](releases/0.0.1.md) | 2026-12-12 | 24 stories: 12 done, 12 in progress with open criteria |

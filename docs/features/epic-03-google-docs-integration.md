@@ -19,27 +19,27 @@
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The user can start and complete a Google OAuth authorization flow.
-  - [ ] Authorization initiated from the Android app returns to the app through a platform-appropriate redirect, with the redirect validated against the expected flow.
-  - [ ] The application requests only the Google permissions required to locate and edit the journal documents.
-  - [ ] The application stores authorization credentials securely on the server and never exposes client secrets or refresh tokens to the browser.
-  - [ ] The user receives a clear indication when the Google connection is missing, expired or revoked.
-  - [ ] The user can disconnect the Google account.
+  - [ ] The user can start and complete a Google OAuth authorization flow. *(Not verified: the flow is built and tested with the fake Google, but after the scope change (T157) it was not checked against real Google; reconnecting once on the device is still to do.)*
+  - [x] Authorization initiated from the Android app returns to the app through a platform-appropriate redirect, with the redirect validated against the expected flow.
+  - [x] The application requests only the Google permissions required to locate and edit the journal documents.
+  - [x] The application stores authorization credentials securely on the server and never exposes client secrets or refresh tokens to the browser.
+  - [x] The user receives a clear indication when the Google connection is missing, expired or revoked.
+  - [x] The user can disconnect the Google account.
 - **Dependencies:** US-0501
 
-**US-0302: Organise the journal by year and month** 🚧 In progress
+**US-0302: Organise the journal by year and month** ✅ Done
 - As a **journal user**, in order to **keep a long-running journal manageable**, I would like to **store journal documents in a year-based folder structure with one document per month**.
 - **Epic:** EPIC-03
 - **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] The application uses a dedicated journal folder in Google Drive.
-  - [ ] Journal documents are grouped in year folders.
-  - [ ] Each month has a separate Google Docs document in its year folder.
-  - [ ] The application identifies the correct year folder and monthly document for the current date.
-  - [ ] Missing folders or monthly documents can be created without duplicating existing ones.
-  - [ ] Existing manually written journal content is preserved; the application does not replace or reformat the entire document.
+  - [x] The application uses a dedicated journal folder in Google Drive.
+  - [x] Journal documents are grouped in year folders.
+  - [x] Each month has a separate Google Docs document in its year folder.
+  - [x] The application identifies the correct year folder and monthly document for the current date.
+  - [x] Missing folders or monthly documents can be created without duplicating existing ones.
+  - [x] Existing manually written journal content is preserved; the application does not replace or reformat the entire document.
 - **Dependencies:** US-0301
 
 **US-0303: Append a new entry to the current day's entries** 🚧 In progress
@@ -49,16 +49,16 @@
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] The application locates the current day's date marker in the monthly document.
-  - [ ] A new, separate entry is appended to the end of the current day's date section, after earlier entries for that day.
-  - [ ] If today's date marker does not exist, it is created at the top of the journal content, below the fixed introduction and before the most recent existing date marker.
-  - [ ] If today's date marker already exists, the application reuses it and does not create a duplicate date marker.
-  - [ ] A supplementary addition is not treated as a new entry: it is appended to the end of the explicitly selected existing entry. The target entry must be confirmed when it is not unambiguous; existing text must remain intact.
-  - [ ] The entry carries no time; it is identified only by its date marker. The save date is determined in the user's configured timezone; the initial default is Europe/Stockholm. *(Changed 2026-12-11 by owner decision: "no time, just dates".)*
-  - [ ] Existing entries and manually written content are not overwritten.
-  - [ ] The implementation reads the current document structure before calculating Google Docs API insertion indexes.
-  - [ ] The implementation detects a document revision conflict and retries safely or asks the user to retry; it must not silently write at a stale index.
-  - [ ] The application confirms success only after Google Docs confirms the update.
+  - [x] The application locates the current day's date marker in the monthly document.
+  - [x] A new, separate entry is appended to the end of the current day's date section, after earlier entries for that day.
+  - [x] If today's date marker does not exist, it is created at the top of the journal content, below the fixed introduction and before the most recent existing date marker.
+  - [x] If today's date marker already exists, the application reuses it and does not create a duplicate date marker.
+  - [ ] A supplementary addition is not treated as a new entry: it is appended to the end of the explicitly selected existing entry. The target entry must be confirmed when it is not unambiguous; existing text must remain intact. *(Not done: no supplementary-addition flow exists; it belongs to US-0405 and is not built.)*
+  - [x] The entry carries no time; it is identified only by its date marker. The save date is determined in the user's configured timezone; the initial default is Europe/Stockholm. *(Changed 2026-12-11 by owner decision: "no time, just dates".)*
+  - [x] Existing entries and manually written content are not overwritten.
+  - [x] The implementation reads the current document structure before calculating Google Docs API insertion indexes.
+  - [x] The implementation detects a document revision conflict and retries safely or asks the user to retry; it must not silently write at a stale index.
+  - [x] The application confirms success only after Google Docs confirms the update.
 - **Dependencies:** US-0302, US-0203
 
 **US-0304: Preserve and work with an existing journal document structure** 🚧 In progress
@@ -68,16 +68,16 @@
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles.
-  - [ ] The journal introduction or fixed title area is not treated as a journal entry.
-  - [ ] Date markers are recognised independently of the Google account's display language or regional settings.
-  - [ ] The implementation supports at least Swedish, British English and US English date displays, including differences in month names, ordering, separators and numeric formats.
-  - [ ] When Google Docs exposes a structured date value for a date smart chip, that canonical value is used in preference to parsing its displayed text.
-  - [ ] When only displayed text is available, parsing uses an explicit locale-aware strategy; ambiguous numeric dates are never guessed. The application must ask for clarification or stop safely when the date cannot be determined with confidence.
-  - [ ] The initial known document pattern is a short fixed introduction (currently described as “Hej och välkommen till min journal.”), followed by date markers and ordinary journal text; individual entries do not necessarily use Google Docs heading styles.
-  - [ ] The first recognised date marker establishes the beginning of the journal content; content before it is treated as the fixed introduction and preserved.
-  - [ ] The application does not assume that the monthly document is empty.
-  - [ ] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
+  - [ ] The application can inspect Google Docs structural elements, including paragraphs and heading styles. *(Partly done: paragraphs, text runs and date chips are read, but heading styles (`namedStyleType`) are typed and never read.)*
+  - [x] The journal introduction or fixed title area is not treated as a journal entry.
+  - [x] Date markers are recognised independently of the Google account's display language or regional settings.
+  - [x] The implementation supports at least Swedish, British English and US English date displays, including differences in month names, ordering, separators and numeric formats.
+  - [x] When Google Docs exposes a structured date value for a date smart chip, that canonical value is used in preference to parsing its displayed text.
+  - [x] When only displayed text is available, parsing uses an explicit locale-aware strategy; ambiguous numeric dates are never guessed. The application must ask for clarification or stop safely when the date cannot be determined with confidence.
+  - [x] The initial known document pattern is a short fixed introduction (currently described as “Hej och välkommen till min journal.”), followed by date markers and ordinary journal text; individual entries do not necessarily use Google Docs heading styles.
+  - [x] The first recognised date marker establishes the beginning of the journal content; content before it is treated as the fixed introduction and preserved.
+  - [x] The application does not assume that the monthly document is empty.
+  - [x] If the document structure is ambiguous, the application stops and reports the issue rather than inserting text in an unsafe location.
 - **Dependencies:** US-0302, US-0303
 
 **US-0305: Recover safely when Google Docs cannot save an approved entry** 🚧 In progress
@@ -87,43 +87,43 @@
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
-  - [ ] If Google Docs is unavailable or a save request fails, the approved journal text is retained in protected temporary server-side storage.
-  - [ ] The application clearly indicates that the entry is approved but not yet saved to Google Docs.
-  - [ ] The pending entry survives application and server restarts.
-  - [ ] The application retries safely, automatically when appropriate and with a user-visible manual retry option.
-  - [ ] Retries cannot create duplicate entries if Google accepted a write but the confirmation was lost.
-  - [ ] Each approved entry has a stable operation identity and a reconciliation strategy to determine whether an uncertain write already reached Google Docs before another insertion is attempted.
-  - [ ] Automatic retries use bounded backoff for transient failures; revoked access, permission changes and other action-required failures are presented to the user instead of being retried continuously.
-  - [ ] A document revision conflict is re-read and reconciled before retrying; the application never blindly repeats an insertion against a stale document state.
-  - [ ] The temporary copy is deleted only after the application verifies that Google Docs accepted the write.
-  - [ ] The application never reports an entry as saved before receiving confirmation of a successful Google Docs update.
-  - [ ] If the pending entry cannot be saved after repeated attempts, it remains available to the user with a clear explanation and recovery action.
-  - [ ] Approved text waiting for Google Docs to save follows the same default 30-day pending-item retention period, with a user reminder on day 23.
-  - [ ] Reaching the 30-day threshold is clearly surfaced; the approved text is never silently discarded, and the final expiry/discard interaction is defined before production.
+  - [x] If Google Docs is unavailable or a save request fails, the approved journal text is retained in protected temporary server-side storage.
+  - [ ] The application clearly indicates that the entry is approved but not yet saved to Google Docs. *(Partly done: the app shows "Saving" and a failure message, but never says the entry is approved and not yet saved to Google Docs.)*
+  - [x] The pending entry survives application and server restarts.
+  - [x] The application retries safely, automatically when appropriate and with a user-visible manual retry option.
+  - [x] Retries cannot create duplicate entries if Google accepted a write but the confirmation was lost.
+  - [x] Each approved entry has a stable operation identity and a reconciliation strategy to determine whether an uncertain write already reached Google Docs before another insertion is attempted.
+  - [x] Automatic retries use bounded backoff for transient failures; revoked access, permission changes and other action-required failures are presented to the user instead of being retried continuously.
+  - [x] A document revision conflict is re-read and reconciled before retrying; the application never blindly repeats an insertion against a stale document state.
+  - [x] The temporary copy is deleted only after the application verifies that Google Docs accepted the write.
+  - [x] The application never reports an entry as saved before receiving confirmation of a successful Google Docs update.
+  - [x] If the pending entry cannot be saved after repeated attempts, it remains available to the user with a clear explanation and recovery action.
+  - [ ] Approved text waiting for Google Docs to save follows the same default 30-day pending-item retention period, with a user reminder on day 23. *(Not verified: day-23 retention and reminder logic is covered by time-simulation tests only; the device-clock reminder check D-1 was never run.)*
+  - [ ] Reaching the 30-day threshold is clearly surfaced; the approved text is never silently discarded, and the final expiry/discard interaction is defined before production. *(Not verified: the day-30 notice and the 7-day grace are built and simulated, but the device-notification check D-1 was never run.)*
 - **Dependencies:** US-0303, US-0203, US-0503
 
 
-**US-0307: Maintain a journal metadata manifest in Google Drive** 🚧 In progress
+**US-0307: Maintain a journal metadata manifest in Google Drive** ✅ Done
 - As a **journal user**, in order to **let Captain's Log reliably locate and manage my journal documents**, I would like **a separate metadata document in my Google Drive that describes the journal's organisation and identifies the currently active document**.
 - **Epic:** EPIC-03
 - **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
-  - [ ] A separate metadata manifest is maintained in the Google Drive project root folder dedicated to this Captain's Log project. It is a UTF-8 JSON text file named `captains-log-manifest.json`, separate from journal content documents; JSON is used because it is plain text, human-inspectable and supported by standard parsers without an additional database or metadata service.
-  - [ ] The manifest identifies the journal and records its year folders and monthly journal documents, including the corresponding Google Drive and Google Docs identifiers.
-  - [ ] The manifest identifies the currently active monthly journal document.
-  - [ ] The manifest records the structural conventions needed to interpret the journal, including the introduction boundary, date-marker approach and entry organisation, once these conventions have been established.
-  - [ ] The manifest records relevant journal-level settings required for consistent interpretation, including the configured timezone and date-format/locale strategy.
-  - [ ] The manifest uses a documented, versioned JSON structure and can be parsed and validated using standard JSON support; no custom parser or additional database is required.
-  - [ ] The manifest contains a stable project identifier and the configured journal timezone/date interpretation settings.
-  - [ ] The manifest lists known year folders and monthly journal documents with their Drive file IDs and, where applicable, Google Docs document IDs.
-  - [ ] The manifest identifies the active monthly document and records the last known revision identifier for documents where revision checking is supported.
-  - [ ] The manifest contains no journal entry text, audio, transcripts or other journal content.
-  - [ ] The manifest does not contain copies of journal entries or become an alternative store for journal content; Google Docs remains the source of truth for entries.
-  - [ ] The application validates the manifest before relying on it and handles missing, malformed, stale or inconsistent metadata safely.
-  - [ ] The application can reconcile or rebuild the manifest from the actual Google Drive folder and document structure when possible; it must not silently create duplicate folders or documents.
-  - [ ] Manifest updates are performed safely so that an interrupted or conflicting update cannot leave the journal pointing to an unverified active document.
+  - [x] A separate metadata manifest is maintained in the Google Drive project root folder dedicated to this Captain's Log project. It is a UTF-8 JSON text file named `captains-log-manifest.json`, separate from journal content documents; JSON is used because it is plain text, human-inspectable and supported by standard parsers without an additional database or metadata service.
+  - [x] The manifest identifies the journal and records its year folders and monthly journal documents, including the corresponding Google Drive and Google Docs identifiers.
+  - [x] The manifest identifies the currently active monthly journal document.
+  - [x] The manifest records the structural conventions needed to interpret the journal, including the introduction boundary, date-marker approach and entry organisation, once these conventions have been established.
+  - [x] The manifest records relevant journal-level settings required for consistent interpretation, including the configured timezone and date-format/locale strategy.
+  - [x] The manifest uses a documented, versioned JSON structure and can be parsed and validated using standard JSON support; no custom parser or additional database is required.
+  - [x] The manifest contains a stable project identifier and the configured journal timezone/date interpretation settings.
+  - [x] The manifest lists known year folders and monthly journal documents with their Drive file IDs and, where applicable, Google Docs document IDs.
+  - [x] The manifest identifies the active monthly document and records the last known revision identifier for documents where revision checking is supported.
+  - [x] The manifest contains no journal entry text, audio, transcripts or other journal content.
+  - [x] The manifest does not contain copies of journal entries or become an alternative store for journal content; Google Docs remains the source of truth for entries.
+  - [x] The application validates the manifest before relying on it and handles missing, malformed, stale or inconsistent metadata safely.
+  - [x] The application can reconcile or rebuild the manifest from the actual Google Drive folder and document structure when possible; it must not silently create duplicate folders or documents.
+  - [x] Manifest updates are performed safely so that an interrupted or conflicting update cannot leave the journal pointing to an unverified active document.
 - **Dependencies:** US-0301, US-0302, US-0304
 
 **US-0306: Create a weekly readable journal backup** 📋 Planned

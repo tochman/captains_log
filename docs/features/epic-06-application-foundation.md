@@ -6,9 +6,9 @@
 
 > Provide a small, dependable hybrid application for Android phones. The application should remain deliberately simple: voice capture is the primary interaction and the initial workflow should not require navigating a complex interface. The Android app packages a mobile-first interface and integrates with the device's required capabilities. A standalone browser app and iOS app are outside the MVP.
 
-**Stories:** US-0601, US-0602, US-0603, US-0604, US-0605
+**Stories:** US-0601, US-0602, US-0603, US-0604, US-0605, US-0606
 
-**Status (2026-12-12):** ✅ US-0601 released in v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. ✅ US-0605 released in v0.0.1.
+**Status (2026-12-12):** ✅ US-0601 released in v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. ✅ US-0605 released in v0.0.1. 📋 US-0606 planned.
 
 ## Accepted Platform Scope
 
@@ -55,6 +55,23 @@
   - [ ] The selected distribution and update method is documented before MVP release.
   - [ ] Installation and updates do not imply offline recording, transcription or journal editing unless separately specified.
 - **Dependencies:** US-0601
+
+**US-0606: Generate a software bill of materials for each Android build** 📋 Planned
+- As a **journal owner and application maintainer**, in order to **know what software components are included in the app and identify the exact build I am using**, I would like **each distributable Android build to have an accompanying machine-readable software bill of materials (SBOM) containing the app's version and build information**.
+- **Epic:** EPIC-06
+- **Priority:** Medium
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The Android build process automatically generates an SBOM for the application; producing it does not depend on a manual step.
+  - [ ] The SBOM uses a documented, machine-readable standard format (CycloneDX JSON) and a declared schema version.
+  - [ ] The inventory covers the components and dependencies included in the built Android application, including transitive dependencies, with available component names, versions, package identifiers and licence information.
+  - [ ] The SBOM identifies the application and records its version name, version code, build timestamp in UTC and source commit identifier.
+  - [ ] The SBOM is unambiguously associated with the exact APK it describes; the APK's SHA-256 checksum is recorded so the two artefacts can be matched and verified.
+  - [ ] The SBOM is produced as a separate file alongside the corresponding APK and is included in the build/release artefacts made available for installation.
+  - [ ] The generated SBOM is validated against the declared format/schema, and the build fails or clearly reports an error if generation or validation fails; it must not publish an incomplete SBOM as valid.
+  - [ ] The SBOM contains no credentials, signing keys, environment secrets or personal journal data.
+  - [ ] The build information and dependency inventory can be inspected without installing or running the application.
+- **Dependencies:** US-0601, US-0603
 
 **US-0604: View and recover pending journal entries** ✅ Released in v0.0.1
 - As a **journal user**, in order to **continue an interrupted journal entry without starting over**, I would like **to see pending entries, understand what happened and resume or discard them**.

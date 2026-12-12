@@ -5,6 +5,8 @@ import type { Clock } from '../clock';
 import { HttpError, ProviderError } from '../errors';
 import type { Composer, Transcriber } from '../processing/ports';
 import { buildCompositionRequest } from '../processing/composition';
+import { readSpokenDate } from '../processing/spoken-date';
+import { parseReading, refuseDate, serializeReading, toReading } from './date-reading';
 import type { JournalStore } from '../journal/store';
 import { loadManifest } from '../journal/manifest';
 import { documentStillListed, resolveTarget, saveDateFor } from '../journal/target';
@@ -33,6 +35,7 @@ const dec = new TextDecoder();
 
 const conflict = (message: string) =>
   new HttpError(409, { error: { code: 'CONFLICT', message, action: 'NONE' } });
+const invalid = (message: string) => new HttpError(400, { error: { code: 'VALIDATION', message, action: 'NONE' } });
 const notFound = () =>
   new HttpError(404, { error: { code: 'NOT_FOUND', message: 'This entry no longer exists.', action: 'NONE' } });
 
@@ -61,6 +64,13 @@ export function createPipeline(deps: {
   const status = (item: PendingItem): ItemStatus => ({ id: item.id, stage: item.stage, lastFailure: item.lastFailure, action: actionFor(item), transcribedBy: item.transcribedBy });
   const must = (id: string) => pending.get(id) ?? (() => { throw notFound(); })();
 
+  /** The journal's time zone: the manifest's is authoritative, the configured one only seeds it and is the fallback offline. */
+  const journalTimezone = () =>
+    deps
+      .rootFolderId()
+      .then(async (root) => (await loadManifest(deps.journal, root)).timezone)
+      .catch(() => deps.timezone);
+
   /** The item is still at the stage this step started in: not discarded or expired while a provider call was open. */
   const stillAt = (item: PendingItem) => pending.get(item.id)?.stage === item.stage;
 
@@ -88,7 +98,19 @@ export function createPipeline(deps: {
       }
       case 'AWAITING_COMPOSITION': {
         const transcript = dec.decode(blobs.get(item.id, 'TRANSCRIPT')!);
-        const composed = await deps.composer.compose(buildCompositionRequest(item.id, transcript, 'auto'));
+        // A date said at the start is read once, here, where both transcript paths meet (spec 009 R1). The reading is
+        // kept, so a retry across midnight does not turn "yesterday" into another day. The sentence is not part of the entry.
+        const today = saveDateFor(deps.now(), await journalTimezone());
+        const spoken = readSpokenDate(transcript, { today });
+        const reading = parseReading(item.dateReading) ?? toReading(spoken);
+        if (!item.dateReading) pending.patch(item.id, { dateReading: serializeReading(reading) });
+        const forComposition = spoken.kind === 'none' ? transcript : spoken.rest;
+        if (spoken.kind !== 'none' && !forComposition.trim()) {
+          // Only a date sentence was said: nothing to write, the same as an empty recording.
+          pending.setStage(item.id, 'COMPOSITION_NEEDS_ACTION', { lastFailure: 'EMPTY_TRANSCRIPT' });
+          return false;
+        }
+        const composed = await deps.composer.compose(buildCompositionRequest(item.id, forComposition, 'auto'));
         if (!stillAt(item)) return false;
         blobs.put(item.id, 'COMPOSED', enc.encode(JSON.stringify(composed)));
         pending.setStage(item.id, 'READY_FOR_REVIEW', { lastFailure: null });
@@ -104,7 +126,7 @@ export function createPipeline(deps: {
           pending.patch(item.id, { targetDocumentId: documentId });
           const text = dec.decode(blobs.get(item.id, 'APPROVED')!);
           try {
-            return await saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust });
+            return await saveEntry(deps.journal, { rootFolderId, documentId, saveDate: item.saveDate!, text, operationId: item.id, trust: deps.trust, now: deps.now });
           } catch (err) {
             // A document gone from its folder is the owner's to look at, not a reason to reconnect Google.
             const gone = err instanceof ProviderError && err.kind === 'PERMISSION_DENIED' && !(await documentStillListed(deps.journal, rootFolderId, documentId).catch(() => true));
@@ -159,24 +181,29 @@ export function createPipeline(deps: {
 
   const approvals = new Map<string, Promise<ItemStatus>>();
 
-  async function approveOnce(id: string, text: string): Promise<ItemStatus> {
+  async function approveOnce(id: string, text: string, journalDate?: string): Promise<ItemStatus> {
     const item = must(id);
     if (item.stage !== 'READY_FOR_REVIEW') {
       if (item.approvedAt) return status(item);
       throw conflict('This entry is not ready to be approved.');
     }
     // saveDate is fixed now, in Manifest.timezone; Owner.timezone seeded it, so it is the fallback offline.
-    const timezone = await deps
-      .rootFolderId()
-      .then(async (root) => (await loadManifest(deps.journal, root)).timezone)
-      .catch(() => deps.timezone);
+    const timezone = await journalTimezone();
     // The manifest is authoritative; the configured zone only seeds it (data-model.md Owner.timezone). Codes only, no values.
     if (timezone !== deps.timezone) deps.log?.({ event: 'warning', code: 'TIMEZONE_DIFFERS' });
     // Discarded while the manifest was being read: nothing is approved and nothing is kept.
     if (pending.get(id)?.stage !== 'READY_FOR_REVIEW') throw conflict('This entry is not ready to be approved.');
     const now = deps.now();
+    const today = saveDateFor(now, timezone);
+    // The journal date: the owner's choice, else the date heard in the recording, else today's; a question still open
+    // has no date to fall back on (spec 009 FR-D04). It is judged in the journal's time zone and fixed here with the text.
+    const reading = parseReading(item.dateReading);
+    const date = journalDate ?? (reading?.kind === 'DATE' ? reading.date : today);
+    if (journalDate === undefined && reading?.kind === 'QUESTION') throw conflict('Choose a date for this entry first.');
+    const refused = refuseDate(date, today);
+    if (refused) throw invalid(refused);
     blobs.put(id, 'APPROVED', enc.encode(text));
-    const next = pending.setStage(id, 'AWAITING_SAVE', { approvedAt: now.toISOString(), saveDate: saveDateFor(now, timezone) });
+    const next = pending.setStage(id, 'AWAITING_SAVE', { approvedAt: now.toISOString(), saveDate: date });
     blobs.prune(id, 'AWAITING_SAVE');
     kick(id);
     return status(next);
@@ -232,11 +259,19 @@ export function createPipeline(deps: {
       return status(must(id));
     },
 
-    review(id: string) {
+    async review(id: string) {
       const item = must(id);
       if (item.stage !== 'READY_FOR_REVIEW') throw conflict('This entry is not ready for review.');
       const composed = JSON.parse(dec.decode(blobs.get(id, 'COMPOSED')!));
-      return { id, transcript: dec.decode(blobs.get(id, 'TRANSCRIPT')!), composed: composed.text, uncertainSpans: composed.uncertainSpans, transcribedBy: item.transcribedBy };
+      const today = saveDateFor(deps.now(), await journalTimezone());
+      const reading = parseReading(item.dateReading);
+      const journalDate =
+        reading?.kind === 'DATE'
+          ? { today, date: reading.date, source: 'HEARD' as const }
+          : reading?.kind === 'QUESTION'
+            ? { today, date: null, source: 'QUESTION' as const, question: reading.question, candidates: reading.candidates }
+            : { today, date: today, source: 'TODAY' as const };
+      return { id, transcript: dec.decode(blobs.get(id, 'TRANSCRIPT')!), composed: composed.text, uncertainSpans: composed.uncertainSpans, transcribedBy: item.transcribedBy, journalDate };
     },
 
     /**
@@ -244,10 +279,10 @@ export function createPipeline(deps: {
      * when they arrive while the first is still running: they share its result, and the approved
      * text is the first one received.
      */
-    approve(id: string, text: string): Promise<ItemStatus> {
+    approve(id: string, text: string, journalDate?: string): Promise<ItemStatus> {
       const open = approvals.get(id);
       if (open) return open;
-      const run = approveOnce(id, text).finally(() => approvals.delete(id));
+      const run = approveOnce(id, text, journalDate).finally(() => approvals.delete(id));
       approvals.set(id, run);
       return run;
     },

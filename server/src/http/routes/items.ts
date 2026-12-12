@@ -44,8 +44,8 @@ export function registerItemRoutes(app: FastifyInstance, pipeline: Pipeline) {
 
   app.post('/api/items/:id/approve', async (req, reply) => {
     const { id } = parse(Params, req.params);
-    const { text } = parse(ApproveRequest, req.body);
-    return reply.code(202).send(await pipeline.approve(id, text));
+    const { text, journalDate } = parse(ApproveRequest, req.body);
+    return reply.code(202).send(await pipeline.approve(id, text, journalDate));
   });
 
   app.delete('/api/items/:id', async (req, reply) => {

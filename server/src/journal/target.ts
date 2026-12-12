@@ -37,8 +37,13 @@ export async function resolveTarget(store: JournalStore, rootFolderId: string, s
   const folderId = manifest.years.find((y) => y.year === year)?.folderId ?? (await store.ensureFolder(rootFolderId, String(year))).id;
   const doc = await store.ensureMonthlyDocument(folderId, monthlyDocumentTitle(saveDate));
   const { revisionId } = await store.readDocument(doc.id);
+  // The journal's current document moves only to a month that is newer than every month it knows: an entry
+  // for a past date creates its old month without making it the current one (spec 009 FR-D06).
+  const monthIndex = (y: number, m: number) => y * 12 + m;
+  const newest = Math.max(-Infinity, ...manifest.years.flatMap((y) => y.months.map((m) => monthIndex(y.year, m.month))));
+  const becomesCurrent = monthIndex(year, month) > newest;
   // Only a document this call created is trusted at once; one found by name is verified on its first save.
   manifest = withMonth(manifest, { year, folderId, month, documentId: doc.id, revisionId: doc.created ? revisionId : null });
-  await saveManifest(store, rootFolderId, { ...manifest, activeDocumentId: doc.id, updatedAt: new Date().toISOString() });
+  await saveManifest(store, rootFolderId, { ...manifest, activeDocumentId: becomesCurrent ? doc.id : manifest.activeDocumentId, updatedAt: new Date().toISOString() });
   return { documentId: doc.id };
 }

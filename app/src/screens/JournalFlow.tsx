@@ -8,6 +8,8 @@ import { Panel } from '../ui/Panel';
 import { Playback } from '../ui/Playback';
 import { ScreenTitle } from '../ui/ScreenTitle';
 import { StatusBadge, type StatusState } from '../ui/StatusBadge';
+import type { Delivery, Step } from '../transcribe/deliver';
+import type { CloudReason } from '../transcribe/types';
 
 type Api = Pick<ApiClient, 'uploadAudio' | 'getItem' | 'getReview' | 'approve' | 'discard'>;
 export type Local = {
@@ -25,7 +27,8 @@ type Phase =
   | { name: 'idle'; saved?: boolean }
   | { name: 'recording' }
   | { name: 'stopped'; rec: Recording; note?: string }
-  | { name: 'processing'; id: string }
+  | { name: 'transcribing'; id: string; fraction?: number }
+  | { name: 'processing'; id: string; via?: 'phone' }
   | { name: 'silent'; id: string }
   | { name: 'offline'; id: string; saving: boolean }
   | { name: 'review'; review: ReviewPayload }
@@ -44,11 +47,30 @@ const STATUS: Record<Phase['name'], [StatusState, string]> = {
   idle: ['idle', 'Ready to record'],
   recording: ['recording', 'Recording'],
   stopped: ['idle', 'Recording stopped'],
+  transcribing: ['processing', 'Transcribing on this phone'],
   processing: ['processing', 'Transcribing and composing'],
   silent: ['attention', 'Nothing was heard'],
   offline: ['attention', 'Waiting for the connection'],
   review: ['review', 'Ready for review'],
   saving: ['saving', 'Saving'],
+};
+
+/**
+ * Why the cloud transcribed an entry the owner expected the phone to do. Only for failures; the owner's
+ * own choices and missing models are just the label (spec 007 FR-L08). Never any journal text.
+ */
+const CLOUD_NOTICE: Partial<Record<CloudReason, string>> = {
+  'engine-failed': 'The speech engine on this phone stopped, so the cloud transcribed it.',
+  'model-damaged': 'A speech model on this phone could not be used, so the cloud transcribed it. You can download it again in Settings.',
+  'low-memory': 'The phone ran low on memory, so the cloud transcribed it.',
+  language: 'The recording was in a language the phone does not handle, so the cloud transcribed it.',
+};
+
+/** What the Record screen did before the phone could transcribe: upload the recording and wait. */
+const cloudOnly = (api: Pick<ApiClient, 'uploadAudio'>, local: Pick<Local, 'markReceived'>) => async (id: string, audio: Blob): Promise<Delivery> => {
+  await api.uploadAudio(id, audio);
+  await local.markReceived(id); // the server has it; kept on the phone for playback
+  return { via: 'cloud' };
 };
 
 const errorText = (e: unknown) =>
@@ -76,6 +98,7 @@ export function JournalFlow({
   local,
   pollMs = 1500,
   resumeId,
+  deliver,
   openAppSettings,
   onItemsChanged,
   onLocalChanged,
@@ -86,6 +109,8 @@ export function JournalFlow({
   pollMs?: number;
   /** Continue an existing item (from Pending) instead of recording. */
   resumeId?: string;
+  /** Gets a submitted recording to the server: transcribed on the phone, or uploaded for the cloud (spec 007). Without it, the recording is uploaded. */
+  deliver?: (id: string, audio: Blob, onStep?: (s: Step) => void) => Promise<Delivery>;
   /** Opens this app's page in the system settings (Android); not offered where it is not given. */
   openAppSettings?: () => Promise<void>;
   /** An entry stopped being pending (saved or discarded): the device reminders for it must go (FR-034). */
@@ -98,6 +123,7 @@ export function JournalFlow({
   );
   const [error, setError] = useState<string | null>(null);
   const [micDenied, setMicDenied] = useState(false);
+  const [cloudReason, setCloudReason] = useState<CloudReason | undefined>(undefined);
   const [draft, setDraft] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const elapsed = useElapsed(phase.name === 'recording');
@@ -179,8 +205,8 @@ export function JournalFlow({
       setPhase({ name: 'stopped', rec });
     });
 
-  async function toReview(id: string) {
-    setPhase({ name: 'processing', id });
+  async function toReview(id: string, via?: 'phone') {
+    setPhase({ name: 'processing', id, via });
     const s = await poll(id, ['AWAITING_TRANSCRIPTION', 'AWAITING_COMPOSITION']);
     if (!s) return;
     if (s.stage !== 'READY_FOR_REVIEW') {
@@ -200,10 +226,21 @@ export function JournalFlow({
     guarded(async () => {
       await local.saveLocal(rec.id, rec.audio);
       onLocalChanged?.(); // out of the held folder, into the upload queue
-      await api.uploadAudio(rec.id, rec.audio);
-      await local.markReceived(rec.id); // the server has it; kept on the phone for playback
-      onLocalChanged?.();
-      await toReview(rec.id);
+      setCloudReason(undefined);
+      let delivery: Delivery;
+      try {
+        delivery = await (deliver ?? cloudOnly(api, local))(rec.id, rec.audio, (step) => {
+          if (!alive.current) return;
+          setPhase(step.name === 'transcribing' ? { name: 'transcribing', id: rec.id, fraction: step.fraction } : { name: 'processing', id: rec.id });
+        });
+      } catch (e) {
+        // Not delivered: the recording stays queued on the phone, and can be submitted again from here or from Journal.
+        if (alive.current) setPhase({ name: 'stopped', rec });
+        throw e;
+      }
+      onLocalChanged?.(); // the server has it: kept for playback, no longer queued
+      setCloudReason(delivery.via === 'cloud' ? delivery.reason : undefined);
+      await toReview(rec.id, delivery.via === 'phone' ? 'phone' : undefined);
     });
 
   useEffect(() => {
@@ -232,7 +269,9 @@ export function JournalFlow({
   const [state, label] =
     phase.name === 'idle' && phase.saved
       ? (['saved', 'Saved to your journal'] as const)
-      : STATUS[phase.name];
+      : phase.name === 'processing' && phase.via === 'phone'
+        ? (['processing', 'Composing'] as const)
+        : STATUS[phase.name];
 
   const alert = error && (
     <p role="alert" className="cl-error">
@@ -251,6 +290,8 @@ export function JournalFlow({
         <ScreenTitle title="Review entry" />
         {alert}
         <StatusBadge state={state} label={label} />
+        <p className="cl-transcribed-by">{phase.review.transcribedBy === 'PHONE' ? 'Transcribed on this phone' : 'Transcribed in the cloud'}</p>
+        {phase.review.transcribedBy === 'CLOUD' && cloudReason && CLOUD_NOTICE[cloudReason] && <p role="note" className="cl-notice-line">{CLOUD_NOTICE[cloudReason]}</p>}
         <Playback key={id} load={() => local.loadLocal(id)} />
         <Panel
           title={<label htmlFor="cl-draft">Journal draft (editable)</label>}
@@ -389,7 +430,10 @@ export function JournalFlow({
             </Button>
           </div>
         )}
-        {(phase.name === 'processing' || phase.name === 'saving') && (
+        {phase.name === 'transcribing' && phase.fraction !== undefined && (
+          <progress className="cl-progress" aria-label="Transcribing progress" max={100} value={Math.round(phase.fraction * 100)} />
+        )}
+        {(phase.name === 'processing' || phase.name === 'transcribing' || phase.name === 'saving') && (
           <span className="cl-working" aria-hidden="true" />
         )}
       </section>

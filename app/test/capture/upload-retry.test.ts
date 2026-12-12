@@ -42,3 +42,20 @@ describe('upload retry (US3 scenario 1, FR-012)', () => {
     expect(await uploadLocalRecordings({ uploadAudio: vi.fn() }, l)).toEqual({ uploaded: 0, remaining: 0 });
   });
 });
+
+describe('upload retry through the same road as the Record screen (spec 007)', () => {
+  it('delivers each queued recording, counts what went and what stayed, and deletes one the server already handled', async () => {
+    const l = local([A, B, C]);
+    const deliver = vi
+      .fn()
+      .mockResolvedValueOnce({ via: 'phone' })
+      .mockRejectedValueOnce(new ApiError('NETWORK', 'RETRY', 0, 'No connection.'))
+      .mockRejectedValueOnce(new ApiError('CONFLICT', 'NONE', 409, 'Already handled.'));
+    const r = await uploadLocalRecordings({ uploadAudio: vi.fn() }, l, deliver);
+    expect(deliver.mock.calls.map((c) => c[0])).toEqual([A, B, C]);
+    expect(r).toEqual({ uploaded: 1, remaining: 1 });
+    expect(l.deleteLocal).toHaveBeenCalledWith(C);
+    expect(l.markReceived).not.toHaveBeenCalled(); // delivery does that itself
+  });
+});
+

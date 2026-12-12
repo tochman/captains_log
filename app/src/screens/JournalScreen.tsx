@@ -33,6 +33,8 @@ export function JournalScreen(d: {
   onLocalChanged: () => void;
   /** Hands a Google Docs link to the phone, outside the app. */
   openLink: (url: string) => void | Promise<unknown>;
+  /** Gets a recording to the server: transcribed on the phone, or uploaded for the cloud (spec 007). */
+  deliver?: (id: string, audio: Blob) => Promise<unknown>;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [held, setHeld] = useState<string[]>([]);
@@ -76,6 +78,7 @@ export function JournalScreen(d: {
           queued={queued}
           local={d.local}
           api={d.api}
+          deliver={d.deliver}
           onChanged={() => {
             void refreshLocal().catch(() => {});
             d.onLocalChanged();

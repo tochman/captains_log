@@ -105,6 +105,9 @@ export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) =
       const body = new File([audio], 'recording', { type });
       return call(`/api/items/${id}/audio`, ItemStatus.parse, { method: 'PUT', headers: { 'content-type': type }, body });
     },
+    /** The text the phone made itself (spec 007). Never logged; the server keeps it only as long as any transcript. */
+    uploadTranscript: (id: string, text: string, language: 'sv' | 'en') =>
+      call(`/api/items/${id}/transcript`, ItemStatus.parse, json('PUT', { text, language })),
     getReview: (id: string) => call(`/api/items/${id}/review`, ReviewPayload.parse),
     approve: (id: string, text: string) =>
       call(`/api/items/${id}/approve`, ItemStatus.parse, json('POST', { text })),

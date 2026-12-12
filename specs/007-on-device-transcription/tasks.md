@@ -32,27 +32,27 @@ description: "Task list for on-device transcription with the cloud as fallback"
 
 ### Tests first ⚠️
 
-- [ ] T006 [P] [US1] `app/test/transcribe/router.test.ts`: every route and reason (V1)
-- [ ] T007 [P] [US1] `app/test/transcribe/catalogue.test.ts`: every model has a size and a 64-character SHA-256, URLs are HTTPS on the two allowed hosts, roles are covered, and the defaults are the ones in the contract (V9)
-- [ ] T008 [P] [US1] `app/test/screens/journal-flow-local.test.tsx` with a fake engine and a recording fetch: local path sends only the transcript and never audio; the transcribing step and its progress; the review label; failures, other language, low memory and an empty transcript each fall back to the cloud with a notice; a slow engine does not hand over; one recording at a time; a restart resumes (V2, V3, V4)
-- [ ] T009 [P] [US1] `app/test/api/client.test.ts`: `uploadTranscript`
+- [x] T006 [P] [US1] `app/test/transcribe/router.test.ts`: every route and reason (V1)
+- [x] T007 [P] [US1] `app/test/transcribe/catalogue.test.ts`: every model has a size and a 64-character SHA-256, URLs are HTTPS on the two allowed hosts, roles are covered, and the defaults are the ones in the contract (V9)
+- [x] T008 [P] [US1] `app/test/screens/journal-flow-local.test.tsx` with a fake engine and a recording fetch: local path sends only the transcript and never audio; the transcribing step and its progress; the review label; failures, other language, low memory and an empty transcript each fall back to the cloud with a notice; a slow engine does not hand over; one recording at a time; a restart resumes (V2, V3, V4)
+- [x] T009 [P] [US1] `app/test/api/client.test.ts`: `uploadTranscript`
 
 ### Implementation
 
-- [ ] T010 [US1] `app/src/transcribe/` : the `LocalTranscriber` port, a fake engine, the catalogue and the router (T006, T007)
-- [ ] T011 [US1] `app/src/api/client.ts` `uploadTranscript` (T009)
-- [ ] T012 [US1] Submit flow in `app/src/screens/JournalFlow.tsx`: choose route, show "Transcribing on this phone" with progress, upload transcript or audio, fall back with a reason, per-recording state beside the queued file for resume (T008)
-- [ ] T013 [US3] Review label and fallback notice ("Transcribed on this phone" / "Transcribed in the cloud", with the plain reason when the cloud was used unexpectedly), no journal text in either (FR-L08)
+- [x] T010 [US1] `app/src/transcribe/` : the `LocalTranscriber` port, a fake engine, the catalogue and the router (T006, T007)
+- [x] T011 [US1] `app/src/api/client.ts` `uploadTranscript` (T009)
+- [x] T012 [US1] Submit flow in `app/src/screens/JournalFlow.tsx`: choose route, show "Transcribing on this phone" with progress, upload transcript or audio, fall back with a reason, per-recording state beside the queued file for resume (T008)
+- [x] T013 [US3] Review label and fallback notice ("Transcribed on this phone" / "Transcribed in the cloud", with the plain reason when the cloud was used unexpectedly), no journal text in either (FR-L08)
 
 **Checkpoint**: with a fake engine, the whole local and fallback flow works and is tested.
 
 ## Phase 3: User Story 2 - download the models (P1)
 
-- [ ] T014 [P] [US2] Tests first for the model manager with a fake plugin: download, progress, cancel, resume, verify, wrong checksum deleted and never used, not enough space, Wi-Fi only, removal, and state after restart (V5)
-- [ ] T015 [US2] `app/src/transcribe/manager.ts` (T014)
-- [ ] T016 [P] [US2] Tests first: Settings "Transcription" section states in words, download, cancel, delete, "cloud only", "allow mobile data", "better Swedish", axe, keyboard, touch sizes (V6)
-- [ ] T017 [US2] `app/src/screens/SettingsTranscription.tsx` and styles (T016)
-- [ ] T018 [US2] The one-time offer to download after first sign-in; nothing starts without the owner's action (FR-L03)
+- [x] T014 [P] [US2] Tests first for the model manager with a fake plugin: download, progress, cancel, resume, verify, wrong checksum deleted and never used, not enough space, Wi-Fi only, removal, and state after restart (V5)
+- [x] T015 [US2] `app/src/transcribe/manager.ts` (T014)
+- [x] T016 [P] [US2] Tests first: Settings "Transcription" section states in words, download, cancel, delete, "cloud only", "allow mobile data", "better Swedish", axe, keyboard, touch sizes (V6)
+- [x] T017 [US2] `app/src/screens/SettingsTranscription.tsx` and styles (T016)
+- [x] T018 [US2] The one-time offer to download after first sign-in; nothing starts without the owner's action (FR-L03)
 
 **Checkpoint**: models can be managed with a fake plugin.
 

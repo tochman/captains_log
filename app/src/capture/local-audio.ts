@@ -9,7 +9,14 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 const PENDING = 'pending-audio';
 const KEPT = 'kept-audio';
 const HELD = 'held-audio';
+// A transcript the phone made, kept only until the server has it (spec 007): a failed upload then sends the
+// text again instead of transcribing again. Same private storage as the recording; gone with it.
+const TRANSCRIPT = 'pending-transcript';
+const transcriptPath = (id: string) => `${TRANSCRIPT}/${id}.json`;
 const pathIn = (folder: string, id: string) => `${folder}/${id}.webm`;
+
+/** Where a queued recording is, inside the app's private files: what the speech engine is given (spec 007). */
+export const queuedRecordingPath = (id: string) => pathIn(PENDING, id);
 
 export async function saveLocal(id: string, audio: Blob) {
   const bytes = new Uint8Array(await audio.arrayBuffer());
@@ -44,8 +51,36 @@ export async function loadLocal(id: string): Promise<Blob | null> {
   return (await read(pathIn(PENDING, id))) ?? (await read(pathIn(KEPT, id))) ?? read(pathIn(HELD, id));
 }
 
+const utf8ToBase64 = (text: string) => {
+  let bin = '';
+  for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+
+export async function saveTranscript(id: string, t: { text: string; language: 'sv' | 'en' }) {
+  await Filesystem.writeFile({ path: transcriptPath(id), data: utf8ToBase64(JSON.stringify(t)), directory: Directory.Data, recursive: true });
+}
+
+export async function loadTranscript(id: string): Promise<{ text: string; language: 'sv' | 'en' } | null> {
+  try {
+    const { data } = await Filesystem.readFile({ path: transcriptPath(id), directory: Directory.Data });
+    const bytes = Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0));
+    const t = JSON.parse(new TextDecoder().decode(bytes)) as { text?: unknown; language?: unknown };
+    return typeof t.text === 'string' && (t.language === 'sv' || t.language === 'en') ? { text: t.text, language: t.language } : null;
+  } catch {
+    return null; // missing or damaged: as if there were none
+  }
+}
+
+const deleteTranscript = (id: string) =>
+  Filesystem.deleteFile({ path: transcriptPath(id), directory: Directory.Data }).catch(() => {
+    // None kept: nothing to delete.
+  });
+
 /** The server has the recording: stop queuing it for upload, keep it for playback. */
 export async function markReceived(id: string) {
+  await deleteTranscript(id); // the server has what the phone made from it
+
   await Filesystem.mkdir({ path: KEPT, directory: Directory.Data, recursive: true }).catch(() => {
     // Already there.
   });
@@ -55,6 +90,7 @@ export async function markReceived(id: string) {
 }
 
 export async function deleteLocal(id: string) {
+  await deleteTranscript(id);
   for (const folder of [PENDING, KEPT, HELD]) {
     await Filesystem.deleteFile({ path: pathIn(folder, id), directory: Directory.Data }).catch(() => {
       // Already gone: nothing to delete.

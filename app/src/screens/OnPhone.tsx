@@ -25,6 +25,7 @@ export function OnPhone({
   queued,
   local,
   api,
+  deliver,
   onUploaded,
   onChanged,
 }: {
@@ -32,6 +33,8 @@ export function OnPhone({
   queued: string[];
   local: Local;
   api: Pick<ApiClient, 'uploadAudio'>;
+  /** Gets a recording to the server: transcribed on the phone, or uploaded for the cloud (spec 007). Without it, the recording is uploaded. */
+  deliver?: (id: string, audio: Blob) => Promise<unknown>;
   /** The server has the recording: a held one opens for review, a queued one reloads the list. */
   onUploaded: (id: string, from: 'held' | 'queued') => void;
   /** What is on the phone changed: counts and lists need a refresh. */
@@ -57,8 +60,12 @@ export function OnPhone({
         return onChanged();
       }
       if (from === 'held') await local.saveLocal(id, audio); // into the upload queue; the held copy goes
-      await api.uploadAudio(id, audio);
-      await local.markReceived(id); // the server has it; kept for playback until saved or discarded
+      if (deliver) {
+        await deliver(id, audio); // marks it received itself
+      } else {
+        await api.uploadAudio(id, audio);
+        await local.markReceived(id); // the server has it; kept for playback until saved or discarded
+      }
       onChanged();
       onUploaded(id, from);
     });

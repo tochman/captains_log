@@ -88,6 +88,10 @@ A Capacitor plugin was **not** built in this spike; this is an estimate. The har
 - The plugin (Q6) was not built.
 - The production `TRANSCRIBE_MODEL` setting was not checked against the one used for the baseline.
 
+## Owner decision (2026-12-12): go
+
+The owner judged this enough for a go: the cloud stays as the fallback, and the models are downloaded after installation rather than shipped in the app. The decision and its design are in `specs/007-on-device-transcription/`. The recommendation below is the assistant's reading of the measurements against the criteria that were set before the spike; the owner chose to go despite the Swedish speed result, with KB-Whisper base as the default.
+
 ## Recommendation: conditional
 
 Against the criteria the owner confirmed (quality within 5 points of the cloud for both languages, a 60 s recording in 30 s or less, under 1 GB, model 250 MB or less):

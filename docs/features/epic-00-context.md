@@ -15,6 +15,7 @@
 **US-0001: Select and document the core application stack** 🚧 In progress
 - As a **project maintainer**, in order to **build Captain's Log on a maintainable technical foundation**, I would like to **evaluate and select the core technologies for its Android hybrid application and backend**.
 - **Epic:** EPIC-00
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -45,6 +46,7 @@
 **US-0003: Select development and test tooling** 🚧 In progress
 - As a **project contributor**, in order to **make changes safely and reproduce quality checks**, I would like **the development, test and coverage tooling to be selected to fit the accepted application stack**.
 - **Epic:** EPIC-00
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**

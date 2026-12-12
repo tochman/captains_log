@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-12
+
+First tagged release. Contents and stories: [docs/releases/0.0.1.md](docs/releases/0.0.1.md).
+
 ### Added
 
 - A one-off command (`npm run import-archive -w server`) that reads the old single-document diary and creates the year folders and monthly documents in the Captain's Log folder. It dry-runs by default with a report that holds no entry text, keeps text, bold, italic, underline, strikethrough, links, headings and bullet lists, merges repeated dates, writes each month newest day first, verifies each month by reading it back, can be re-run and can undo one month. See `deploy/ARCHIVE-IMPORT.md` and `specs/004-archive-import/`.
@@ -39,4 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Notes
 
-- The project is in the requirements and planning stage. No production release has been published yet.
+- First tagged release. The Android app is version 0.0.1 (versionCode 6), replacing the untagged 1.4 (versionCode 5) build. Voice commands (EPIC-04), the weekly backup (US-0306) and the distribution story (US-0603) are not in it.
+
+[Unreleased]: https://github.com/tochman/captains_log/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/tochman/captains_log/releases/tag/v0.0.1

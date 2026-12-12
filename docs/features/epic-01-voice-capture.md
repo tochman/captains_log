@@ -15,6 +15,7 @@
 **US-0101: Record a journal entry using push to talk** 🚧 In progress
 - As a **journal user**, in order to **capture thoughts without typing**, I would like to **record an entry by pressing a prominent voice control in the Android application**.
 - **Epic:** EPIC-01
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -30,6 +31,7 @@
 **US-0102: Review the captured recording before processing** 🚧 In progress
 - As a **journal user**, in order to **avoid submitting an accidental recording**, I would like to **see that a recording has completed and be able to discard it or continue**.
 - **Epic:** EPIC-01
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Low
 - **Acceptance Criteria:**
@@ -42,6 +44,7 @@
 **US-0103: Handle recording and upload failures** 🚧 In progress
 - As a **journal user**, in order to **know whether my spoken entry has been captured**, I would like to **receive clear feedback when recording or upload fails**.
 - **Epic:** EPIC-01
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**

@@ -15,6 +15,7 @@
 **US-0201: Transcribe recorded speech** 🚧 In progress
 - As a **journal user**, in order to **turn my spoken thoughts into text**, I would like to **have each submitted recording transcribed automatically**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -28,6 +29,7 @@
 **US-0202: Preserve the author's personal voice when composing the entry** 🚧 In progress
 - As a **journal user**, in order to **keep my diary personal and authentic**, I would like to **have the transcription lightly edited into coherent prose without losing my way of expressing myself**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -42,6 +44,7 @@
 **US-0204: Recover from transcription or AI processing failures** 🚧 In progress
 - As a **journal user**, in order to **avoid losing a recording when an external processing service is unavailable**, I would like **the application to retain the audio or transcription needed to resume processing safely**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -65,6 +68,7 @@
 **US-0203: Review and approve a journal entry** 🚧 In progress
 - As a **journal user**, in order to **stay in control of what is written in my journal**, I would like to **review and make a quick correction to the composed text before saving it**.
 - **Epic:** EPIC-02
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Low
 - **Acceptance Criteria:**

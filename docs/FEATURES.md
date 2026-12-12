@@ -29,3 +29,11 @@ A weekly export of the journal to a readable text backup is part of the initial 
 ## Story numbering
 
 `US-XXYY`: `XX` = epic number, `YY` = story number within the epic. Status markers: 📋 Planned, 🚧 In progress (being built), ✅ Done (merged to main; "Released in vX.Y.Z" is added when a release includes it).
+
+## Releases
+
+A story names the release that contains it in a `- **Release:**` line. A story with no such line is not yet in any release. The plan and contents of each release are in [releases/](releases/); the release notes are in the [CHANGELOG](../CHANGELOG.md).
+
+| Release | Date | Contents |
+|---|---|---|
+| [v0.0.1](releases/0.0.1.md) | 2026-12-12 | The 24 stories in progress at the first tag |

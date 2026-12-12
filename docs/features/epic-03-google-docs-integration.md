@@ -15,6 +15,7 @@
 **US-0301: Connect a Google account** 🚧 In progress
 - As a **journal user**, in order to **save entries in my own Google Drive**, I would like to **connect my Google account to the application securely**.
 - **Epic:** EPIC-03
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -29,6 +30,7 @@
 **US-0302: Organise the journal by year and month** 🚧 In progress
 - As a **journal user**, in order to **keep a long-running journal manageable**, I would like to **store journal documents in a year-based folder structure with one document per month**.
 - **Epic:** EPIC-03
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**
@@ -43,6 +45,7 @@
 **US-0303: Append a new entry to the current day's entries** 🚧 In progress
 - As a **journal user**, in order to **read each day in the order I recorded it**, I would like to **have each approved entry inserted under today's date and after earlier entries for that day**.
 - **Epic:** EPIC-03
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -61,6 +64,7 @@
 **US-0304: Preserve and work with an existing journal document structure** 🚧 In progress
 - As a **journal user**, in order to **continue using my handwritten and previously maintained journal**, I would like to **have the application recognise the journal introduction and existing date headings without rebuilding the document**.
 - **Epic:** EPIC-03
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -79,6 +83,7 @@
 **US-0305: Recover safely when Google Docs cannot save an approved entry** 🚧 In progress
 - As a **journal user**, in order to **avoid losing an entry when Google Docs is temporarily unavailable**, I would like **the approved journal text to remain safely queued until Google confirms that it has been saved**.
 - **Epic:** EPIC-03
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** High
 - **Acceptance Criteria:**
@@ -101,6 +106,7 @@
 **US-0307: Maintain a journal metadata manifest in Google Drive** 🚧 In progress
 - As a **journal user**, in order to **let Captain's Log reliably locate and manage my journal documents**, I would like **a separate metadata document in my Google Drive that describes the journal's organisation and identifies the currently active document**.
 - **Epic:** EPIC-03
+- **Release:** v0.0.1
 - **Priority:** High
 - **Complexity:** Medium
 - **Acceptance Criteria:**

@@ -10,7 +10,7 @@ Overview of all epics. Each epic lives in its own file under [features/](feature
 | [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and append new entries under today's date | ✅ US-0301 · ✅ US-0302 · ✅ US-0303 · ✅ US-0304 · ✅ US-0305 · ✅ US-0307 · 📋 US-0306 · ✅ US-0308 · 📋 US-0309 |
 | [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 US-0401 · 📋 US-0403 · 📋 US-0404 · 📋 US-0405 |
 | [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | ✅ US-0501 · ✅ US-0502 · ✅ US-0503 · ✅ US-0504 · ✅ US-0505 |
-| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: Android hybrid app with a strongly Thadeus-aligned LCARS identity and operational foundation | ✅ US-0601 · ✅ US-0602 · 📋 US-0603 · ✅ US-0604 · ✅ US-0605 · 📋 US-0606 |
+| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: Android hybrid app with a strongly Thadeus-aligned LCARS identity and operational foundation | ✅ US-0601 · ✅ US-0602 · 📋 US-0603 · ✅ US-0604 · ✅ US-0605 · 📋 US-0606 · 📋 US-0607 |
 
 ## Initial MVP scope
 

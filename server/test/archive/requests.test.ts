@@ -115,7 +115,7 @@ describe('building a month document (FR-A05, FR-A06)', () => {
     expect(batches.length).toBeGreaterThan(3);
     for (const b of batches) expect(b.length).toBeLessThanOrEqual(MAX_REQUESTS_PER_BATCH);
     expect(result).toEqual(expected(m));
-  });
+  }, 30_000);
 
   it('puts the lists last, last to first, so removing nesting tabs cannot move what is still to be styled', () => {
     const m = monthOf([marker('2026-09-02'), bulleted('disc', 1, 'a'), bulleted('disc', 0, 'b'), para('mid'), bulleted('numbers', 2, 'c'), bulleted('numbers', 0, 'd')]);

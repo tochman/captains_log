@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A one-off command (`npm run import-archive -w server`) that reads the old single-document diary and creates the year folders and monthly documents in the Captain's Log folder. It dry-runs by default with a report that holds no entry text, keeps text, bold, italic, underline, strikethrough, links, headings and bullet lists, merges repeated dates, writes each month newest day first, verifies each month by reading it back, can be re-run and can undo one month. See `deploy/ARCHIVE-IMPORT.md` and `specs/004-archive-import/`.
 - Initial product requirements and MVP scope.
 - Open-source contribution and community policy documents.
 

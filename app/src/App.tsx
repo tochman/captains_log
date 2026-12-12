@@ -49,7 +49,7 @@ export function App({
             onClick={() => setCurrent(name)}
             aria-label={name === 'journal' && attention > 0 ? `Journal, ${attention} need attention` : undefined}
           >
-            <Icon name={ITEMS[name].icon} size={26} />
+            <Icon name={ITEMS[name].icon} size={24} />
             <span>{ITEMS[name].label}</span>
             {/* Count only, never content; sits in the nav so the record control stays put (FR-039). */}
             {name === 'journal' && attention > 0 && (

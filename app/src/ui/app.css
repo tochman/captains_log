@@ -23,35 +23,32 @@
 /* Header (UI drafts): cap, condensed title with the mark, owner or subtitle, pill */
 .cl-header {
   display: grid;
-  grid-template-columns: 22px auto minmax(0, 1fr) 36px;
+  grid-template-columns: 22px auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 0 0.4rem;
+  column-gap: 0.6rem;
+  row-gap: 0.15rem;
+  padding: 0.5rem 0 0.35rem;
 }
-.cl-header__cap { align-self: stretch; min-height: 44px; background: var(--cl-frame); border-radius: 22px 0 0 0; }
-.cl-header__titles { min-width: 0; }
+.cl-header__cap { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; min-height: 44px; background: var(--cl-frame); border-radius: 22px 0 0 0; }
+.cl-header__titles { grid-column: 2; grid-row: 1; min-width: 0; }
 .cl-header__row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-.cl-header h1 { font-size: clamp(1.7rem, 8vw, 2.6rem); font-weight: 700; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
-.cl-header__subtitle {
-  margin: 0.2rem 0 0; font-family: var(--cl-font-display); font-size: 0.85rem;
-  letter-spacing: 0.18em; text-transform: uppercase; color: var(--cl-text-muted);
+.cl-header h1 { font-size: clamp(1.3rem, 5.8vw, 2rem); font-weight: 700; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
+.cl-header__subtitle, .cl-header__owner {
+  grid-column: 2 / -1; grid-row: 2; margin: 0; min-width: 0;
+  font-family: var(--cl-font-display); font-size: 0.9rem; line-height: 1.2;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--cl-text-muted);
 }
-.cl-header__owner {
-  display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem;
-  margin: 0; min-width: 0;
-}
-.cl-header__owner-name {
-  min-width: 0; font-family: var(--cl-font-display); font-size: 1rem; line-height: 1.1;
-  letter-spacing: 0.04em; text-transform: uppercase; color: var(--cl-text-muted); text-align: right;
-  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
-}
+.cl-header__owner { display: flex; align-items: center; justify-content: flex-start; gap: 0.4rem; }
+/* One line; a name too long for it ends in an ellipsis (the full name is the title), never mid-word. */
+.cl-header__owner-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Google Docs connected: a small green badge beside the name, not a status block on every screen. */
 .cl-header__google {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
-  width: 1.25rem; height: 1.25rem; border-radius: 999px;
+  width: 1.1rem; height: 1.1rem; border-radius: 999px;
   background: var(--cl-ok); color: var(--cl-canvas);
 }
-.cl-header__pill { grid-column: 4; height: 22px; background: var(--cl-accent); border-radius: 0 999px 999px 0; }
+.cl-header__pill { grid-column: 3; grid-row: 1; height: 22px; background: var(--cl-accent); border-radius: 0 999px 999px 0; }
 .cl-mark { color: var(--cl-mark); flex: none; display: block; }
 
 /* LCARS frame (UI drafts): one rail that elbows into a top bar and ends in a foot; the content
@@ -74,35 +71,36 @@
 .cl-main {
   flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   overflow-wrap: anywhere; /* long unbroken text wraps instead of widening the screen */
-  display: flex; flex-direction: column; gap: 0.6rem;
-  padding: 0.6rem 0.6rem 0.6rem 0.7rem; background: var(--cl-canvas); border-radius: 18px 0 0 18px;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  font-size: 0.9375rem; line-height: 1.4; /* body text, sized for a phone */
+  padding: 0.5rem 0.6rem 0.5rem 0.7rem; background: var(--cl-canvas); border-radius: 18px 0 0 18px;
 }
 .cl-main > * { flex: none; }
 
 /* Screen title tab ("TODAY", "REVIEW ENTRY") */
 .cl-screen-title {
   display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem;
-  padding: 0.3rem 0.9rem 0.2rem; background: var(--cl-panel-raised);
+  padding: 0.25rem 0.8rem 0.2rem; background: var(--cl-panel-raised);
   border-top-left-radius: var(--cl-elbow); border-bottom-right-radius: var(--cl-radius);
   border-left: 8px solid var(--cl-frame);
 }
-.cl-screen-title h2 { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
-.cl-screen-title__meta { font-family: var(--cl-font-display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cl-text-muted); white-space: nowrap; }
+.cl-screen-title h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.1; }
+.cl-screen-title__meta { font-family: var(--cl-font-display); font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cl-text-muted); white-space: nowrap; }
 
 /* Cards inside the frame: the frame carries the rail, so panels get a slim steel edge */
 .cl-main .lcars-panel { border: 1px solid var(--cl-frame-dim); border-left: 6px solid var(--cl-frame); border-radius: 14px; border-top-left-radius: 22px; padding: 0.75rem 0.9rem; }
-.cl-main .lcars-panel__title { font-size: 1.1rem; padding-bottom: 0.35rem; margin-bottom: 0.5rem; }
+.cl-main .lcars-panel__title { font-size: 1rem; padding-bottom: 0.35rem; margin-bottom: 0.5rem; }
 
 /* Icons inside controls and headings */
 .cl-icon { flex: none; }
 .lcars-panel__title { display: flex; align-items: center; gap: 0.5rem; }
 .lcars-panel__title label { cursor: text; }
-.lcars-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.lcars-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; overflow-wrap: normal; word-break: normal; } /* wrap between words only, whatever the container does */
 
 /* Attention panel (pending entries) and callouts */
 .cl-main .lcars-panel--attention, .lcars-panel--attention { border-color: var(--cl-segment); border-left-color: var(--cl-segment); box-shadow: inset 0 0 0 2px var(--cl-segment); }
 .lcars-panel--attention .lcars-panel__title { color: var(--cl-segment); border-bottom-color: var(--cl-segment); }
-.cl-callout__title { margin: 0 0 0.25rem; font-family: var(--cl-font-display); font-size: 1.2rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cl-segment); }
+.cl-callout__title { margin: 0 0 0.25rem; font-family: var(--cl-font-display); font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cl-segment); }
 .cl-panel-count { display: block; margin: -0.25rem 0 0.5rem; text-align: right; color: var(--cl-text-muted); }
 
 /* One-line notice (Google connection); the action lives in Settings */
@@ -118,12 +116,12 @@
 
 /* Bottom navigation: icon over label in rounded tiles */
 .cl-nav {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.5rem 0 0.5rem;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.4rem 0 0.4rem;
 }
 .cl-nav__item {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
-  min-height: 60px; border: 0; border-radius: 16px; background: var(--cl-panel); color: var(--cl-text-muted);
-  font-family: var(--cl-font-display); font-size: 1.05rem; letter-spacing: 0.04em; cursor: pointer;
+  min-height: 52px; border: 0; border-radius: 16px; background: var(--cl-panel); color: var(--cl-text-muted);
+  font-family: var(--cl-font-display); font-size: 0.95rem; letter-spacing: 0.04em; cursor: pointer;
 }
 .cl-nav__item[aria-current='page'] { background: var(--cl-accent); color: var(--cl-canvas); }
 
@@ -135,13 +133,13 @@
   background: var(--cl-panel); border: 1px solid var(--cl-frame-dim); border-radius: 14px; border-top-left-radius: 22px;
 }
 .cl-stage .lcars-status {
-  font-family: var(--cl-font-display); font-size: 1.7rem; font-weight: 700; letter-spacing: 0.03em;
+  font-family: var(--cl-font-display); font-size: 1.35rem; font-weight: 700; letter-spacing: 0.03em;
   text-transform: uppercase; color: var(--cl-text);
 }
 .cl-stage[data-phase='recording'] .lcars-status [aria-hidden] { color: var(--cl-record); }
-.cl-stage__hint { margin: -0.4rem 0 0; color: var(--cl-text-muted); max-width: 22rem; font-size: 0.95rem; }
+.cl-stage__hint { margin: -0.4rem 0 0; color: var(--cl-text-muted); max-width: 22rem; font-size: 0.875rem; }
 .cl-stage__meter { display: grid; justify-items: center; gap: 0.15rem; }
-.cl-timer { font-family: var(--cl-font-display); font-size: 1.5rem; letter-spacing: 0.06em; color: var(--cl-text); }
+.cl-timer { font-family: var(--cl-font-display); font-size: 1.3rem; letter-spacing: 0.06em; color: var(--cl-text); }
 /* Bars follow the microphone level (newest on the right) */
 .cl-wave { display: flex; align-items: center; gap: 4px; height: 44px; }
 .cl-wave span {
@@ -153,7 +151,7 @@
   width: clamp(9rem, min(54vw, 30dvh), 14rem); aspect-ratio: 1; border-radius: 50%;
   border: 6px solid var(--cl-accent); background: radial-gradient(circle, var(--cl-panel-raised) 60%, var(--cl-panel) 100%);
   box-shadow: 0 0 28px rgb(91 192 248 / 45%), inset 0 0 18px rgb(91 192 248 / 25%);
-  color: var(--cl-text); font-family: var(--cl-font-display); font-size: 1.6rem; font-weight: 700;
+  color: var(--cl-text); font-family: var(--cl-font-display); font-size: 1.35rem; font-weight: 700;
   letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
 }
 .cl-record .cl-icon { color: var(--cl-text); }
@@ -173,9 +171,9 @@
 /* Playback of a recording kept on the phone */
 .cl-playback { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .cl-playback__toggle {
-  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 48px; padding: 0.4rem 1rem 0.4rem 0.8rem;
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 48px; padding: 0.35rem 0.9rem 0.35rem 0.7rem;
   border-radius: 999px; border: 2px solid var(--cl-accent); background: var(--cl-panel-raised); color: var(--cl-text);
-  font-family: var(--cl-font-display); font-size: 1.05rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+  font-family: var(--cl-font-display); font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
 }
 .cl-playback__toggle .cl-icon { color: var(--cl-accent); }
 .cl-playback__time { font-family: var(--cl-font-display); letter-spacing: 0.06em; color: var(--cl-text-muted); font-variant-numeric: tabular-nums; }
@@ -187,11 +185,11 @@
 .cl-review { display: grid; gap: 0.6rem; }
 .cl-review textarea { height: max(7rem, 24dvh); resize: vertical; }
 .cl-review textarea {
-  width: 100%; font: inherit; font-size: 1.05rem; color: var(--cl-text); background: var(--cl-panel-raised);
+  width: 100%; font: inherit; font-size: 1rem; color: var(--cl-text); background: var(--cl-panel-raised);
   border: 2px solid var(--cl-frame); border-radius: 12px; padding: 0.75rem;
 }
 .cl-review textarea:focus-visible { outline: 3px solid var(--cl-accent); outline-offset: 2px; }
-.cl-transcript { max-height: max(5rem, 18dvh); overflow-y: auto; margin: 0.5rem 0 0; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--cl-panel-raised); white-space: pre-wrap; font-size: 1.05rem; }
+.cl-transcript { max-height: max(5rem, 18dvh); overflow-y: auto; margin: 0.5rem 0 0; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--cl-panel-raised); white-space: pre-wrap; font-size: 0.95rem; }
 
 /* Review: only the draft being saved is editable; the original is folded away, read-only */
 .cl-accordion { border: 1px solid var(--cl-frame-dim); border-radius: 14px; background: var(--cl-panel); }
@@ -202,8 +200,11 @@
 .cl-accordion summary::marker { color: var(--cl-accent); }
 .cl-accordion .cl-transcript { margin: 0 0 0.75rem 0.75rem; }
 .cl-uncertain mark { background: var(--cl-segment); color: var(--cl-canvas); padding: 0 0.25rem; margin-right: 0.25rem; border-radius: 4px; }
-.cl-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.cl-actions > .lcars-button { flex: 1 1 8rem; }
+.cl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cl-actions > .lcars-button { flex: 1 1 auto; }
+/* The main action gets the room its label needs (Approve & save), so it does not wrap to two lines. */
+.cl-actions > .lcars-button--primary { flex: 2 1 11rem; }
+.cl-pending__item .cl-actions > .lcars-button, .cl-pending__item .cl-actions > .lcars-button--primary { flex: 1 1 auto; }
 .cl-confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; border-top: 2px solid var(--cl-frame-dim); padding-top: 0.5rem; }
 .cl-confirm > p { grid-column: 1 / -1; margin: 0; } /* buttons side by side: the confirmation fits where the action row was */
 
@@ -213,10 +214,10 @@
   padding: 0.55rem 0.9rem; border-radius: 14px; background: var(--cl-panel); border: 1px solid var(--cl-frame-dim);
 }
 .cl-destination > .cl-icon { color: var(--cl-accent); }
-.cl-destination strong { display: block; font-family: var(--cl-font-display); font-size: 1.15rem; letter-spacing: 0.03em; }
+.cl-destination strong { display: block; font-family: var(--cl-font-display); font-size: 1.05rem; letter-spacing: 0.03em; }
 .cl-destination span { color: var(--cl-text-muted); }
 .cl-destination > div { min-width: 0; }
-.cl-destination > div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-destination > div > span { display: block; } /* wraps; the whole line stays readable */
 .cl-destination__state { display: inline-flex; align-items: center; gap: 0.3rem; }
 .cl-destination__state[data-ok='true'] { color: var(--cl-ok); }
 
@@ -227,7 +228,7 @@
 .cl-pending__item { display: grid; gap: 0.5rem; padding: 0.75rem; border-radius: 12px; background: var(--cl-panel-raised); }
 .cl-pending__item p { margin: 0; }
 .cl-pending__head { display: flex; align-items: center; gap: 0.75rem; }
-.cl-pending__head strong { display: block; font-size: 1.05rem; }
+.cl-pending__head strong { display: block; font-size: 1rem; }
 .cl-pending__head span { color: var(--cl-text-muted); }
 
 /* Privacy: one folded row per provider */

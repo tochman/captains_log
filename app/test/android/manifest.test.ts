@@ -12,6 +12,11 @@ describe('Android manifest', () => {
     expect(main).toContain(`<uses-permission android:name="android.permission.${p}" />`);
   });
 
+  it('locks the app to portrait (owner, 2026-12-12)', () => {
+    const activity = main.match(/<activity\b[^>]*android:name="\.MainActivity"[^>]*>/)?.[0] ?? '';
+    expect(activity).toContain('android:screenOrientation="portrait"');
+  });
+
   it('opts out of Android backup, so pending and kept recordings never leave the phone that way (FR-012, FR-044)', () => {
     expect(main).toContain('android:allowBackup="false"');
     expect(main).not.toContain('android:allowBackup="true"');

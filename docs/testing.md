@@ -64,6 +64,18 @@ Found against the live server on the same tablet (release build, 2026-12-12): "C
 
 After that fix, Google's consent screen opened, but the app reported "Google access was not granted as needed." The authorization request asked Google to include previously granted scopes (sign-in's `profile` came back too, which the exact-scope check refuses), and Google returns a refresh token only on consent, which sign-in had already used up. Connecting Drive now asks for exactly its scopes with offline access and consent; sign-in asks for neither (T122).
 
+## Phone fit and portrait lock (Galaxy A56, Android 16, 384 dp wide, 2026-12-12)
+
+Owner feedback: the name in the header broke as "THOMA / S", and several things were too big for the phone. Found by screenshots of the installed app (`adb exec-out screencap`) and of every screen rendered at 384 px with fake data in headless Chrome (a throwaway page, not kept):
+- the title and screen headings took most of the width and left the name a few letters of room;
+- "Approve & save" and "Disconnect Google" wrapped onto two lines, and a button squeezed by the row broke "DISCARD" mid-word;
+- the Google Docs card cut its detail to "Captain's Log jou…";
+- each pending entry stacked Play, Review and Discard in a column, and Settings did not fit one screen.
+
+Fixed (tests in `app/test/ui/phone-fit.test.ts`): the owner name has its own line under the title; type is sized for the phone (title 5.8 vw up to 2 rem, screen titles 1.3 rem, body 0.9375 rem, buttons 1 rem, nav 52 px); button labels wrap only between words; the main action takes the room its label needs. Every button stays at least 48 px tall. Rechecked on the phone: Record, Journal and Settings, all in portrait.
+
+Portrait lock: `android:screenOrientation="portrait"` on the main activity (`manifest.test.ts`). Checked on the A56 by forcing the system to landscape (`settings put system user_rotation 1` with auto-rotate off): the window stayed at `ROTATION_0`; the settings were restored afterwards. **Not checked on a tablet.** Android 16 ignores the lock on screens of 600 dp or wider for apps that target API 36 (T164); the Tab A9+ in use runs Android 15.
+
 ## Layout and accessibility checks (US6, T097)
 
 Automated (`app/test/ui/screens-a11y.test.tsx`): axe on every screen inside the app shell (colour contrast is excluded there because jsdom has no layout), WCAG AA contrast computed from the colour tokens for every foreground/background pair in use, visible focus, motion switched off under `prefers-reduced-motion`, no CSS width above 320 px, and the decorative LCARS frame hidden from assistive tech.

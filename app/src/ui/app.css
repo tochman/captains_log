@@ -331,3 +331,12 @@
 .cl-software ul { list-style: none; margin: 0; padding: 0; }
 .cl-software li { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--cl-line, rgba(255,255,255,0.12)); overflow-wrap: anywhere; }
 .cl-software__id { color: var(--cl-text-muted); font-size: 0.75rem; user-select: all; }
+
+/* The date a review will save under (spec 009): words first, controls sized for touch, tokens only. */
+.cl-entry-date { display: grid; gap: 0.35rem; padding: 0.75rem 1rem; border-radius: 14px; background: var(--cl-panel-raised); }
+.cl-entry-date p { margin: 0; }
+.cl-entry-date__label { color: var(--cl-text-muted); font-size: 0.875rem; }
+.cl-entry-date__date { font-size: 1.125rem; }
+.cl-entry-date__question { border-left: 6px solid var(--cl-segment); padding-left: 0.75rem; display: grid; gap: 0.5rem; }
+.cl-entry-date__picker { display: grid; gap: 0.25rem; }
+.cl-entry-date__picker input { min-height: 48px; font: inherit; padding: 0 0.75rem; }

@@ -36,16 +36,16 @@ description: "Task list for creating a journal entry for a past date"
 
 ## Phase 4: The review screen (app)
 
-- [ ] T011 [P] [US1] Tests first, then `api/client.ts`: `approve(id, text, journalDate?)` sends the date only when given; the review payload without `journalDate` is read as today
-- [ ] T012 [US1][US3] Tests first, then `app/src/screens/ReviewDate.tsx`: the date in words with the weekday and its source (today, heard, chosen); **Change date** reveals a date input (max today, min 2000-01-01) and, for a question, the question and the candidates as buttons; choosing clears the question; 48 dp targets, every control named, the question announced (`role="status"`), no colour-only meaning, axe clean, readable at the largest text size
-- [ ] T013 [US1][US3] Tests first, then `JournalFlow.tsx`: the date block above the draft, Approve disabled with the reason while a question is open, the chosen date sent with the approval, the server's plain error for a refused date shown, an older server without `journalDate` still works
-- [ ] T014 [US2] Test that the review shows the original transcription with the date sentence and the draft without it
+- [x] T011 [P] [US1] Tests first, then `api/client.ts`: `approve(id, text, journalDate?)` sends the date only when given; the review payload without `journalDate` is read as today
+- [x] T012 [US1][US3] Tests first, then `app/src/screens/ReviewDate.tsx`: the date in words with the weekday and its source (today, heard, chosen); **Change date** reveals a date input (max today, min 2000-01-01) and, for a question, the question and the candidates as buttons; choosing clears the question; 48 dp targets, every control named, the question announced (`role="status"`), no colour-only meaning, axe clean, readable at the largest text size
+- [x] T013 [US1][US3] Tests first, then `JournalFlow.tsx`: the date block above the draft, Approve disabled with the reason while a question is open, the chosen date sent with the approval, the server's plain error for a refused date shown, an older server without `journalDate` still works
+- [x] T014 [US2] Test that the review shows the original transcription with the date sentence and the draft without it
 
 ## Phase 5: Documentation and checks
 
-- [ ] T015 [P] Update `docs/features/epic-04-…` (US-0406: criteria and status, what is and is not covered of the voice command), `docs/FEATURES.md`, the release plan (v0.0.3), `CHANGELOG.md`, `docs/testing.md`, `specs/001-mvp-journaling-flow/data-model.md` (save_date is the journal date)
-- [ ] T016 Device checks of quickstart.md on the phone (and the tablet) against a test folder only; record run or not run in `docs/testing.md`
-- [ ] T017 Run the full suite, `npm run coverage` (85% or more in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified
+- [x] T015 [P] Update `docs/features/epic-04-…` (US-0406: criteria and status, what is and is not covered of the voice command), `docs/FEATURES.md`, the release plan (v0.0.3), `CHANGELOG.md`, `docs/testing.md`, `specs/001-mvp-journaling-flow/data-model.md` (save_date is the journal date)
+- [ ] T016 (NOT RUN: needs the live server updated and a test journal; see docs/testing.md) Device checks of quickstart.md on the phone (and the tablet) against a test folder only; record run or not run in `docs/testing.md`
+- [x] T017 Run the full suite, `npm run coverage` (85% or more in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified
 
 ---
 

@@ -8,6 +8,7 @@ import { Panel } from '../ui/Panel';
 import { Playback } from '../ui/Playback';
 import { ScreenTitle } from '../ui/ScreenTitle';
 import { StatusBadge, type StatusState } from '../ui/StatusBadge';
+import { ReviewDate } from './ReviewDate';
 import type { Delivery, Step } from '../transcribe/deliver';
 import type { CloudReason } from '../transcribe/types';
 
@@ -124,6 +125,8 @@ export function JournalFlow({
   const [error, setError] = useState<string | null>(null);
   const [micDenied, setMicDenied] = useState(false);
   const [cloudReason, setCloudReason] = useState<CloudReason | undefined>(undefined);
+  /** The date the owner picked on the review (spec 009); null until they do. */
+  const [chosenDate, setChosenDate] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const elapsed = useElapsed(phase.name === 'recording');
@@ -218,6 +221,7 @@ export function JournalFlow({
     }
     const review = await api.getReview(id);
     setDraft(review.composed);
+    setChosenDate(null);
     setConfirmDiscard(false);
     setPhase({ name: 'review', review });
   }
@@ -260,9 +264,13 @@ export function JournalFlow({
     setError(NEEDS_ACTION);
   }
 
-  const approve = (id: string) =>
+  /** The date to send with the approval: the owner's choice, else the date heard; today's is left to the server. */
+  const dateToSend = (review: ReviewPayload) => chosenDate ?? (review.journalDate?.source === 'HEARD' ? review.journalDate.date : null);
+  const approve = (review: ReviewPayload) =>
     guarded(async () => {
-      await api.approve(id, draft);
+      const { id } = review;
+      const date = dateToSend(review);
+      await (date ? api.approve(id, draft, date) : api.approve(id, draft));
       await waitForSave(id);
     });
 
@@ -285,6 +293,8 @@ export function JournalFlow({
 
   if (phase.name === 'review') {
     const id = phase.review.id;
+    // What was said did not settle one date, and the owner has not chosen yet: nothing can be approved.
+    const needsDate = phase.review.journalDate?.source === 'QUESTION' && !chosenDate;
     return (
       <>
         <ScreenTitle title="Review entry" />
@@ -292,6 +302,7 @@ export function JournalFlow({
         <StatusBadge state={state} label={label} />
         <p className="cl-transcribed-by">{phase.review.transcribedBy === 'PHONE' ? 'Transcribed on this phone' : 'Transcribed in the cloud'}</p>
         {phase.review.transcribedBy === 'CLOUD' && cloudReason && CLOUD_NOTICE[cloudReason] && <p role="note" className="cl-notice-line">{CLOUD_NOTICE[cloudReason]}</p>}
+        <ReviewDate state={phase.review.journalDate} chosen={chosenDate} onChoose={setChosenDate} />
         <Playback key={id} load={() => local.loadLocal(id)} />
         <Panel
           title={<label htmlFor="cl-draft">Journal draft (editable)</label>}
@@ -316,10 +327,15 @@ export function JournalFlow({
               <Icon name="trash" />
               Discard
             </Button>
-            <Button variant="primary" disabled={!draft.trim()} onClick={() => approve(id)}>
+            <Button variant="primary" disabled={!draft.trim() || needsDate} aria-describedby={needsDate ? 'cl-needs-date' : undefined} onClick={() => approve(phase.review)}>
               <Icon name="check" />
               Approve &amp; save
             </Button>
+            {needsDate && (
+              <p id="cl-needs-date" className="cl-transcribed-by">
+                Choose a date to approve this entry.
+              </p>
+            )}
           </div>
         )}
         {confirmDiscard && (

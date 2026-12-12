@@ -188,3 +188,26 @@ describe('transcript from the phone (spec 007)', () => {
   });
 });
 
+describe('the journal date (spec 009)', () => {
+  const ok = () => json(202, { id: ID, stage: 'AWAITING_SAVE', lastFailure: null, action: 'NONE' });
+  it('sends the date with the approval only when there is one', async () => {
+    const fetchImpl = vi.fn(async () => ok());
+    const api = createApiClient('', fetchImpl);
+    await api.approve(ID, 'text', '2024-10-14');
+    await api.approve(ID, 'text');
+    const bodies = fetchImpl.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string));
+    expect(bodies).toEqual([{ text: 'text', journalDate: '2024-10-14' }, { text: 'text' }]);
+  });
+  it('reads the journal date of a review, and a review without one', async () => {
+    const base = { id: ID, transcript: 't', composed: 'c', uncertainSpans: [] };
+    const withDate = createApiClient('', async () => json(200, { ...base, journalDate: { today: '2026-12-12', date: '2024-10-14', source: 'HEARD' } }));
+    expect((await withDate.getReview(ID)).journalDate).toMatchObject({ date: '2024-10-14', source: 'HEARD' });
+    const without = createApiClient('', async () => json(200, base));
+    expect((await without.getReview(ID)).journalDate).toBeUndefined();
+  });
+  it('shows the server\'s plain message for a refused date', async () => {
+    const api = createApiClient('', async () => json(400, { error: { code: 'VALIDATION', message: 'A journal entry cannot be dated in the future.', action: 'NONE' } }));
+    await expect(api.approve(ID, 'text', '2031-01-01')).rejects.toMatchObject({ message: 'A journal entry cannot be dated in the future.' });
+  });
+});
+

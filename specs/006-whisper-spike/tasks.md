@@ -15,7 +15,7 @@ description: "Task list for the on-device transcription spike"
 - [x] T006 Decode webm/Opus and mp4/AAC to 16 kHz mono PCM on the device and time it (Q5)
 - [x] T007 Spike harness: pick model and recording and thread count; write a JSON result (text, decode, load and transcribe times, audio length) to app files; pull with `adb`
 - [x] T008 (scoring functions and unit test; the CLI is exercised in T010) Test first, then implement `server/test/eval/transcribe-eval.ts`: text normalisation, WER, comparison with the cloud transcriber on the same fictional audio; the WER unit test is in `server/test/eval/transcribe-eval.test.ts` and runs in `npm test`
-- [ ] T009 Run the matrix (model × threads 2/4/6 × 6 s / 60 s / 5 min × cold/warm); collect peak memory, crashes and thermal notes; pull results (Q1, Q2, Q3)
+- [ ] T009 (fas B och C körda på TTS-ljud; matrisen för egna inspelningar återstår) Run the matrix (model × threads 2/4/6 × 6 s / 60 s / 5 min × cold/warm); collect peak memory, crashes and thermal notes; pull results (Q1, Q2, Q3)
 - [ ] T010 Score every result with T008 for Swedish and English, TTS and owner-read audio, and the cloud baseline
 - [ ] T011 Minimal Capacitor plugin sketch in a scratch copy: call a transcribe method from the WebView and get text back; note what it costs (Q6); do not merge
 - [ ] T012 Fill in `results.md`: tables, what was and was not verified, the recommendation (go, conditional or no-go) against the criteria, and the outline of the follow-up spec if go or conditional

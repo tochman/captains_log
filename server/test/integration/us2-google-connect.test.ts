@@ -57,6 +57,14 @@ describe('US2 Google connection (FR-004…FR-007)', () => {
     expect(tokenRow(s).status).toBe('NOT_CONNECTED');
   });
 
+  it('asks Google for offline access with consent when connecting Drive, but not at sign-in (refresh token)', async () => {
+    const s = await buildTestServer({ connected: false });
+    const start = await s.app.inject({ method: 'POST', url: '/api/google/connect/start', headers: { cookie: s.cookie } });
+    expect(new URL(start.json().url).searchParams.get('offline')).toBe('true');
+    const signin = await s.app.inject({ url: '/api/auth/signin/start' });
+    expect(new URL(signin.headers.location as string).searchParams.get('offline')).toBe('false');
+  });
+
   it('the callback needs a state issued to a signed-in session', async () => {
     const s = await buildTestServer({ connected: false });
     expect((await s.app.inject({ method: 'POST', url: '/api/google/connect/start' })).statusCode).toBe(401);

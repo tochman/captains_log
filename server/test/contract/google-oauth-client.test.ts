@@ -15,9 +15,9 @@ function client(responses: Array<[number, unknown]>) {
 }
 
 describe('Google OAuth client (contract against mocked HTTP)', () => {
-  it('builds an authorization URL with PKCE, offline access and incremental scopes', () => {
+  it('builds an authorization URL with PKCE; offline access always asks for consent, so Google returns a refresh token', () => {
     const { c } = client([]);
-    const u = new URL(c.authorizeUrl({ state: 's', codeChallenge: 'ch', redirectUri: 'https://h/cb', scopes: ['openid', 'email'] }));
+    const u = new URL(c.authorizeUrl({ state: 's', codeChallenge: 'ch', redirectUri: 'https://h/cb', scopes: ['openid', 'email'], offline: true }));
     expect(u.origin + u.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
     expect(Object.fromEntries(u.searchParams)).toMatchObject({
       client_id: 'client-1',
@@ -27,9 +27,18 @@ describe('Google OAuth client (contract against mocked HTTP)', () => {
       code_challenge: 'ch',
       code_challenge_method: 'S256',
       access_type: 'offline',
-      include_granted_scopes: 'true',
+      prompt: 'consent',
       redirect_uri: 'https://h/cb',
     });
+    // Found against real Google (2026-12-12): with include_granted_scopes the sign-in's `profile`
+    // came back too, and the exact-scope check refused the Drive connection.
+    expect(u.searchParams.has('include_granted_scopes')).toBe(false);
+  });
+
+  it('asks for neither offline access nor consent when only identity is needed (sign-in)', () => {
+    const { c } = client([]);
+    const u = new URL(c.authorizeUrl({ state: 's', codeChallenge: 'ch', redirectUri: 'https://h/cb', scopes: ['openid', 'email', 'profile'], offline: false }));
+    for (const k of ['access_type', 'prompt', 'include_granted_scopes']) expect(u.searchParams.has(k)).toBe(false);
   });
 
   it('exchanges a code, checks the ID token claims and normalises scopes', async () => {

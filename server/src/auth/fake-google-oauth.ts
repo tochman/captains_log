@@ -24,6 +24,7 @@ export function createFakeGoogleOAuth(consentUrl = 'https://accounts.fake-google
       u.searchParams.set('code_challenge_method', 'S256');
       u.searchParams.set('redirect_uri', o.redirectUri);
       u.searchParams.set('scope', o.scopes.join(' '));
+      u.searchParams.set('offline', String(o.offline));
       return u.toString();
     },
     async exchangeCode({ code, codeVerifier, redirectUri }) {

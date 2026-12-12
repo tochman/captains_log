@@ -3,7 +3,11 @@ import type { Clock } from '../clock';
 
 /** Port for Google's OAuth 2.0 / OpenID Connect endpoints (real: google/oauth-client.ts). */
 export interface GoogleOAuth {
-  authorizeUrl(o: { state: string; codeChallenge: string; redirectUri: string; scopes: string[] }): string;
+  /**
+   * `offline`: the flow needs a refresh token (Drive connection). Google then always shows the
+   * consent screen, because it returns a refresh token only on consent. Sign-in needs identity only.
+   */
+  authorizeUrl(o: { state: string; codeChallenge: string; redirectUri: string; scopes: string[]; offline: boolean }): string;
   /**
    * Throws ProviderError on any failure; returns the verified `sub`, the display name (only with
    * the `profile` scope) and the scopes actually granted.

@@ -46,8 +46,10 @@ export function createGoogleOAuthClient(o: { clientId: string; clientSecret: str
   }
 
   return {
-    authorizeUrl({ state, codeChallenge, redirectUri, scopes }) {
+    authorizeUrl({ state, codeChallenge, redirectUri, scopes, offline }) {
       const u = new URL(AUTH_URL);
+      // No include_granted_scopes: the grant must hold exactly the requested scopes (FR-005), not
+      // also those from sign-in.
       for (const [k, v] of Object.entries({
         client_id: o.clientId,
         response_type: 'code',
@@ -55,8 +57,7 @@ export function createGoogleOAuthClient(o: { clientId: string; clientSecret: str
         state,
         code_challenge: codeChallenge,
         code_challenge_method: 'S256',
-        access_type: 'offline',
-        include_granted_scopes: 'true',
+        ...(offline ? { access_type: 'offline', prompt: 'consent' } : {}),
         redirect_uri: redirectUri,
       })) {
         u.searchParams.set(k, v);

@@ -271,15 +271,21 @@ describe('readiness signal for the splash', () => {
 
 describe('settings screen (UI drafts)', () => {
   it.each([
-    ['NOT_CONNECTED', 'Connect Google'],
-    ['REVOKED', 'Reconnect Google'],
-  ] as const)('offers %s → "%s" on the destination card', async (googleStatus, label) => {
+    ['NOT_CONNECTED', 'Connect Google', false],
+    ['REVOKED', 'Reconnect Google', true],
+    ['EXPIRED', 'Reconnect Google', true],
+  ] as const)('offers %s → "%s" on the destination card, and Disconnect only when a connection record exists (%s)', async (googleStatus, label, canDisconnect) => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
     const account = { refresh: vi.fn(), signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: null, googleStatus };
     render(<AccountScreen account={account} />);
     await userEvent.click(screen.getByRole('button', { name: label }));
     expect(account.connectGoogle).toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Disconnect Google' })).toBeNull();
+    // A revoked or expired grant still has stored credentials: the owner must be able to remove them (FR-004, US2).
+    expect(screen.queryByRole('button', { name: 'Disconnect Google' }) !== null).toBe(canDisconnect);
+    if (canDisconnect) {
+      await userEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }));
+      expect(account.disconnectGoogle).toHaveBeenCalled();
+    }
   });
 
   it('is titled Settings and shows the Google Docs destination in words', async () => {

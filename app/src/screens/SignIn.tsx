@@ -199,7 +199,7 @@ export function AccountScreen({ account }: { account: Account }) {
       <Panel title="Account" icon="settings">
         {account.name && <p>Signed in as {account.name}</p>}
         <div className="cl-actions">
-          {connected && <Button onClick={account.disconnectGoogle}>Disconnect Google</Button>}
+          {account.googleStatus !== 'NOT_CONNECTED' && <Button onClick={account.disconnectGoogle}>Disconnect Google</Button>}
           <Button onClick={account.signOut}>Sign out</Button>
         </div>
       </Panel>

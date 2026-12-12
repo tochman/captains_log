@@ -197,7 +197,7 @@
 /* Review: only the draft being saved is editable; the original is folded away, read-only */
 .cl-accordion { border: 1px solid var(--cl-frame-dim); border-radius: 14px; background: var(--cl-panel); }
 .cl-accordion summary {
-  padding: 0.7rem 0.9rem; cursor: pointer;
+  padding: 0.75rem 0.9rem; min-height: 48px; cursor: pointer;
   font-family: var(--cl-font-display); text-transform: uppercase; letter-spacing: 0.04em;
 }
 .cl-accordion summary::marker { color: var(--cl-accent); }
@@ -239,7 +239,7 @@
 .cl-privacy details { border-bottom: 1px solid var(--cl-frame-dim); padding: 0.25rem 0; }
 .cl-privacy details:last-child { border-bottom: 0; }
 .cl-privacy summary {
-  padding: 0.6rem 0; cursor: pointer; /* list-item keeps the disclosure marker; ≥ 44 px tall */
+  padding: 0.75rem 0; min-height: 48px; cursor: pointer; /* list-item keeps the disclosure marker; at least 48 px tall */
   font-family: var(--cl-font-display); text-transform: uppercase; letter-spacing: 0.04em;
 }
 .cl-privacy summary::marker { color: var(--cl-accent); }

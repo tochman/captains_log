@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { ItemStatus, PendingStage, ReviewPayload } from '@captains-log/shared';
+import { FAILURE_MESSAGES, type ItemStatus, type PendingStage, type ReviewPayload } from '@captains-log/shared';
 import type { ApiClient } from '../api/client';
 import type { Recorder, Recording, RecorderFailure } from '../capture/recorder';
 import { Button } from '../ui/Button';
@@ -23,6 +23,8 @@ type Phase =
   | { name: 'recording' }
   | { name: 'stopped'; rec: Recording; note?: string }
   | { name: 'processing'; id: string }
+  | { name: 'silent'; id: string }
+  | { name: 'offline'; id: string; saving: boolean }
   | { name: 'review'; review: ReviewPayload }
   | { name: 'saving'; id: string };
 
@@ -33,13 +35,15 @@ const MIC_MESSAGES: Record<RecorderFailure, string> = {
   failed: 'Recording could not start. Please try again.',
 };
 const NEEDS_ACTION =
-  'This entry could not be finished right now. It is kept safely and you can retry it from Pending.';
+  'This entry could not be finished right now. It is kept safely and you can retry it from Journal.';
 
 const STATUS: Record<Phase['name'], [StatusState, string]> = {
   idle: ['idle', 'Ready to record'],
   recording: ['recording', 'Recording'],
   stopped: ['idle', 'Recording stopped'],
   processing: ['processing', 'Transcribing and composing'],
+  silent: ['attention', 'Nothing was heard'],
+  offline: ['attention', 'Waiting for the connection'],
   review: ['review', 'Ready for review'],
   saving: ['saving', 'Saving'],
 };
@@ -130,6 +134,9 @@ export function JournalFlow({
       await fn();
     } catch (e) {
       setError(errorText(e));
+      // A check that fails while an entry is being worked on must not leave a spinner with no way
+      // forward: the entry is safe on the server, and the owner can check again.
+      setPhase((p) => (p.name === 'processing' || p.name === 'saving' ? { name: 'offline', id: p.id, saving: p.name === 'saving' } : p));
     } finally {
       busy.current = false;
     }
@@ -155,8 +162,10 @@ export function JournalFlow({
     const s = await poll(id, ['AWAITING_TRANSCRIPTION', 'AWAITING_COMPOSITION']);
     if (!s) return;
     if (s.stage !== 'READY_FOR_REVIEW') {
+      // Silence: a retry cannot help, so offer to start over instead of "kept for a retry".
+      if (s.lastFailure === 'EMPTY_TRANSCRIPT') return setPhase({ name: 'silent', id });
       setPhase({ name: 'idle' });
-      setError(NEEDS_ACTION);
+      setError(s.lastFailure ? `${FAILURE_MESSAGES[s.lastFailure]} ${NEEDS_ACTION}` : NEEDS_ACTION);
       return;
     }
     const review = await api.getReview(id);
@@ -177,19 +186,23 @@ export function JournalFlow({
     if (resumeId) void guarded(() => toReview(resumeId));
   }, [resumeId]); // run once for the item being resumed
 
+  async function waitForSave(id: string) {
+    setPhase({ name: 'saving', id });
+    const s = await poll(id, ['AWAITING_SAVE']);
+    if (!s) return;
+    if (s.stage === 'SAVED') {
+      await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
+      onItemsChanged?.();
+      return setPhase({ name: 'idle', saved: true });
+    }
+    setPhase({ name: 'idle' });
+    setError(NEEDS_ACTION);
+  }
+
   const approve = (id: string) =>
     guarded(async () => {
       await api.approve(id, draft);
-      setPhase({ name: 'saving', id });
-      const s = await poll(id, ['AWAITING_SAVE']);
-      if (!s) return;
-      if (s.stage === 'SAVED') {
-        await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
-        onItemsChanged?.();
-        return setPhase({ name: 'idle', saved: true });
-      }
-      setPhase({ name: 'idle' });
-      setError(NEEDS_ACTION);
+      await waitForSave(id);
     });
 
   const [state, label] =
@@ -322,6 +335,32 @@ export function JournalFlow({
               }
             >
               Discard recording
+            </Button>
+          </div>
+        )}
+        {phase.name === 'silent' && (
+          <div className="cl-stage__choices">
+            <p>{FAILURE_MESSAGES.EMPTY_TRANSCRIPT}</p>
+            <Button
+              variant="primary"
+              onClick={() =>
+                guarded(async () => {
+                  await api.discard(phase.id);
+                  await local.deleteLocal(phase.id);
+                  onItemsChanged?.();
+                  setPhase({ name: 'idle' });
+                })
+              }
+            >
+              Discard and record again
+            </Button>
+          </div>
+        )}
+        {phase.name === 'offline' && (
+          <div className="cl-stage__choices">
+            <p>Your entry is safe. Check the connection, then try again.</p>
+            <Button variant="primary" onClick={() => guarded(() => (phase.saving ? waitForSave(phase.id) : toReview(phase.id)))}>
+              Try again
             </Button>
           </div>
         )}

@@ -6,9 +6,9 @@
 
 > Use Google Drive and Google Docs as the journal's storage and readable interface. The initial product deliberately avoids an application-owned database: the monthly Google Docs documents are the source of truth. The application must find the correct journal document and append each new entry to the end of the current day's section, so a day reads in the order it was recorded while the newest day stays at the top.
 
-**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
+**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307, US-0308
 
-**Status (2026-12-12):** ✅ US-0301 released in v0.0.1. ✅ US-0302 released in v0.0.1. ✅ US-0303 released in v0.0.1. ✅ US-0304 released in v0.0.1. ✅ US-0305 released in v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned.
+**Status (2026-12-12):** ✅ US-0301 released in v0.0.1. ✅ US-0302 released in v0.0.1. ✅ US-0303 released in v0.0.1. ✅ US-0304 released in v0.0.1. ✅ US-0305 released in v0.0.1. ✅ US-0307 released in v0.0.1. 📋 US-0306 planned. 📋 US-0308 planned, for v0.0.2.
 
 ## User Stories
 
@@ -131,6 +131,26 @@
   - [ ] A failed or incomplete export is reported as a failed backup and is not presented as a successful safety copy.
   - [ ] Backup files are kept separate from the active journal document so they cannot be mistaken for current journal content.
 - **Dependencies:** US-0301, US-0302, US-0304
+
+**US-0308: Browse the journal by year and month** 📋 Planned, for v0.0.2
+- As a **journal user**, in order to **find and open any part of my journal without searching Google Drive**, I would like to **see an index of my journal by year and month in the app's Journal screen, with each month opening the Google Doc it is in**.
+- **Epic:** EPIC-03
+- **Priority:** Medium
+- **Complexity:** Medium
+- **Acceptance Criteria:**
+  - [ ] The Journal screen shows an index of the journal grouped by year, newest year first, with the months of each year listed newest first.
+  - [ ] The most recent year is open when the screen loads; the other years are collapsed and open with one tap, so a journal of many years stays short to scroll.
+  - [ ] Each month shows its name and year and opens the Google Doc that holds it; the current month is marked.
+  - [ ] Opening a month hands over to Google Docs (the Android app if installed, otherwise the browser) at the monthly document, and returning to Captain's Log leaves the Journal screen as it was.
+  - [ ] The index is built from the journal manifest in Google Drive (US-0307), so it includes months written by the app and months made by the archive import, and it never reads or shows entry text.
+  - [ ] The server returns only the year, month, document title and document link, to the signed-in owner; the index is not written to logs.
+  - [ ] A month whose document can no longer be found in Drive is shown as unavailable, with no link, rather than as a broken link.
+  - [ ] If Google is not connected, or the manifest cannot be read, the screen says so in plain words and offers the next action (connect, or try again); it does not show an empty index as if there were no journal.
+  - [ ] A journal with no documents yet shows a short empty state.
+  - [ ] Every year and month control has a touch area large enough for a thumb, a name that says the month and year (for example "March 2024"), and works with keyboard and screen reader.
+  - [ ] The index follows the LCARS look of the rest of the app on phone and tablet.
+  - [ ] The index and its links are covered by deterministic tests with the fake Google store, including a manifest of several years.
+- **Dependencies:** US-0302, US-0307, US-0604, US-0605
 
 ## Outstanding Questions
 

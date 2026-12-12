@@ -5,7 +5,7 @@
 ## Prerequisites
 
 - Node.js 22 LTS, npm 10
-- For device checks: Android Studio with an emulator (API 26 and latest), JDK 21
+- For device checks: Android Studio with an emulator (API 24 and latest), JDK 21
 - **No** real Google account, provider keys or journal data is needed for automated tests (CLAUDE.md §3, §7)
 
 ## Setup and checks

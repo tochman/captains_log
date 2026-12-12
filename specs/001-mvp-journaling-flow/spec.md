@@ -20,6 +20,14 @@
 - Q: May the main screens scroll? → A: Avoid it: the record, review and Journal screens fit one phone screen where the content allows; only long text scrolls inside its panel. (FR-048)
 - Q: The existing journal is a single document (Aug 2021 – Sep 2026), not monthly documents. What happens to it? → A: It is kept untouched as an archive. New entries go into new monthly documents in year folders from the first save. (FR-019, Assumptions)
 
+### Session 2026-12-12
+
+- Q: May the launch splash delay the record control? → A: A short splash (at most 2 s) may show first; once signed in, no sign-in step or menu stands between launch and the record control. (FR-008)
+- Q: Where is the Google connection state shown? → A: As a small badge beside the owner's name on every screen, with an icon and an accessible label; the destination card and connect action stay in Settings. (FR-047; owner request)
+- Q: Does an unknown modifier pause writes? → A: Yes. If another account made the change, or Google does not say who did, writes to that document pause until the owner has reviewed it; the two cases are worded differently. (FR-041)
+- Q: May a declined composition be re-run on another model? → A: Yes, once, on a second model from the same provider that the adapter names explicitly and that is never a Covered Model; the privacy information says so. (FR-045)
+- Q: Is the account email needed? → A: No. Sign-in asks for `openid profile`; the Drive grant for `openid` and `drive.file`. (FR-005; ADR 0001 D4)
+
 **Input**: User description: "MVP core journaling flow for Captain's Log, derived from docs/FEATURES.md and docs/features/epic-0*.md. Scope: the owner signs in to the Android hybrid app (US-0501), connects Google (US-0301), records an entry with the push-to-talk control (US-0101..0103), the recording is transcribed (US-0201) and lightly composed in the author's own voice (US-0202), the user reviews/edits and approves it (US-0203), and the approved entry is inserted at the top of today's date section in the correct year/month Google Doc (US-0302..0305), with the captains-log-manifest.json metadata manifest (US-0307), pending-item recovery with 30-day retention and day-23 reminder (US-0204, US-0305, US-0604), security/privacy requirements (US-0502, US-0503, US-0504, US-0505) and the Thadeus LCARS mobile UI (US-0601, US-0602, US-0605). Out of scope for this feature (separate later specs): voice commands for supplementary updates/find/edit/delete (EPIC-04), weekly text backup (US-0306), stack/hosting/tooling selection (EPIC-00, handled in plan), app distribution (US-0603). Use the epics' acceptance criteria as the requirements source; carry their outstanding questions as NEEDS CLARIFICATION."
 
 **Source requirements**: `docs/FEATURES.md`, `docs/features/epic-01` … `epic-06`. Story IDs (US-XXYY) in brackets trace each requirement to its accepted acceptance criteria.
@@ -36,7 +44,7 @@ The journal owner opens Captain's Log on their Android phone, is already signed 
 
 **Acceptance Scenarios**:
 
-1. **Given** the owner is signed in and Google is connected, **When** the app opens, **Then** the record control is visible without navigating any menu. [US-0101, US-0601, US-0605]
+1. **Given** the owner is signed in and Google is connected, **When** the app opens, **Then** the record control is visible without navigating any menu, after a launch splash of at most 2 seconds. [US-0101, US-0601, US-0605]
 2. **Given** microphone permission has never been requested, **When** the owner first presses record, **Then** the app requests microphone permission at that moment and not earlier. [US-0101]
 3. **Given** recording is active, **When** the owner looks at the screen, **Then** the active-recording state is clear without relying on colour alone. [US-0101, US-0605]
 4. **Given** a recording has stopped, **When** the owner chooses discard, **Then** the recording is deleted and nothing is submitted; **When** the owner chooses submit, **Then** it is submitted once, and further submit presses are ignored while it is processing. [US-0102]
@@ -109,7 +117,7 @@ Monthly documents follow the owner's established layout: an optional introductio
 
 ### User Story 5 - Notice unexpected changes to the journal (Priority: P2)
 
-Captain's Log remembers the last version of each journal document it trusted. If a document changed outside the app, the owner is told, along with whatever Google reports about when and by whom. If another account made the change, automated writes to that document pause until the owner has reviewed it.
+Captain's Log remembers the last version of each journal document it trusted. If a document changed outside the app, the owner is told, along with whatever Google reports about when and by whom. If another account made the change, or Google does not say who did, automated writes to that document pause until the owner has reviewed it.
 
 **Why this priority**: Protects a private journal, but the core flow works without it.
 
@@ -119,7 +127,7 @@ Captain's Log remembers the last version of each journal document it trusted. If
 
 1. **Given** a stored trusted revision, **When** a save is attempted and the document's revision differs, **Then** the available revision metadata (time, modifying account) is retrieved. [US-0504]
 2. **Given** the metadata shows another account made the change, **When** the owner next opens the app, **Then** the change is shown as an "unexpected change requiring review", without suggesting malicious activity, and writes to that document are paused. [US-0504]
-3. **Given** revision metadata is missing or incomplete, **When** the change is evaluated, **Then** it is not treated as proof that the document is unchanged, and the owner is told that the history may be incomplete. [US-0504]
+3. **Given** revision metadata is missing or incomplete, **When** the change is evaluated, **Then** it is not treated as proof that the document is unchanged, the owner is told that the history may be incomplete, and writes to that document pause until the owner has reviewed it. [US-0504]
 
 ---
 
@@ -171,7 +179,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 **Voice capture**
 
-- **FR-008**: The record control MUST be visible immediately when the app opens, without navigation. The owner MUST be able to start and stop recording with it. [US-0101, US-0601]
+- **FR-008**: The record control MUST be visible as soon as the app has opened, without navigation. A launch splash MAY show first, for at most 2 seconds, and once signed in no sign-in step or menu stands between launch and the record control. The owner MUST be able to start and stop recording with it. [US-0101, US-0601]
 - **FR-009**: Microphone permission MUST be requested only when recording is first requested; denied, revoked or unavailable access MUST produce a plain explanation and next action. [US-0101]
 - **FR-009a**: While recording, the waveform MUST follow the live microphone level. The level is only measured on the phone, never stored or sent, and recording MUST continue if the level cannot be measured. [owner decision]
 - **FR-010**: An interrupted or backgrounded recording MUST NOT be presented as successfully captured. [US-0101]
@@ -224,19 +232,19 @@ The app looks and feels like part of the Thadeus application family — dark nea
 **Unexpected changes**
 
 - **FR-040**: The system MUST store the last trusted revision of each journal document after a verified read or write, and compare it before each write. [US-0504]
-- **FR-041**: When the revision changed, the system MUST retrieve available revision metadata; if another account made the change, the system MUST flag it neutrally as an unexpected change and pause writes to that document until the owner has reviewed it. Missing metadata MUST NOT be treated as proof the document is unchanged, and the owner MUST be told revision history may be incomplete. The owner clears a flag with a single "I've reviewed this" acknowledgement in the app, after which writes to that document resume and the current revision becomes trusted. [US-0504]
+- **FR-041**: When the revision changed, the system MUST retrieve available revision metadata; if another account made the change, or Google does not say who did, the system MUST flag it neutrally as an unexpected change, worded differently for the two cases, and pause writes to that document until the owner has reviewed it. Missing metadata MUST NOT be treated as proof the document is unchanged, and the owner MUST be told revision history may be incomplete. The owner clears a flag with a single "I've reviewed this" acknowledgement in the app, after which writes to that document resume and the current revision becomes trusted. [US-0504]
 
 **Privacy and security**
 
 - **FR-042**: All production traffic MUST be encrypted in transit. [US-0503]
 - **FR-043**: Audio, journal text, transcriptions, tokens and secrets MUST NOT be written to logs, error messages, analytics or notifications. [US-0503]
 - **FR-044**: Retained audio and text MUST be stored only in protected storage accessible to the owner and authorised processing components. [US-0503]
-- **FR-045**: The system MUST document each external provider used, what data it receives and why, and present this to the owner as plain-language privacy information. Providers MUST be configured to exclude submitted content from model training where supported, and MUST NOT be described as non-retaining or non-training unless verified. [US-0503, US-0505]
+- **FR-045**: The system MUST document each external provider used, what data it receives and why, and present this to the owner as plain-language privacy information. Providers MUST be configured to exclude submitted content from model training where supported, and MUST NOT be described as non-retaining or non-training unless verified. If the composition model declines a request, the same text MAY be re-run once on a second model from the same provider that the adapter names explicitly and that is not a Covered Model, and the privacy information MUST say so. [US-0503, US-0505]
 
 **Interface**
 
 - **FR-046**: The primary flow MUST be record → transcribe → review → save, with no unrelated dashboards or settings in that path; recording, processing, review, saving, saved and recovery states MUST be visually distinct without relying on colour alone. [US-0602, US-0605]
-- **FR-047**: The interface MUST follow the established Thadeus LCARS design language (near-black canvas, slate panel hierarchy, steel-blue accents, segmented bars, LCARS framing, condensed display type) using Captain's Log's own responsive design tokens and components, adapted for phones. [US-0605]
+- **FR-047**: The interface MUST follow the established Thadeus LCARS design language (near-black canvas, slate panel hierarchy, steel-blue accents, segmented bars, LCARS framing, condensed display type) using Captain's Log's own responsive design tokens and components, adapted for phones. The Google connection state is shown as a small badge beside the owner's name on every screen (an icon and an accessible label, not colour alone); the destination card and connect action live in Settings. [US-0605; owner request]
 - **FR-048**: The interface MUST meet accessible contrast, provide comfortable touch targets, keyboard and assistive-technology operability with visible focus, avoid horizontal scrolling on narrow screens, and respect the reduced-motion setting. The record, review and Journal screens SHOULD fit one phone screen without vertical scrolling where the content allows; long text scrolls inside its own panel. [US-0601, US-0605; owner request]
 
 ### Key Entities *(include if feature involves data)*

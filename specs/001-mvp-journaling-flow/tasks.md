@@ -241,7 +241,7 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T103 [P] Build a synthetic (fictional) Swedish/English dictation set and a manual evaluation script for the real composer in server/test/eval/ (SC-007). It is not part of `npm test`
 - [x] T104 Real STT and composer adapters in server/src/providers/<vendor>/ with contract tests against mocked HTTP. **Blocked on D5** (provider assessment, US-0505). *(D5 chosen 2026-12-11: `server/src/providers/openai/transcriber.ts` and `server/src/providers/anthropic/composer.ts`, with `PROVIDERS=vendor`. The provider-aware privacy list and the assessment are in ADR 0001 D5. Production use waits for the owner's account checks listed there.)*
 - [x] T105 Deployment config (container, volume, secrets, HTTPS) per accepted D2 in deploy/. **Blocked on D2**. *(D2 chosen 2026-12-11: Hetzner VM + Docker Compose + Caddy, see deploy/README.md. The image steps were checked without Docker; the Docker build and a real VM run are not done, see docs/testing.md.)*
-- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done. Manual checklist run on a tablet on 2026-12-12, see docs/testing.md; still open: item 5 (device clock, needs an emulator), item 6 TalkBack listening, and T120.)*
+- [ ] T106 Run the full quickstart.md validation (V1–V11 + manual checklist); run `npm run coverage` and confirm all four metrics are ≥85% in every workspace. *(V1–V11 and coverage done. Manual checklist run on a tablet on 2026-12-12, see docs/testing.md; still open: item 5 (device clock, needs an emulator) and item 6 TalkBack listening.)*
 - [x] T107 Update docs: README development status, docs/FEATURES.md story statuses, and the plan/research if implementation diverged
 
 ---
@@ -264,7 +264,7 @@ description: "Task list for MVP Core Journaling Flow"
 - [x] T117 [US3] Write failing tests, then schedule day-23/day-30 reminders inexact and remove the plugin's `SCHEDULE_EXACT_ALARM` permission, so opening Journal never opens Android's "Alarms & reminders" settings, in app/src/notifications/reminders.ts and app/android/app/src/main/AndroidManifest.xml (FR-034)
 - [x] T118 [US1] Write a failing test, then show the discard confirmation at review in place of the action row, buttons side by side, in app/src/screens/JournalFlow.tsx and app/src/ui/app.css (FR-046; found on a tablet)
 - [x] T119 [US6] Write a failing test, then close the splash frame's bottom-left corner like the top (rounded foot, bars on its bottom edge) in app/src/ui/Splash.tsx and app/src/ui/app.css (FR-047; owner)
-- [ ] T120 [US1] After a denied microphone, offer a button that opens the app's Android settings (quickstart manual checklist item 1); needs a small native bridge or plugin, so decide the approach first (FR-009)
+- [x] T120 [US1] Write failing tests, then after a denied microphone offer an "Open app settings" button that opens the app's Android settings page (quickstart manual checklist item 1), through a local Capacitor plugin with no new dependency, in app/src/screens/JournalFlow.tsx, app/src/main.tsx and app/android/app/src/main/java/org/captainslog/app/AppSettingsPlugin.java (FR-009)
 
 ---
 

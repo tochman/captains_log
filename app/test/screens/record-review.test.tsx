@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { JournalFlow } from '../../src/screens/JournalFlow';
 import { ApiError } from '../../src/api/client';
@@ -39,7 +39,7 @@ const local = () => ({
   loadLocal: vi.fn(async () => new Blob(['fictional audio'], { type: 'audio/webm' }) as Blob | null),
 });
 
-type Extra = { googleStatus?: 'CONNECTED' | 'NOT_CONNECTED' | 'EXPIRED' | 'REVOKED'; attentionCount?: number };
+type Extra = { googleStatus?: 'CONNECTED' | 'NOT_CONNECTED' | 'EXPIRED' | 'REVOKED'; attentionCount?: number; openAppSettings?: () => Promise<void> };
 function renderFlow(over: Partial<{ api: ReturnType<typeof fakeApi>; recorder: ReturnType<typeof fakeRecorder>; local: ReturnType<typeof local> }> = {}, extra: Extra = {}) {
   const deps = { api: fakeApi(), recorder: fakeRecorder(), local: local(), ...over };
   render(<JournalFlow {...(deps as unknown as Parameters<typeof JournalFlow>[0])} pollMs={0} {...extra} />);
@@ -123,6 +123,44 @@ describe('record → review → save screens', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/microphone access/i);
     expect(screen.getByRole('alert')).toHaveTextContent(/Settings/);
+  });
+
+  it('offers a button that opens the app settings after a denied microphone (quickstart checklist item 1)', async () => {
+    const recorder = fakeRecorder();
+    recorder.start.mockRejectedValueOnce(Object.assign(new Error('x'), { reason: 'denied' }));
+    const openAppSettings = vi.fn(async () => {});
+    renderFlow({ recorder }, { openAppSettings });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open app settings' }));
+    expect(openAppSettings).toHaveBeenCalledTimes(1);
+    // Back from Settings with access allowed: recording starts and the explanation goes away.
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open app settings' })).toBeNull();
+  });
+
+  it('offers no settings button where it cannot open them (browser), nor for other microphone failures', async () => {
+    const recorder = fakeRecorder();
+    recorder.start.mockRejectedValueOnce(Object.assign(new Error('x'), { reason: 'denied' }));
+    recorder.start.mockRejectedValueOnce(Object.assign(new Error('x'), { reason: 'unavailable' }));
+    renderFlow({ recorder });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Settings/);
+    expect(screen.queryByRole('button', { name: 'Open app settings' })).toBeNull();
+    cleanup();
+    renderFlow({ recorder }, { openAppSettings: vi.fn(async () => {}) });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/No microphone/);
+    expect(screen.queryByRole('button', { name: 'Open app settings' })).toBeNull();
+  });
+
+  it('keeps the written path when the settings cannot be opened', async () => {
+    const recorder = fakeRecorder();
+    recorder.start.mockRejectedValueOnce(Object.assign(new Error('x'), { reason: 'denied' }));
+    renderFlow({ recorder }, { openAppSettings: vi.fn(async () => Promise.reject(new Error('no activity'))) });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open app settings' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Settings › Apps › Captain's Log › Permissions/);
   });
 
   it('reports an interrupted recording as not captured, and the 10-minute limit as captured', async () => {

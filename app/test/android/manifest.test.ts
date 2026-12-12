@@ -22,6 +22,16 @@ describe('Android manifest', () => {
     expect(main).toContain('xmlns:tools="http://schemas.android.com/tools"');
   });
 
+  it('registers the local AppSettings plugin, which opens only this app\'s own settings page (T120)', () => {
+    const java = join(dir, 'main/java/org/captainslog/app');
+    const activity = readFileSync(join(java, 'MainActivity.java'), 'utf8');
+    expect(activity).toMatch(/registerPlugin\(AppSettingsPlugin\.class\);\s*super\.onCreate/);
+    const plugin = readFileSync(join(java, 'AppSettingsPlugin.java'), 'utf8');
+    expect(plugin).toContain('@CapacitorPlugin(name = "AppSettings")');
+    expect(plugin).toContain('Settings.ACTION_APPLICATION_DETAILS_SETTINGS');
+    expect(plugin).toContain('Uri.fromParts("package", getContext().getPackageName(), null)');
+  });
+
   it('allows no cleartext HTTP in the main (release) manifest', () => {
     expect(main).not.toMatch(/usesCleartextTraffic="true"|networkSecurityConfig/);
     expect(main).not.toMatch(/android:scheme="http"/);

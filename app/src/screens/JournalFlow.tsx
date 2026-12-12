@@ -72,6 +72,7 @@ export function JournalFlow({
   pollMs = 1500,
   resumeId,
   googleStatus,
+  openAppSettings,
 }: {
   api: Api;
   recorder: Recorder;
@@ -81,11 +82,14 @@ export function JournalFlow({
   resumeId?: string;
   /** For the status panel and the destination card; unknown when not given. */
   googleStatus?: Me['google']['status'];
+  /** Opens this app's page in the system settings (Android); not offered where it is not given. */
+  openAppSettings?: () => Promise<void>;
 }) {
   const [phase, setPhase] = useState<Phase>(
     resumeId ? { name: 'processing', id: resumeId } : { name: 'idle' },
   );
   const [error, setError] = useState<string | null>(null);
+  const [micDenied, setMicDenied] = useState(false);
   const [draft, setDraft] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const elapsed = useElapsed(phase.name === 'recording');
@@ -137,9 +141,12 @@ export function JournalFlow({
     guarded(async () => {
       try {
         await recorder.start();
+        setMicDenied(false);
         setPhase({ name: 'recording' });
       } catch (e) {
-        setError(MIC_MESSAGES[(e as { reason?: RecorderFailure }).reason ?? 'failed']);
+        const reason = (e as { reason?: RecorderFailure }).reason ?? 'failed';
+        setMicDenied(reason === 'denied');
+        setError(MIC_MESSAGES[reason]);
       }
     });
 
@@ -195,6 +202,10 @@ export function JournalFlow({
     <p role="alert" className="cl-error">
       {error}
     </p>
+  );
+  // The written path stays in the alert, so the owner still has it if Settings cannot be opened.
+  const settingsAction = micDenied && error && openAppSettings && (
+    <Button onClick={() => void openAppSettings().catch(() => {})}>Open app settings</Button>
   );
 
   if (phase.name === 'review') {
@@ -285,6 +296,7 @@ export function JournalFlow({
           </div>
         )}
         {alert}
+        {settingsAction}
 
         {phase.name === 'idle' && (
           <button type="button" className="cl-record" onClick={start}>

@@ -47,6 +47,8 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
     simulateExternalEdit(id: string): void;
     /** Someone changed it and Google does not report who. */
     simulateEditByUnknown(id: string): void;
+    /** A whole new body written by the owner (or by a tool acting for them): returns the revision that made. */
+    ownerWrite(id: string, body: DocsBody): string;
     /** The owner deleted or trashed the document in Drive: it is no longer listed or readable. */
     deleteDocument(id: string): void;
     /** The document is still in its folder but this app can no longer read it. */
@@ -61,6 +63,14 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
     seedChild(parent, child) {
       children.push({ parent, ...child });
       if (child.kind === 'document') store.seedDocument(child.id, bodyFromBlocks([]));
+    },
+    ownerWrite(id, body) {
+      const d = get(id);
+      d.body = body;
+      d.revision++;
+      d.writes++;
+      d.lastModifiedByOwner = true;
+      return `rev-${d.revision}`;
     },
     deleteDocument(id) {
       docs.delete(id);

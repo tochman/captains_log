@@ -18,6 +18,8 @@ The Volume and the env file are kept apart on purpose. A Volume snapshot holds o
 
 ## First setup
 
+New to servers? [SETUP-GUIDE.md](SETUP-GUIDE.md) walks through the same steps with every click and command: SSH keys and login, the volume, DNS for a subdomain, Google Cloud, the secrets file, and checks.
+
 1. **Create the VM.** Use a Hetzner Cloud server in Helsinki or Falkenstein with Debian 12 or Ubuntu 24.04 and SSH-key login only. Attach a Hetzner Volume, a few GB is plenty, and mount it at `/mnt/captains-log-data`.
 2. **Firewall.** Allow inbound TCP 22, 80 and 443, plus UDP 443 for HTTP/3. Use a Hetzner Cloud Firewall, `ufw`, or both.
 3. **OS upkeep.** Install `unattended-upgrades` for security updates, and Docker Engine with the Compose plugin.

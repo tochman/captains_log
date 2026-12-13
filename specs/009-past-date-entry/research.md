@@ -8,7 +8,7 @@
 
 ## R2. What counts as a date sentence
 
-**Decision**: a regular-expression grammar over the first 160 characters, anchored at the start:
+**Decision**: a regular-expression grammar over the first 400 characters, anchored at the start:
 
 `[lead-in] [introduction] [preposition] DATE [terminator]`
 
@@ -68,6 +68,10 @@ Refusal is the existing `STRUCTURE_AMBIGUOUS` (the entry needs attention, nothin
 ## R7. Approval and validation
 
 `ApproveRequest` gains optional `journalDate` (`YYYY-MM-DD`). At approval the server judges it in the manifest's time zone (falling back to the configured one, as today): a real calendar date, not after today, not before 2000-01-01, else HTTP 400 `VALIDATION` with a plain message. The journal date used is, in order: the one sent; the date heard when the reading is a date; today's; an open question without a sent date is refused (HTTP 409 with a plain message). It is stored in `save_date` with the approval, so a restart or a retry never recomputes it.
+
+**"Today" is judged at approval** (convergence 2026-12-13): a review that shows today's date and is approved after midnight is saved under the new day, because the app sends no date for an entry that is simply today's. A date the owner chose, or that was heard, is sent and kept.
+
+**What a recogniser writes**: after an introduction, a date that names day, month and year (or an ISO or unambiguous numeric date) ends the sentence even with no full stop, or at a dash; a bare date, a date without a year and any relative date still need their full stop. A full stop after a month abbreviation that is followed by the year ("14 okt. 2024") belongs to the date.
 
 ## R8. Review payload and the app
 

@@ -41,6 +41,22 @@ describe('a date said at the start of the recording (spec 009 FR-D09, FR-D11; co
     ['Skapa ett journalinlägg för 14 okt 2024. Vi gick.', '2024-10-14', 'Vi gick.'],
     ['Skapa ett journalinlägg för 3 mars 2024. Vi åt på kafé i Örebro.', '2024-03-03', 'Vi åt på kafé i Örebro.'],
     ['Captain\'s log, journal entry for 14 October 2024, we walked by the lake.', '2024-10-14', 'we walked by the lake.'],
+    // Spelled-out counts, and what a speech recogniser writes (convergence of spec 009)
+    ['Create a journal entry for three days ago. We walked.', '2026-12-09', 'We walked.'],
+    ['Skapa ett journalinlägg för tre dagar sedan. Vi gick.', '2026-12-09', 'Vi gick.'],
+    ['Skapa ett journalinlägg för för en dag sedan. Vi gick.', '2026-12-11', 'Vi gick.'],
+    ['Create a journal entry for one day ago. We walked.', '2026-12-11', 'We walked.'],
+    ['Skapa ett journalinlägg för 14 okt. 2024. Vi gick vid sjön.', '2024-10-14', 'Vi gick vid sjön.'],
+    ['Journal entry for Oct. 14, 2024. We walked.', '2024-10-14', 'We walked.'],
+    ['Captain\'s log, October the 14th, 2024. We walked.', '2024-10-14', 'We walked.'],
+    ['Kaptens logg, den 14 oktober 2024. Vi gick.', '2024-10-14', 'Vi gick.'],
+    ['Kaptens loggbok den 14 oktober 2024. Vi gick.', '2024-10-14', 'Vi gick.'],
+    ['Create an entry for 14 October 2024. We walked.', '2024-10-14', 'We walked.'],
+    ['Skapa ett journal inlägg för den 14 oktober 2024. Vi gick.', '2024-10-14', 'Vi gick.'],
+    ['Create a diary entry for 14 october 2024 we walked by the lake', '2024-10-14', 'we walked by the lake'],
+    ['Skapa ett journalinlägg för den 14 oktober 2024 vi gick vid sjön', '2024-10-14', 'vi gick vid sjön'],
+    ['Create a journal entry for 14 October 2024 - we walked.', '2024-10-14', 'we walked.'],
+    ['Skapa ett journalinlägg för den 14 oktober 2024 – vi gick.', '2024-10-14', 'vi gick.'],
   ];
   it.each(dates)('%s', (text, date, rest) => {
     expect(read(text)).toEqual({ kind: 'date', date, rest });
@@ -80,6 +96,9 @@ describe('a date that is not one date is asked about, never guessed (FR-D11, FR-
   });
   it('offers the leap days that exist', () => {
     expect(read('Entry for 29 February. We.')).toMatchObject({ candidates: ['2024-02-29', '2020-02-29'] });
+  });
+  it('keeps the full stop after a month that has no year as the end of the sentence', () => {
+    expect(read('Skapa ett journalinlägg för 14 okt. Vi gick.')).toMatchObject({ kind: 'question', candidates: ['2026-10-14', '2025-10-14'], rest: 'Vi gick.' });
   });
   it('asks the same in Swedish', () => {
     expect(read('Skapa ett journalinlägg för den 14 oktober. Vi gick.')).toMatchObject({ kind: 'question', candidates: ['2026-10-14', '2025-10-14'], rest: 'Vi gick.' });
@@ -136,7 +155,11 @@ describe('what is left alone, and the text kept whole (FR-D09, FR-D13)', () => {
     'Today. It was a slow day.',
     'Next Tuesday we meet.',
     'Create a journal entry for next Tuesday. We walked.',
-    'Entry for 14 October 2024 we walked by the lake.',
+    'Entry for 14 October we walked by the lake.', // no year, no full stop: not enough to cut anything
+    'Journal entry for yesterday we walked by the lake.',
+    '14 October 2024 we walked by the lake.', // a bare date still needs its full stop
+    'Create a journal entry for seventy days ago. We walked.', // not a count the grammar knows
+    'Create a journal entry for some days ago. We walked.',
     'Vi gick vid sjön den 14 oktober 2024.',
     '',
     '   ',

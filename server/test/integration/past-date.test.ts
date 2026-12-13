@@ -23,17 +23,17 @@ async function documentFor(s: S, month: string) {
 describe('the review says which date an entry is for (spec 009 FR-D03, FR-D10)', () => {
   it('is today\'s date when nothing was said, and the text is as it was', async () => {
     const s = await buildTestServer();
-    await record(s, ID(1), 'We walked by the lake.');
-    expect(await review(s, ID(1))).toMatchObject({ transcript: 'We walked by the lake.', composed: 'We walked by the lake.', journalDate: { today: '2026-12-11', date: '2026-12-11', source: 'TODAY' } });
+    await record(s, ID(1), 'We walked by the fictional lake.');
+    expect(await review(s, ID(1))).toMatchObject({ transcript: 'We walked by the fictional lake.', composed: 'We walked by the fictional lake.', journalDate: { today: '2026-12-11', date: '2026-12-11', source: 'TODAY' } });
   });
 
   it('reads a date said at the start, takes the sentence out of the draft, and keeps the transcript whole', async () => {
     const s = await buildTestServer();
-    const said = 'Create a journal entry for 14 October 2024. We walked by the lake.';
+    const said = 'Create a journal entry for 14 October 2024. We walked by the fictional lake.';
     await record(s, ID(2), said);
     const r = await review(s, ID(2));
     expect(r.journalDate).toEqual({ today: '2026-12-11', date: '2024-10-14', source: 'HEARD' });
-    expect(r.composed).toBe('We walked by the lake.');
+    expect(r.composed).toBe('We walked by the fictional lake.');
     expect(r.transcript).toBe(said);
   });
 
@@ -63,7 +63,7 @@ describe('the review says which date an entry is for (spec 009 FR-D03, FR-D10)',
 
   it('keeps only dates and fixed words with the entry, never the sentence that was said', async () => {
     const s = await buildTestServer();
-    await record(s, ID(6), 'Create a journal entry for 14 October 2024. We walked by the lake.');
+    await record(s, ID(6), 'Create a journal entry for 14 October 2024. We walked by the fictional lake.');
     const stored = s.pending.get(ID(6))!.dateReading!;
     expect(stored).not.toMatch(/walked|lake|Create a journal/);
     expect(JSON.parse(stored)).toMatchObject({ kind: 'DATE', date: '2024-10-14' });
@@ -79,14 +79,14 @@ describe('the review says which date an entry is for (spec 009 FR-D03, FR-D10)',
 describe('approving with a date (spec 009 FR-D04; contracts/http-api.md)', () => {
   it('saves a heard date into that month\'s document, creating the year and month, under the right heading', async () => {
     const s = await buildTestServer();
-    await record(s, ID(10), 'Create a journal entry for 14 October 2024. We walked by the lake.');
-    const res = await approve(s, ID(10), { text: 'We walked by the lake.' });
+    await record(s, ID(10), 'Create a journal entry for 14 October 2024. We walked by the fictional lake.');
+    const res = await approve(s, ID(10), { text: 'We walked by the fictional lake.' });
     expect(res.statusCode).toBe(202);
     await s.pipeline.drain();
     expect(s.pending.get(ID(10))).toMatchObject({ stage: 'SAVED', saveDate: '2024-10-14' });
     const m = await loadManifest(s.journal, s.rootFolderId);
     expect(m.years.map((y) => [y.year, y.months.map((x) => x.month)])).toEqual([[2024, [10]]]);
-    expect(texts(await (await documentFor(s, '2024-10')).blocks())).toEqual(['[2024-10-14]', '·', 'We walked by the lake.', '·']);
+    expect(texts(await (await documentFor(s, '2024-10')).blocks())).toEqual(['[2024-10-14]', '·', 'We walked by the fictional lake.', '·']);
   });
 
   it('uses the date the owner chose over the one that was heard, and leaves the recording time out of it', async () => {

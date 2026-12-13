@@ -92,6 +92,17 @@ describe('the date an entry will be saved under (spec 009 FR-D03, FR-D12, FR-D15
     expect(onChoose).toHaveBeenCalledWith('2026-12-01');
   });
 
+  it('offers yesterday in one tap, named with its date, and not when it is already the date', async () => {
+    const { onChoose, view } = setup(heard);
+    const y = screen.getByRole('button', { name: 'Yesterday, Friday 11 December 2026' });
+    expect(y).toHaveTextContent('Yesterday');
+    await userEvent.click(y);
+    expect(onChoose).toHaveBeenCalledWith('2026-12-11');
+    view.unmount();
+    setup(heard, '2026-12-11');
+    expect(screen.queryByRole('button', { name: /^Yesterday/ })).toBeNull();
+  });
+
   it('has no axe violations in any state, every control named, and no pixel font sizes', async () => {
     for (const [state, chosen] of [[today, null], [heard, null], [question, null], [question, '2025-10-14']] as const) {
       const { view } = setup(state, chosen);

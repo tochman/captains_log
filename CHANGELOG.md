@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Settings has one Account block for who is signed in and where the journal goes: the Google Docs card (with its Connected state) is inside it, instead of a separate card above a block that said the same.
 - The app now says "device" instead of "phone" in what it shows, since it runs on tablets too: "Transcribed on this device", "Transcribing on this device", "Recordings on this device", and the privacy text.
 
 ### Added

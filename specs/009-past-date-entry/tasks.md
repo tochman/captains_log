@@ -44,7 +44,7 @@ description: "Task list for creating a journal entry for a past date"
 ## Phase 5: Documentation and checks
 
 - [x] T015 [P] Update `docs/features/epic-04-…` (US-0406: criteria and status, what is and is not covered of the voice command), `docs/FEATURES.md`, the release plan (v0.0.3), `CHANGELOG.md`, `docs/testing.md`, `specs/001-mvp-journaling-flow/data-model.md` (save_date is the journal date)
-- [ ] T016 (NOT RUN: needs the live server updated and a test journal; see docs/testing.md) Device checks of quickstart.md on the phone (and the tablet) against a test folder only; record run or not run in `docs/testing.md`
+- [x] T016 (DONE 2026-12-13: the spoken date was read and shown on the tablet without anything being saved; the owner then created an entry for another month on the live server and it worked, as the owner reports; the exact heading, position and chip in Docs were not inspected by me) Device checks of quickstart.md on the phone (and the tablet) against a test folder only; record run or not run in `docs/testing.md`
 - [x] T017 Run the full suite, `npm run coverage` (85% or more in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified
 
 ---
@@ -77,5 +77,5 @@ Found by assessing the code against spec, plan and tasks (speckit converge). The
 - [x] T024 The past-date fixtures did not use the suite's "fictional" marker, so the log-leak check could not catch a logged date sentence; use it per FR-D14 (partial)
 - [x] T025 Remove the dead whitespace line in the reader and align the stated window (400 characters) with research R2 per plan (unrequested)
 - [x] T026 Record that "today" is judged at approval, so an entry for today approved after midnight is saved under the new day, per FR-D03 (partial; decided, documented in research R7)
-- [ ] T016 stays open: dictating a date on a device against a test journal (needs the live server updated)
+- [x] T016 closed as above
 

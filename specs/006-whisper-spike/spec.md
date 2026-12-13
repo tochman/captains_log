@@ -1,6 +1,6 @@
 # Spike Specification: On-device transcription with whisper.cpp
 
-**Feature Branch**: `006-whisper-spike` | **Created**: 2026-12-12 | **Status**: Draft | **Story**: US-0205 (EPIC-02), planned for v0.0.2
+**Feature Branch**: `006-whisper-spike` | **Created**: 2026-12-12 | **Status**: Done (2026-12-12): decision go, built as spec 007 | **Story**: US-0205 (EPIC-02), planned for v0.0.2
 
 **Input**: owner request (2026-12-12): "do a spike and test on one of our devices (the tablet), and then we decide." Candidate approach: the `whisper.cpp` library on Android (reference: `ggml-org/whisper.cpp` Android example; the demo `mikeesto/whispercpp-android` is only a pointer, not a base).
 

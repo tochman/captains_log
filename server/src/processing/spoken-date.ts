@@ -43,15 +43,16 @@ const countRe = `\\d{1,3}|${alternation(Object.keys(COUNT_WORDS))}`;
 const day = `(?:(\\d{1,2})(?:st|nd|rd|th|:e|:a|:de|:nde|\\s?\\.)?${L}|(${ordRe})${L})`;
 
 const re = (source: string) => new RegExp(`^(?:${source})`, 'iu');
-const LEAD = re("(?:captain[’']?s\\s+log|kaptenens\\s+logg(?:bok)?)\\s*[,.:;\\-–—]?\\s*");
+const LEAD = re("(?:captain[’']?s\\s+log|kapten(?:ens|s)\\s+logg(?:bok)?)\\s*[,.:;\\-–—]?\\s*");
 const INTRO = re(
-  `(?:(?:create|make|add|start|write)\\s+(?:an?\\s+)?(?:new\\s+)?(?:journal|diary|log)\\s+entry|(?:new\\s+)?(?:journal|diary|log)\\s+entry|entry` +
-    `|(?:skapa|lägg\\s+till|gör|skriv)\\s+(?:ett\\s+)?(?:nytt\\s+)?(?:journal|dagboks)?inlägg|(?:journal|dagboks)inlägg|inlägg)${L}\\s*`,
+  `(?:(?:create|make|add|start|write)\\s+(?:an?\\s+)?(?:new\\s+)?(?:(?:journal|diary|log)\\s+)?entry|(?:new\\s+)?(?:journal|diary|log)\\s+entry|entry` +
+    `|(?:skapa|lägg\\s+till|gör|skriv)\\s+(?:ett\\s+)?(?:nytt\\s+)?(?:(?:journal|dagboks)\\s?)?inlägg|(?:journal|dagboks)\\s?inlägg|inlägg)${L}\\s*`,
 );
 const PREP_ANY = re(`(?:for|on|the|för|den|på|från)${L}\\s*`);
 const PREP_BARE = re(`(?:the|den)${L}\\s*`);
 
-type Part = { len: number; reading: (today: string) => Reading };
+/** `complete`: day, month and year all said, so nothing is left to ask; such a date is enough on its own after an introduction. */
+type Part = { len: number; complete?: true; reading: (today: string) => Reading };
 type Reading = { date: string } | { question: string; candidates: string[] };
 
 const classify = (date: string, today: string): Reading =>
@@ -88,22 +89,22 @@ function dateAt(s: string): Part | null {
 
   if ((m = re(`(\\d{4})-(\\d{2})-(\\d{2})(?!\\d)`).exec(s))) {
     const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    return valid(y, mo, d) ? { len: m[0].length, reading: (t) => classify(fmt(y, mo, d), t) } : null;
+    return valid(y, mo, d) ? { len: m[0].length, complete: true, reading: (t) => classify(fmt(y, mo, d), t) } : null;
   }
   if ((m = re(`(\\d{1,2})([/.])(\\d{1,2})\\2(\\d{4})(?!\\d)`).exec(s))) {
     const [a, b, y] = [Number(m[1]), Number(m[3]), Number(m[4])];
     if (!valid(y, b, a) && !valid(y, a, b)) return null; // neither reading is a calendar date: not a date
-    return { len: m[0].length, reading: (t) => numeric(a, b, y, t)! };
+    return { len: m[0].length, ...(valid(y, b, a) !== valid(y, a, b) || a === b ? { complete: true as const } : {}), reading: (t) => numeric(a, b, y, t)! };
   }
   // 14 October 2024, 14th of October, den fjortonde oktober 2024
-  if ((m = re(`(?:the\\s+|den\\s+)?${day}(?:\\s+of)?\\s+(${monthRe})${L}(?:\\s*,?\\s*(\\d{4})(?!\\d))?`).exec(s))) {
+  if ((m = re(`(?:the\\s+|den\\s+)?${day}(?:\\s+of)?\\s+(${monthRe})${L}(?:\\.(?=\\s*\\d{4}))?(?:\\s*,?\\s*(\\d{4})(?!\\d))?`).exec(s))) {
     const d = num(m[1]) ?? word(ORDINAL_WORDS, m[2]!)!;
     const mo = word(MONTHS, m[3]!)!;
     const y = num(m[4]);
     return named(m[0].length, d, mo, y);
   }
   // October 14, 2024
-  if ((m = re(`(${monthRe})${L}\\s+${day}(?:\\s*,?\\s*(\\d{4})(?!\\d))?`).exec(s))) {
+  if ((m = re(`(${monthRe})${L}(?:\\.(?=\\s*\\d{1,2}))?\\s+(?:the\\s+)?${day}(?:\\s*,?\\s*(\\d{4})(?!\\d))?`).exec(s))) {
     const mo = word(MONTHS, m[1]!)!;
     const d = num(m[2]) ?? word(ORDINAL_WORDS, m[3]!)!;
     return named(m[0].length, d, mo, num(m[4]));
@@ -116,7 +117,7 @@ function dateAt(s: string): Part | null {
 
 function named(len: number, d: number, mo: number, y: number | undefined): Part | null {
   if (y === undefined) return valid(2024, mo, d) || (mo === 2 && d === 29) ? { len, reading: (t) => missingYear(mo, d, t) ?? { question: Q.year, candidates: [] } } : null;
-  return valid(y, mo, d) ? { len, reading: (t) => classify(fmt(y, mo, d), t) } : null;
+  return valid(y, mo, d) ? { len, complete: true, reading: (t) => classify(fmt(y, mo, d), t) } : null;
 }
 
 /** Forms that are only a date when something introduced them ("create a journal entry for …"): today, N days ago, weekdays. */
@@ -124,7 +125,8 @@ function introducedDateAt(s: string): Part | null {
   let m: RegExpExecArray | null;
   if ((m = re(`(?:today|idag|i\\s?dag)${L}`).exec(s))) return { len: m[0].length, reading: (t) => ({ date: t }) };
   if ((m = re(`(${countRe})\\s+(?:days?|dag(?:ar)?)\\s+(?:ago|sedan)${L}`).exec(s))) {
-    const n = num(m[1]) ?? COUNT_WORDS[m[1]!.toLowerCase()]!;
+    const n = /^\d+$/.test(m[1]!) ? Number(m[1]) : COUNT_WORDS[m[1]!.toLowerCase()];
+    if (n === undefined || !Number.isFinite(n)) return null; // not a count the grammar knows
     return { len: m[0].length, reading: (t) => ({ date: addDays(t, -n) }) };
   }
   if ((m = re(`(?:(?:last|förra|i|på)\\s+)?(${weekdayRe})(?:en|s)?${L}`).exec(s))) {
@@ -152,13 +154,16 @@ export function readSpokenDate(transcript: string, o: { today: string }): Spoken
     const intro = eat(INTRO);
     const introduced = lead || intro;
     for (let i = 0; i < 3 && eat(introduced ? PREP_ANY : PREP_BARE); i++);
-    if (!introduced && pos > start && text.slice(start, pos).trim() === '') pos = start;
 
     const here = text.slice(pos);
     const part = dateAt(here) ?? (introduced ? introducedDateAt(here) : null);
     if (!part) return { kind: 'none' };
     // The sentence must end here: a full stop, colon, line break or the end of the text; a comma only after an introduction.
-    const end = /^[ \t]*(?:([.!?:;…]+)|(,)|(\r?\n)|$)/.exec(here.slice(part.len));
+    // After an introduction a date that is complete (day, month and year) also ends the sentence at a dash, or at nothing
+    // at all: a recogniser does not always write the full stop.
+    const after = here.slice(part.len);
+    let end = /^[ \t]*(?:([.!?:;…]+)|(,)|(\r?\n)|$)/.exec(after) ?? (introduced ? /^[ \t]*[-–—][ \t]*/.exec(after) : null);
+    if (!end && introduced && part.complete && /^[ \t]+\p{L}/u.test(after)) end = /^[ \t]*/.exec(after);
     if (!end || (end[2] !== undefined && !introduced)) return { kind: 'none' };
     // The part of the original transcript after the sentence, kept exactly (only the gap before it is dropped).
     const consumed = pos + part.len + end[0].length;

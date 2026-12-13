@@ -5,6 +5,12 @@ import { Button } from '../ui/Button';
 const EARLIEST = '2000-01-01';
 const format = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+const dayBefore = (iso: string) => {
+  const t = new Date(`${iso}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() - 1);
+  return t.toISOString().slice(0, 10);
+};
+
 /** "Monday 14 October 2024": a calendar date in words, with the weekday, whatever the phone's own time zone. */
 export const longDate = (iso: string) => format.format(new Date(`${iso}T12:00:00Z`)).replace(',', '');
 
@@ -19,6 +25,7 @@ export function ReviewDate({ state, chosen, onChoose }: { state: JournalDateStat
   const date = chosen ?? state.date;
   const source = chosen ? 'Chosen by you' : state.source === 'HEARD' ? 'Heard in the recording' : state.source === 'TODAY' ? 'Today' : null;
   const asking = state.source === 'QUESTION' && !chosen;
+  const yesterday = dayBefore(state.today);
 
   return (
     <div role="group" aria-label="Entry date" className="cl-entry-date">
@@ -41,9 +48,16 @@ export function ReviewDate({ state, chosen, onChoose }: { state: JournalDateStat
           )}
         </div>
       )}
-      <Button aria-expanded={picking} onClick={() => setPicking(!picking)}>
-        Change date
-      </Button>
+      <div className="cl-actions">
+        {date !== yesterday && (
+          <Button onClick={() => onChoose(yesterday)} aria-label={`Yesterday, ${longDate(yesterday)}`}>
+            Yesterday
+          </Button>
+        )}
+        <Button aria-expanded={picking} onClick={() => setPicking(!picking)}>
+          Change date
+        </Button>
+      </div>
       {picking && (
         <label className="cl-entry-date__picker">
           <span>Date</span>

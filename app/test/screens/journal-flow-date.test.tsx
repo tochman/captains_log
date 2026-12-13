@@ -52,6 +52,13 @@ describe('the review shows and sends the journal date (spec 009 US1, US2, US3)',
     expect(api.approve).toHaveBeenCalledWith(ID, 'We walked by the lake.', '2024-09-30');
   });
 
+  it('corrects a date to yesterday in two taps: the shortcut, then approve', async () => {
+    const { api } = setup(heard);
+    await userEvent.click(await screen.findByRole('button', { name: /^Yesterday/ }));
+    await userEvent.click(await approveButton());
+    expect(api.approve).toHaveBeenCalledWith(ID, 'We walked by the lake.', '2026-12-11');
+  });
+
   it('sends a changed date also when the entry started out as today\'s', async () => {
     const { api } = setup(today);
     await userEvent.click(await screen.findByRole('button', { name: 'Change date' }));

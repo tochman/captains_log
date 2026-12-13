@@ -61,3 +61,21 @@ description: "Task list for creating a journal entry for a past date"
 ## MVP
 
 Phases 2, 3 and 4 with only the picker (T003 to T007, T009 to T013) deliver User Story 1. Phase 1 and T008 add the spoken date (User Story 2) and the question (User Story 3); T003, T004 and T010 carry User Story 4.
+
+---
+
+## Phase 6: Convergence (2026-12-13)
+
+Found by assessing the code against spec, plan and tasks (speckit converge). The first four came from probing the reader with what a speech recogniser plausibly writes.
+
+- [x] T018 Defect: "three days ago" and "tre dagar sedan" read as the date `0NaN-NaN-NaN` (a count word was looked up after `Number()`), which made the review unloadable; read the count from the word table, treat an unknown count as not a date, and add table rows per FR-D11 (partial)
+- [x] T019 A full stop after a month abbreviation ("14 okt. 2024", "Oct. 14, 2024") ended the sentence and left the year in the text, asking for a year that was already said; keep that full stop with the date per FR-D09, FR-D10 (partial)
+- [x] T020 A complete date after an introduction with no full stop (or a dash) was not read, so the date silently stayed today's; accept it per FR-D09 and SC-004 (partial)
+- [x] T021 The grammar missed "Kaptens logg", "journal inlägg", "create an entry" and "October the 14th"; add them with table rows per FR-D09 (partial)
+- [x] T022 Correcting a date took three or four taps; add a one-tap "Yesterday" shortcut and amend SC-004 per SC-004 (partial)
+- [x] T023 FR-D07 said "around that place" but the planner and research R5 ignore disorder below it, with a test pinning that; amend FR-D07 to match per FR-D07 (contradicts)
+- [x] T024 The past-date fixtures did not use the suite's "fictional" marker, so the log-leak check could not catch a logged date sentence; use it per FR-D14 (partial)
+- [x] T025 Remove the dead whitespace line in the reader and align the stated window (400 characters) with research R2 per plan (unrequested)
+- [x] T026 Record that "today" is judged at approval, so an entry for today approved after midnight is saved under the new day, per FR-D03 (partial; decided, documented in research R7)
+- [ ] T016 stays open: dictating a date on a device against a test journal (needs the live server updated)
+

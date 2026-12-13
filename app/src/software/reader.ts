@@ -10,6 +10,8 @@ export interface BuildSummary {
   /** Null when the build had no source history to ask. */
   treeClean: boolean | null;
   signed: boolean;
+  /** What the build said about itself, such as why the revision is unknown. */
+  notes: string[];
 }
 export interface ComponentRow {
   name: string;
@@ -74,6 +76,7 @@ export function parseSoftwareInfo(doc: unknown): SoftwareInfo | null {
     revision,
     treeClean: p['captainslog:treeClean'] === undefined ? null : p['captainslog:treeClean'] === 'true',
     signed: p['captainslog:signed'] === 'true',
+    notes: (p['captainslog:notes'] ?? '').split(' | ').filter(Boolean),
   };
 
   const groups = GROUPS.map((g) => ({ ...g, rows: [] as ComponentRow[] }));

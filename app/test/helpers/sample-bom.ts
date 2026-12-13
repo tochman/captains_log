@@ -11,7 +11,7 @@ const comp = (o: { name: string; group?: string; version: string; purl: string; 
   properties: [{ name: 'captainslog:source', value: o.source }, ...(o.props ?? [])],
 });
 
-export function sampleBom(o: { treeClean?: 'true' | 'false' | null } = {}) {
+export function sampleBom(o: { treeClean?: 'true' | 'false' | null; notes?: string } = {}) {
   const treeClean = o.treeClean === undefined ? 'true' : o.treeClean;
   return {
     bomFormat: 'CycloneDX',
@@ -28,6 +28,7 @@ export function sampleBom(o: { treeClean?: 'true' | 'false' | null } = {}) {
           { name: 'captainslog:revision', value: 'a'.repeat(40) },
           ...(treeClean === null ? [] : [{ name: 'captainslog:treeClean', value: treeClean }]),
           { name: 'captainslog:signed', value: 'true' },
+          ...(o.notes ? [{ name: 'captainslog:notes', value: o.notes }] : []),
         ],
       },
     },

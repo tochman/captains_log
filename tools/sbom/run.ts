@@ -8,6 +8,7 @@ import { modelItems } from './sources/models';
 import { nativeItems } from './sources/native';
 import { webItems, type BundledPackage } from './sources/web';
 import { verifyApk } from './apk-check';
+import { licensesOf } from './licence';
 import { readZip } from './zip';
 
 /** Everything the generator touches outside itself. It has no other way to read the machine (spec 008 FR-S08, R8). */
@@ -44,7 +45,10 @@ function buildInfoFrom(o: Record<string, string>, d: Deps): BuildInfo {
 
 function engineItems(repo: string, d: Deps, ndkVersion: string) {
   const dir = `${repo}/third_party/whisper.cpp`;
-  const head = d.git(['rev-parse', 'HEAD'], dir);
+  // The commit is the engine's own only when the folder is a repository of its own (a submodule). A plain folder inside
+  // another repository would answer with that repository's commit.
+  const own = d.git(['rev-parse', '--show-toplevel'], dir)?.replace(/\/+$/, '').endsWith('whisper.cpp');
+  const head = own ? d.git(['rev-parse', 'HEAD'], dir) : null;
   const commit = head && /^[0-9a-f]{40}$/.test(head) ? head : null;
   if (!commit) d.log('warning: the commit of third_party/whisper.cpp is unknown; the engine is listed by version only');
   const version = (text: string, prefix: string) => {
@@ -66,7 +70,7 @@ async function embedded(o: Record<string, string>, d: Deps): Promise<number> {
     for (const base of [`${repo}/app/node_modules`, `${repo}/node_modules`]) {
       try {
         const p = JSON.parse(d.read(`${base}/${name}/package.json`));
-        return { name, version: p.version, license: typeof p.license === 'string' ? p.license : undefined };
+        return { name, version: p.version, licenses: licensesOf(p) };
       } catch {
         // Not here: try the next place.
       }

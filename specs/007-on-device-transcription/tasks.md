@@ -107,8 +107,9 @@ Found by assessing the code against spec, plan, contracts and tasks (speckit con
 - [x] T042 A long recording could run the engine process out of memory; allow a large heap per FR-L06, edge case "long recordings" (partial)
 - [x] T043 The native libraries logged the model path to logcat; silence them per constitution VII, FR-L06 (partial)
 - [x] T044 The contract promised `cancelTranscription` and a different `detectLanguage` shape, and the spec a non-arm64 fallback the APK cannot give; amend the contract and research per contracts/plugin.md, US3.4 (contradicts)
-- [ ] T045 Decode and resample a long recording in a stream instead of whole (partial, low; the large heap is the mitigation)
-- [ ] T046 Store each verified model's SHA-256 beside it, list files that are not in the catalogue, and emit a `verifying` state per FR-L03, FR-L04 (partial, low)
-- [ ] T047 A request-level recorder test that no audio request is made on the local path per SC-002, quickstart V2 (partial, low)
-- [ ] T023 stays open: the device checks on the tablet (download, timing of a 60 s dictation, fallback), and T027 (SC-005 numbers through the app)
+- [x] T045 (DONE 2026-12-13: `MonoResampler`, with JUnit tests against the whole-array version) Decode and resample a long recording in a stream instead of whole (partial, low; the large heap is the mitigation)
+- [x] T046 (DONE 2026-12-13: a record beside each verified file, files from before it checked once on start, strangers removed, a `verifying` state) Store each verified model's SHA-256 beside it, list files that are not in the catalogue, and emit a `verifying` state per FR-L03, FR-L04 (partial, low)
+- [x] T047 (DONE 2026-12-13: `app/test/transcribe/no-audio-request.test.ts`) A request-level recorder test that no audio request is made on the local path per SC-002, quickstart V2 (partial, low)
+- [x] T023 (DONE 2026-12-13 on the Galaxy Tab A9+ and, earlier, the Galaxy A56; see docs/testing.md for what was and was not run)
+- [ ] T027 stays open: SC-005 (the word-error rate through the app) needs the owner's own recordings run through the app, which has no way to take a file in; it can be done by the owner reading the spike scripts into the app, or by adding a test-only way to transcribe a file
 

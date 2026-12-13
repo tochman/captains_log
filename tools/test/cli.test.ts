@@ -12,7 +12,7 @@ const gradleBom = {
     { type: 'library', group: 'android', name: 'capacitor-app', version: 'unspecified', purl: 'pkg:maven/android/capacitor-app@unspecified' },
   ],
 };
-const web = { bundle: ['assets/index-AAA.js'], packages: [{ name: 'react', version: '19.3.1', license: 'MIT' }] };
+const web = { bundle: ['assets/index-AAA.js'], packages: [{ name: 'react', version: '19.3.1', licenses: ['MIT'] }] };
 
 /** An APK that holds what the embedded document says it should: the native libraries, the bundle and the built-in copy. */
 const apkFor = (embedded: string, over: Record<string, string> = {}) =>
@@ -123,7 +123,7 @@ describe('the generator (spec 008 FR-S01, FR-S07, FR-S08)', () => {
   });
 
   it('counts the components with no licence, as a warning', async () => {
-    const s = setup({ files: { '/b/web.json': JSON.stringify({ ...web, packages: [{ name: 'odd', version: '1.0.0' }] }) } });
+    const s = setup({ files: { '/b/web.json': JSON.stringify({ ...web, packages: [{ name: 'odd', version: '1.0.0', licenses: [] }] }) } });
     await run(embeddedArgs, s.deps);
     expect(s.logs.join('\n')).toMatch(/1 component.* no licence/i);
   });
@@ -218,6 +218,27 @@ describe('the generator (spec 008 FR-S01, FR-S07, FR-S08)', () => {
     const s = setup();
     expect(await run(embeddedArgs.filter((a, i, all) => a !== '--ndk' && all[i - 1] !== '--ndk'), s.deps)).toBe(1);
     expect(s.logs.join('\n')).toMatch(/missing --ndk/);
+  });
+
+  it('takes the engine\'s commit only when third_party/whisper.cpp is a repository of its own, not the commit of the repository around it', async () => {
+    const own = setup();
+    const git = own.deps.git;
+    own.deps.git = (args, cwd) => (args[0] === 'rev-parse' && args[1] === '--show-toplevel' ? (cwd.endsWith('whisper.cpp') ? cwd : '/r') : git(args, cwd));
+    expect(await run(embeddedArgs, own.deps)).toBe(0);
+    expect(own.logs.join('\n')).not.toMatch(/commit of third_party\/whisper\.cpp is unknown/);
+
+    const plain = setup();
+    const g2 = plain.deps.git;
+    plain.deps.git = (args, cwd) => (args[0] === 'rev-parse' && args[1] === '--show-toplevel' ? '/r' : g2(args, cwd)); // a plain folder inside the repository
+    expect(await run(embeddedArgs, plain.deps)).toBe(0);
+    expect(plain.logs.join('\n')).toMatch(/commit of third_party\/whisper\.cpp is unknown/);
+  });
+
+  it('writes the build\'s warnings into the file, so a revision that is unknown is explained there and not only in the build log', async () => {
+    const s = setup({ git: { 'rev-parse HEAD': null, 'status --porcelain': null } });
+    await run(embeddedArgs, s.deps);
+    const props = JSON.parse(s.files.get('/b/sbom.json') as string).metadata.component.properties;
+    expect(props).toContainEqual({ name: 'captainslog:notes', value: 'the source revision is unknown (no readable source history)' });
   });
 });
 

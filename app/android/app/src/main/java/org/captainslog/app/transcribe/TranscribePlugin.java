@@ -33,6 +33,8 @@ public class TranscribePlugin extends Plugin {
     private final ExecutorService engine = Executors.newSingleThreadExecutor();
     private final Map<String, AtomicBoolean> cancels = new ConcurrentHashMap<>();
     private final Map<String, long[]> inFlight = new ConcurrentHashMap<>();
+    /** Models whose SHA-256 is being checked right now: the file just arrived, or it was downloaded before records were kept. */
+    private final java.util.Set<String> verifying = ConcurrentHashMap.newKeySet();
     private ModelStore store;
     private WhisperClient client;
 
@@ -40,6 +42,20 @@ public class TranscribePlugin extends Plugin {
     public void load() {
         store = new ModelStore(getContext());
         client = new WhisperClient(getContext());
+        // Tidy the models folder, and check once any model downloaded before checksums were recorded. Until then it is "verifying".
+        java.util.List<ModelCatalogue.Model> unchecked = new java.util.ArrayList<>();
+        for (ModelCatalogue.Model m : ModelCatalogue.ALL) if (store.needsCheck(m)) unchecked.add(m);
+        for (ModelCatalogue.Model m : unchecked) verifying.add(m.id);
+        downloads.execute(() -> {
+            store.removeStrangers();
+            for (ModelCatalogue.Model m : unchecked) {
+                try {
+                    store.check(m);
+                } finally {
+                    verifying.remove(m.id);
+                }
+            }
+        });
     }
 
     private static void reject(PluginCall call, String reason) {
@@ -84,7 +100,9 @@ public class TranscribePlugin extends Plugin {
             s.put("id", m.id);
             long[] progress = inFlight.get(m.id);
             long partial = store.partialBytes(m);
-            if (store.isReady(m)) {
+            if (verifying.contains(m.id)) {
+                s.put("state", "verifying");
+            } else if (store.isReady(m)) {
                 s.put("state", "ready");
                 s.put("bytes", m.bytes);
             } else if (progress != null) {
@@ -122,13 +140,21 @@ public class TranscribePlugin extends Plugin {
         downloads.execute(() -> {
             inFlight.put(id, new long[] {store.partialBytes(model)});
             try {
-                store.download(model, mobileData, (bytes, total) -> {
-                    inFlight.put(id, new long[] {bytes});
-                    JSObject e = new JSObject();
-                    e.put("id", id);
-                    e.put("bytes", bytes);
-                    e.put("total", total);
-                    notifyListeners("progress", e);
+                store.download(model, mobileData, new ModelStore.Progress() {
+                    @Override
+                    public void onBytes(long bytes, long total) {
+                        inFlight.put(id, new long[] {bytes});
+                        JSObject e = new JSObject();
+                        e.put("id", id);
+                        e.put("bytes", bytes);
+                        e.put("total", total);
+                        notifyListeners("progress", e);
+                    }
+
+                    @Override
+                    public void onVerifying() {
+                        verifying.add(id);
+                    }
                 }, cancel);
                 call.resolve();
             } catch (ModelStore.DownloadException e) {
@@ -137,6 +163,7 @@ public class TranscribePlugin extends Plugin {
                 reject(call, "unknown");
             } finally {
                 inFlight.remove(id);
+                verifying.remove(id);
                 cancels.remove(id);
             }
         });

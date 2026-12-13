@@ -1,6 +1,7 @@
+import { licensesOf } from './licence';
 import type { BundledPackage } from './sources/web';
 
-type PackageJson = { name: string; version: string; license?: string | { type?: string } };
+type PackageJson = { name: string; version: string; license?: unknown; licenses?: unknown };
 
 /**
  * The npm packages that are in the bundle, from the module ids the bundler reports (R2). A package that is only
@@ -20,7 +21,7 @@ export function packagesFromModules(ids: string[], readJson: (packageDir: string
   for (const dir of dirs) {
     const p = readJson(dir);
     if (!p) throw new Error(`a package in the bundle has no readable package.json: ${dir.split('/node_modules/').pop()}`);
-    out.push({ name: p.name, version: p.version, license: typeof p.license === 'string' ? p.license : p.license?.type });
+    out.push({ name: p.name, version: p.version, licenses: licensesOf(p) });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }

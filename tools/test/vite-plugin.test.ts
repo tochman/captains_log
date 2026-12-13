@@ -16,13 +16,13 @@ describe('which packages are in the web bundle (R2)', () => {
       readJson,
     );
     expect(out).toEqual([
-      { name: '@capacitor/app', version: '8.1.2', license: 'MIT' },
-      { name: 'react', version: '19.3.1', license: 'MIT' },
-      { name: 'react-dom', version: '19.3.1', license: 'MIT' },
+      { name: '@capacitor/app', version: '8.1.2', licenses: ['MIT'] },
+      { name: 'react', version: '19.3.1', licenses: ['MIT'] },
+      { name: 'react-dom', version: '19.3.1', licenses: ['MIT'] },
     ]);
   });
   it('takes the innermost package for a file in a nested node_modules', () => {
-    expect(packagesFromModules(['/r/node_modules/a/node_modules/nested/lib.js'], readJson)).toEqual([{ name: 'nested', version: '2.0.0', license: undefined }]);
+    expect(packagesFromModules(['/r/node_modules/a/node_modules/nested/lib.js'], readJson)).toEqual([{ name: 'nested', version: '2.0.0', licenses: [] }]);
   });
   it('ignores the app\'s own files, virtual modules and plugin helpers', () => {
     expect(packagesFromModules(['/r/app/src/main.tsx', '\0vite/preload-helper', '/r/shared/src/api.ts'], readJson)).toEqual([]);
@@ -30,9 +30,10 @@ describe('which packages are in the web bundle (R2)', () => {
   it('fails, naming the package, when a bundled package has no readable package.json', () => {
     expect(() => packagesFromModules(['/r/node_modules/ghost/index.js'], readJson)).toThrow(/ghost/);
   });
-  it('reads a licence given as an object, as some older packages do', () => {
-    const read = (dir: string) => (dir === '/r/node_modules/old' ? { name: 'old', version: '1.0.0', license: { type: 'ISC' } as never } : null);
-    expect(packagesFromModules(['/r/node_modules/old/i.js'], read)).toEqual([{ name: 'old', version: '1.0.0', license: 'ISC' }]);
+  it('reads a licence given as an object or an array, as some older packages do', () => {
+    const read = (dir: string) => (dir === '/r/node_modules/old' ? { name: 'old', version: '1.0.0', license: { type: 'ISC' } as never } : dir === '/r/node_modules/older' ? { name: 'older', version: '2.0.0', licenses: [{ type: 'MIT' }, { type: 'Apache-2.0' }] } : null);
+    expect(packagesFromModules(['/r/node_modules/old/i.js'], read)).toEqual([{ name: 'old', version: '1.0.0', licenses: ['ISC'] }]);
+    expect(packagesFromModules(['/r/node_modules/older/i.js'], read)).toEqual([{ name: 'older', version: '2.0.0', licenses: ['MIT', 'Apache-2.0'] }]);
   });
 });
 

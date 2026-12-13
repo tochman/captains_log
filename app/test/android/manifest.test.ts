@@ -81,6 +81,24 @@ describe('Android manifest', () => {
     expect(jni).toContain('whisper_log_set(quiet, NULL)'); // nothing from the libraries in logcat
   });
 
+  it('records the checksum beside each verified model, checks older files once, and clears what is not in the catalogue (spec 007 T046)', () => {
+    const store = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/ModelStore.java'), 'utf8');
+    expect(store).toContain('recorded(m).equalsIgnoreCase(m.sha256)'); // ready needs the record to match today's catalogue
+    expect(store).toContain('progress.onVerifying()'); // the state the owner sees while the file is checked
+    expect(store).toContain('void removeStrangers()');
+    expect(store).not.toContain('readAllBytes'); // API 33 only; the app supports 24
+    const plugin = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/TranscribePlugin.java'), 'utf8');
+    expect(plugin).toContain('s.put("state", "verifying")');
+    expect(plugin).toContain('store.needsCheck(m)');
+  });
+
+  it('decodes a recording in a stream, so a long one is not held at its own rate (spec 007 T045)', () => {
+    const decoder = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/AudioDecoder.java'), 'utf8');
+    expect(decoder).toContain('new MonoResampler(');
+    expect(decoder).not.toContain('short[] samples');
+    expect(existsSync(join(dir, 'test/java/org/captainslog/app/transcribe/MonoResamplerTest.java'))).toBe(true); // run with ./gradlew :app:testDebugUnitTest
+  });
+
   it('registers the BuildInfo plugin, which returns only the checksum of the installed package (spec 008 FR-S11)', () => {
     const java = join(dir, 'main/java/org/captainslog/app');
     expect(readFileSync(join(java, 'MainActivity.java'), 'utf8')).toContain('registerPlugin(BuildInfoPlugin.class);');

@@ -71,6 +71,11 @@ describe('the embedded document (the one inside the app)', () => {
   it('is the same for the same inputs, byte for byte, apart from nothing', () => {
     expect(buildBom(info, items).json).toBe(embedded.json);
   });
+  it('writes the build\'s warnings as notes, and none when there are none', () => {
+    const noted = parse(buildBom({ ...info, warnings: ['a', 'b'] }, items).json).metadata.component.properties;
+    expect(noted).toContainEqual({ name: 'captainslog:notes', value: 'a | b' });
+    expect(doc.metadata.component.properties.some((p: { name: string }) => p.name === 'captainslog:notes')).toBe(false);
+  });
   it('says so in the file when the source tree was not clean or the revision is unknown', () => {
     const dirty = parse(buildBom({ ...info, treeClean: false }, items).json).metadata.component.properties;
     expect(dirty).toContainEqual({ name: 'captainslog:treeClean', value: 'false' });

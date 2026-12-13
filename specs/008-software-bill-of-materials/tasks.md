@@ -76,8 +76,8 @@ Found by assessing the code against spec, plan and tasks (speckit converge) and 
 - [x] T025 A screen reader could be given a list item's label instead of its licence and identifier; drop the label per FR-S13 (partial)
 - [x] T026 The plan promised a test of the Gradle wiring; add one per plan, constitution I (missing)
 - [x] T027 Document the unsigned and debug file names, the real source layout, the flat `dependencies[]` and the debug classpath note per FR-S09, plan, data-model (partial)
-- [ ] T028 A note in the file for an unknown revision, not only in the build log, per the edge case "no source history" (partial, low, deferred)
-- [ ] T029 Take the engine's commit only when `third_party/whisper.cpp` is a repository of its own, with a dirty-submodule test, per R6 (partial, low, deferred)
-- [ ] T030 Read npm `licenses` array and object forms per the licence assumption (partial, low, deferred)
-- [ ] T031 Check muted-text contrast against the token values by computation, and time the Settings screen, per SC-006, FR-S13 (partial, deferred)
+- [x] T028 (DONE 2026-12-13: the build's warnings are written as `captainslog:notes` and shown in Settings) A note in the file for an unknown revision, not only in the build log, per the edge case "no source history" (partial, low, deferred)
+- [x] T029 (DONE 2026-12-13) Take the engine's commit only when `third_party/whisper.cpp` is a repository of its own, with a dirty-submodule test, per R6 (partial, low, deferred)
+- [x] T030 (DONE 2026-12-13: `tools/sbom/licence.ts`) Read npm `licenses` array and object forms per the licence assumption (partial, low, deferred)
+- [x] T031 (DONE 2026-12-13: contrast computed from the tokens in `app/test/ui/contrast.test.ts`, muted text on both panels is above 4.5:1; the Settings screen's open time is not timed, since the section is closed by default and does no work until it is opened) Check muted-text contrast against the token values by computation, and time the Settings screen, per SC-006, FR-S13 (partial)
 

@@ -53,6 +53,8 @@ export function buildBom(info: BuildInfo, items: Item[], webBundle: string[] = [
   app.properties.add(new Models.Property(`${P}revision`, info.revision));
   if (info.treeClean !== null) app.properties.add(new Models.Property(`${P}treeClean`, String(info.treeClean)));
   app.properties.add(new Models.Property(`${P}signed`, String(info.signed)));
+  // What the build had to say about itself (an unknown revision, for one), so the file explains it and not only the log.
+  if (info.warnings.length) app.properties.add(new Models.Property(`${P}notes`, info.warnings.join(' | ')));
   // Which web files the web list was made from, so the build can check the package holds exactly those.
   if (webBundle.length) app.properties.add(new Models.Property(`${P}webBundle`, [...webBundle].sort().join(',')));
   bom.metadata.component = app;

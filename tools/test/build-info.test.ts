@@ -49,4 +49,10 @@ describe('the build\'s identity (spec 008 FR-S03; R6)', () => {
   it('does not take a malformed answer from git for a revision', () => {
     expect(readBuildInfo({ ...base, git: git({ 'rev-parse HEAD': 'not a commit', 'status --porcelain': '' }) }).revision).toBe('unknown');
   });
+
+  it('counts a change inside the vendored engine as a dirty tree: git lists the submodule in its status', () => {
+    const info = readBuildInfo({ ...base, git: git({ 'rev-parse HEAD': REV, 'status --porcelain': ' M third_party/whisper.cpp' }) });
+    expect(info.treeClean).toBe(false);
+  });
 });
+

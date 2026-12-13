@@ -73,6 +73,12 @@ export function SettingsSoftware({
               </dd>
               <dt>Source tree</dt>
               <dd>{tree(info.build.treeClean)}</dd>
+              {info.build.notes.length > 0 && (
+                <>
+                  <dt>Notes</dt>
+                  <dd>{info.build.notes.join('. ')}</dd>
+                </>
+              )}
               <dt>Signing</dt>
               <dd>{info.build.signed ? 'Signed with the release key' : 'Not signed with the release key'}</dd>
               <dt>Installed package SHA-256</dt>

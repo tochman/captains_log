@@ -20,6 +20,16 @@ export interface Args {
   port: number;
 }
 
+/** `--env-file <path>` or `--env-file=<path>` out of the arguments; the wiring script loads the file before anything else is read (FR-A16). */
+export function extractEnvFile(argv: string[]): { argv: string[]; envFile: string | undefined } {
+  const at = argv.findIndex((a) => a === '--env-file' || a.startsWith('--env-file='));
+  if (at < 0) return { argv, envFile: undefined };
+  const inline = argv[at]!.startsWith('--env-file=') ? argv[at]!.slice('--env-file='.length) : undefined;
+  const file = inline ?? argv[at + 1];
+  if (!file) throw new Error('--env-file needs a path');
+  return { argv: argv.filter((_, i) => i !== at && !(inline === undefined && i === at + 1)), envFile: file };
+}
+
 const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
 const VALUE = new Set(['doc', 'drop', 'only', 'tab', 'root', 'undo', 'report', 'port']);
 const FLAG = new Set(['apply', 'force']);

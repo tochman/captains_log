@@ -1,3 +1,4 @@
+import { ProviderError } from '../errors';
 import { loadManifest, saveManifest, withMonth, withoutMonth } from '../journal/manifest';
 import type { JournalStore } from '../journal/store';
 import { parseStructure } from '../journal/structure';
@@ -139,11 +140,23 @@ export async function undoMonth(d: ImportDeps, key: string, o: { force?: boolean
   const manifest = await loadManifest(d.store, d.rootFolderId);
   const entry = manifest.years.find((y) => y.year === year)?.months.find((m) => m.month === month);
   if (!entry) return { ok: false, reason: `${key} is not in the manifest` };
-  const revision = await d.store.readDocument(entry.documentId).then((r) => r.revisionId, () => null);
-  if (revision !== null && revision !== entry.lastTrustedRevisionId && !o.force) {
-    return { ok: false, reason: `${key} has changed since it was imported; use --force to remove it anyway` };
+  // Gone (deleted, trashed, no longer ours) is a month to take out of the manifest; anything else that stops the read
+  // (a network or Google failure) is not an answer, and nothing is changed.
+  let read: Awaited<ReturnType<typeof d.store.readDocument>> | null;
+  try {
+    read = await d.store.readDocument(entry.documentId);
+  } catch (e) {
+    if (!(e instanceof ProviderError && e.kind === 'PERMISSION_DENIED')) return { ok: false, reason: `${key} could not be read just now; nothing was changed, try again` };
+    read = null;
   }
-  if (revision !== null) await d.writer.trash(entry.documentId);
+  if (read !== null && !o.force) {
+    // The trusted revision moves on with every save the app makes, so it cannot tell the import's month from one the
+    // app has written to since: an entry the app saved leaves its own named range behind.
+    if (read.namedRanges.some((n) => n.startsWith('cl-op-'))) return { ok: false, reason: `${key} has entries saved by the app since it was imported; use --force to remove it anyway` };
+    if (entry.lastTrustedRevisionId === null) return { ok: false, reason: `${key} was already in Drive when the import ran, so it is not known to be the import's; use --force to remove it anyway` };
+    if (read.revisionId !== entry.lastTrustedRevisionId) return { ok: false, reason: `${key} has changed since it was imported; use --force to remove it anyway` };
+  }
+  if (read !== null) await d.writer.trash(entry.documentId);
   await saveManifest(d.store, d.rootFolderId, { ...withoutMonth(manifest, year, month), updatedAt: d.now().toISOString() });
   d.log?.(`${key}: removed`);
   return { ok: true };

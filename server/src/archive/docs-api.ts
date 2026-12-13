@@ -73,7 +73,10 @@ export function createMonthWriter(o: { accessToken: () => Promise<string>; fetch
         }),
       );
       const body = (await res.json()) as { writeControl?: { requiredRevisionId?: string } };
-      return { revisionId: String(body.writeControl?.requiredRevisionId ?? '') };
+      // Without the revision there is nothing to pin the next write to: a write with no revision is never sent.
+      const revisionId = body.writeControl?.requiredRevisionId;
+      if (!revisionId) throw new ProviderError('UNKNOWN');
+      return { revisionId };
     },
     async trash(fileId: string): Promise<void> {
       await withRetry(() =>

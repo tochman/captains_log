@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createFakeJournalStore } from '../../src/google/fake-store';
 import { bootstrapJournal } from '../../src/journal/bootstrap';
 import { loadManifest } from '../../src/journal/manifest';
-import { parseArgs, runImportCli, type CliDeps } from '../../src/archive/cli';
+import { parseArgs, runImportCli, extractEnvFile, type CliDeps } from '../../src/archive/cli';
 import { body, para, marker, table, lists } from '../helpers/archive';
 import { simWriter } from '../helpers/sim-writer';
 
@@ -48,7 +48,32 @@ async function setup(items: Parameters<typeof body>[0] = [para('Fictional intro.
   return { store, rootFolderId, writer, out, deps, signIns, reads };
 }
 
+describe('the settings file (FR-A16)', () => {
+  it('takes --env-file out of the arguments, with the path after it or after an equals sign', () => {
+    expect(extractEnvFile(['--env-file', 'import.env', '--doc', 'x'])).toEqual({ argv: ['--doc', 'x'], envFile: 'import.env' });
+    expect(extractEnvFile(['--doc', 'x', '--env-file=import.env'])).toEqual({ argv: ['--doc', 'x'], envFile: 'import.env' });
+  });
+  it('leaves the arguments alone when there is none', () => {
+    expect(extractEnvFile(['--doc', 'x', '--apply'])).toEqual({ argv: ['--doc', 'x', '--apply'], envFile: undefined });
+  });
+  it('says so when it is given without a path', () => {
+    expect(() => extractEnvFile(['--doc', 'x', '--env-file'])).toThrow(/--env-file needs a path/);
+    expect(() => extractEnvFile(['--env-file='])).toThrow(/--env-file needs a path/);
+  });
+});
+
 describe('the import command (FR-A02, FR-A09)', () => {
+  it('writes nothing and says why when the account that signed in is not the owner (FR-A11)', async () => {
+    const s = await setup();
+    s.deps.signIn = async () => {
+      throw new Error('That Google account is not the journal owner.');
+    };
+    expect(await runImportCli(['--doc', DOC, '--apply'], s.deps)).toBe(1);
+    expect(s.writer.calls).toEqual([]);
+    expect(s.reads).toEqual([]);
+    expect(s.out.join('\n')).toContain('not the journal owner');
+  });
+
   it('does a dry run by default: signs in read-only, prints the report, and writes nothing', async () => {
     const s = await setup();
     expect(await runImportCli(['--doc', DOC], s.deps)).toBe(0);

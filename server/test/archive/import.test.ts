@@ -8,6 +8,10 @@ import { planMonths } from '../../src/archive/plan';
 import { importMonths, undoMonth } from '../../src/archive/import';
 import { body, para, marker, blank, lists } from '../helpers/archive';
 import { simWriter } from '../helpers/sim-writer';
+import { saveEntry } from '../../src/journal/save';
+import { saveManifest } from '../../src/journal/manifest';
+import { newTrust } from '../helpers/trust';
+import { ProviderError } from '../../src/errors';
 
 // A fictional archive: three months, newest day first.
 const archive = () =>
@@ -180,5 +184,57 @@ describe('undoing one month (so a try-out can be removed)', () => {
   it('says so when that month is not in the manifest', async () => {
     const s = await setup();
     expect(await undoMonth(s.deps, '2026-08', {})).toMatchObject({ ok: false });
+  });
+
+  // Spec 004 convergence (2026-12-13): the revision the manifest trusts moves on with every save the app makes, so
+  // "the revision is still the trusted one" cannot tell a month the import made from one the app has written to since.
+  it('refuses a month the app has saved an entry to since the import, though its revision is the trusted one', async () => {
+    const s = await setup();
+    await importMonths(s.deps, archive(), {});
+    const august = (await loadManifest(s.store, s.rootFolderId)).years[0]!.months.find((m) => m.month === 8)!.documentId;
+    await saveEntry(s.store, { rootFolderId: s.rootFolderId, documentId: august, saveDate: '2026-08-16', text: 'Fictional entry saved by the app.', operationId: 'op-app-1', trust: newTrust(), now: () => new Date('2026-12-12T10:00:00Z') });
+    const m = (await loadManifest(s.store, s.rootFolderId)).years[0]!.months.find((x) => x.month === 8)!;
+    expect(m.lastTrustedRevisionId).toBe(s.store.peekRevision(august)); // nothing looks changed
+    const refused = await undoMonth(s.deps, '2026-08', {});
+    expect(refused).toMatchObject({ ok: false, reason: expect.stringMatching(/saved by the app/) });
+    expect(s.writer.trashed).toEqual([]);
+    expect(await undoMonth(s.deps, '2026-08', { force: true })).toEqual({ ok: true });
+  });
+
+  it('does not touch the manifest or the document when Google cannot be read right now', async () => {
+    const s = await setup();
+    await importMonths(s.deps, archive(), {});
+    const august = (await loadManifest(s.store, s.rootFolderId)).years[0]!.months.find((m) => m.month === 8)!.documentId;
+    const real = s.store.readDocument.bind(s.store);
+    s.store.readDocument = async (id) => {
+      if (id === august) throw new ProviderError('TRANSIENT');
+      return real(id);
+    };
+    const r = await undoMonth(s.deps, '2026-08', {});
+    expect(r).toMatchObject({ ok: false, reason: expect.stringMatching(/could not be read/) });
+    expect(s.writer.trashed).toEqual([]);
+    expect((await loadManifest(s.store, s.rootFolderId)).years[0]!.months.map((m) => m.month)).toEqual([7, 8, 9]);
+  });
+
+  it('takes a month whose document is already gone out of the manifest, and trashes nothing', async () => {
+    const s = await setup();
+    await importMonths(s.deps, archive(), {});
+    const august = (await loadManifest(s.store, s.rootFolderId)).years[0]!.months.find((m) => m.month === 8)!.documentId;
+    s.store.deleteDocument(august);
+    expect(await undoMonth(s.deps, '2026-08', {})).toEqual({ ok: true });
+    expect(s.writer.trashed).toEqual([]);
+    expect((await loadManifest(s.store, s.rootFolderId)).years[0]!.months.map((m) => m.month)).toEqual([7, 9]);
+  });
+
+  it('says so, in its own words, when the month was already in Drive and is not known to be the import\'s', async () => {
+    const s = await setup();
+    await importMonths(s.deps, archive(), {});
+    const manifest = await loadManifest(s.store, s.rootFolderId);
+    manifest.years[0]!.months.find((m) => m.month === 8)!.lastTrustedRevisionId = null; // as a manifest rebuilt from the folders has it
+    await saveManifest(s.store, s.rootFolderId, manifest);
+    const refused = await undoMonth(s.deps, '2026-08', {});
+    expect(refused).toMatchObject({ ok: false, reason: expect.stringMatching(/already in Drive/) });
+    expect(refused).not.toMatchObject({ reason: expect.stringMatching(/changed since/) });
+    expect(await undoMonth(s.deps, '2026-08', { force: true })).toEqual({ ok: true });
   });
 });

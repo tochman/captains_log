@@ -8,20 +8,16 @@ import { createGoogleOAuthClient } from '../src/google/oauth-client';
 import { createDocsStore } from '../src/google/docs-store';
 import { createArchiveReader, createMonthWriter } from '../src/archive/docs-api';
 import { signInOnThisComputer } from '../src/archive/login';
-import { runImportCli } from '../src/archive/cli';
+import { extractEnvFile, runImportCli } from '../src/archive/cli';
 
-const argv = process.argv.slice(2);
-const at = argv.findIndex((a) => a === '--env-file' || a.startsWith('--env-file='));
-if (at >= 0) {
-  const [flag, inline] = argv[at]!.split('=');
-  const file = inline ?? argv[at + 1];
-  argv.splice(at, flag === '--env-file' && inline === undefined ? 2 : 1);
-  if (!file) {
-    console.log('Error: --env-file needs a path');
-    process.exit(1);
-  }
-  process.loadEnvFile(file);
+let { argv, envFile } = { argv: process.argv.slice(2), envFile: undefined as string | undefined };
+try {
+  ({ argv, envFile } = extractEnvFile(argv));
+} catch (e) {
+  console.log(`Error: ${(e as Error).message}`);
+  process.exit(1);
 }
+if (envFile) process.loadEnvFile(envFile);
 
 const openBrowser = (url: string) =>
   new Promise<void>((resolve) => {

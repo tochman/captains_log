@@ -91,3 +91,13 @@ describe('writing a month (FR-A04)', () => {
     expect(JSON.parse(calls[0]!.body!)).toEqual({ trashed: true });
   });
 });
+
+describe('a write whose new revision Google does not report (spec 004 convergence, Constitution V)', () => {
+  it('is an error, so the next write is never sent without the revision it must be pinned to', async () => {
+    const { fetchImpl } = mock([[200, {}]]);
+    const failed = await createMonthWriter({ accessToken: token, fetchImpl, sleep }).batchUpdate('doc-1', [], 'rev-1').catch((e) => e);
+    expect(failed).toBeInstanceOf(ProviderError);
+    expect(failed.kind).toBe('UNKNOWN');
+  });
+});
+

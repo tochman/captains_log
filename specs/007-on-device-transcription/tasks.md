@@ -116,5 +116,5 @@ Found by assessing the code against spec, plan, contracts and tasks (speckit con
 ## Phase 8: Language choice, after an owner report (2026-12-13)
 
 - [x] T048 Tests first, then `chooseLanguage` (`app/src/transcribe/language.ts`): English wins only when it is the likelier and at least `CLEAR_ENGLISH` (0.5); a Swedish sentence with a spoken date scored 0.06 for Swedish and 0.14 for English and was taken for English. Measured with `spikes/detect-host` and a text-to-speech voice, table in research R4. FR-L09 amended.
-- [ ] T049 Measure the owner's own recording of a Swedish dictation with a spoken date (the app does not record the probabilities it measured). Not run: the owner's voice has not been measured on this case.
+- [x] T049 (CLOSED 2026-12-13 on the owner's report: a Swedish dictation with a spoken date now gives the right date and Swedish text on the phone and on the tablet; the probabilities for the owner's voice were **not measured**, since the app does not record them) Measure the owner's own recording of a Swedish dictation with a spoken date.
 

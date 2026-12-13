@@ -183,7 +183,7 @@ Release build `26b12ea5` (built from the branch before it was merged, so its sof
 
 **Owner report:** on the Galaxy A56 a Swedish dictation that began with a spoken date was transcribed as English text (garbage), the date was not read, and the review said "Today". I looked at the review screen's buttons and status words only, not the draft; a few short words of the garbled transcript were visible.
 
-**Measured** on a computer with the same model and call as the app, with a text-to-speech voice (not the owner's): Swedish sentences with a spoken month and year scored 0.05 to 0.06 for Swedish and 0.14 to 0.15 for English, so the old rule ("the likelier wins") chose English. See `specs/007-on-device-transcription/research.md` R4 for the table. **Changed:** English must be clear (at least 0.5 and the likelier) to win. **Not run:** the owner's own recording, and the new rule on a device. The probabilities the app measured for the owner's recording are not recorded anywhere.
+**Measured** on a computer with the same model and call as the app, with a text-to-speech voice (not the owner's): Swedish sentences with a spoken month and year scored 0.05 to 0.06 for Swedish and 0.14 to 0.15 for English, so the old rule ("the likelier wins") chose English. See `specs/007-on-device-transcription/research.md` R4 for the table. **Changed:** English must be clear (at least 0.5 and the likelier) to win. **Result (owner's report, 2026-12-13):** with the new rule a Swedish dictation with a spoken date gave the right date and Swedish text, on the phone and on the tablet. **Not measured by me:** the probabilities for the owner's voice (the app does not record them), and I did not run the rule on a device myself.
 
 ## Saved means found (spec 001 FR-028, 2026-12-13)
 
@@ -191,7 +191,7 @@ Release build `26b12ea5` (built from the branch before it was merged, so its sof
 
 **What I could and could not establish.** Against the fake store and against Google's real response recorded in T092, adding to a day that already has an entry puts the new entry under that day's one heading, after the earlier entries; that is tested. **The cause of the owner's case is not found.** What the code did lack was any look at the document after the write: Google's "done" alone made the entry "saved". It now reads the document back and checks the entry (see tasks T165 to T167), and the app says which day and offers the document.
 
-**Checked:** server 701, app 539 and shared 12 tests; the check also runs against Google's real recorded response. **Not run:** anything against a real Google document, on a device, with the owner's server. T168 in spec 001's tasks stays open until the owner has updated the server and app and tried again. The server must be updated for the check to take effect.
+**Checked:** server 701, app 539 and shared 12 tests; the check also runs against Google's real recorded response. **Owner's report (2026-12-13):** with the updated server and app, an entry for a past date worked on the phone and on the tablet (T168 closed on that). I did not open the document or run it against a real Google document myself.
 
 ## Software bill of materials (spec 008, US-0606)
 

@@ -21,7 +21,7 @@ const missing = (): Record<ModelId, ModelState> => Object.fromEntries(CATALOGUE.
 const empty = (): ManagerState => ({ loaded: false, supported: false, freeBytes: 0, models: missing(), busy: null, error: null });
 
 /**
- * The speech models on this phone (spec 007 FR-L03, FR-L04): what is installed, downloading with
+ * The speech models on this device (spec 007 FR-L03, FR-L04): what is installed, downloading with
  * progress, cancelled and resumable, checked, removed. The plugin does the fetching and checking
  * (contracts/plugin.md); this keeps the state the Settings screen shows and the order and rules around it:
  * one download at a time, space checked first, Wi-Fi unless the owner allowed mobile data.

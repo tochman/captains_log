@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The app now says "device" instead of "phone" in what it shows, since it runs on tablets too: "Transcribed on this device", "Transcribing on this device", "Recordings on this device", and the privacy text.
+
 ### Added
 
 - Entries for a past date (spec 009, US-0406). The review shows the date the entry will be saved under, in words with the weekday, and a **Change date** control; an entry can be saved under any date from 2000 to today, in the right month's document (created, with its year folder, if it does not exist) and in the right place among the days already there, newest day first; an entry for the same day goes after the ones already there. A date can also be said at the start of the recording, in Swedish or English ("Create a journal entry for 14 October 2024", "Skapa ett journalinlägg för den 14 oktober 2024", "Igår"): it is recognised by ordinary code, taken out of the draft, shown as heard in the recording, and the original transcription is untouched. A date that is not one date (no year, "3/4/2024", "last Tuesday" / "förra tisdagen") is asked about with its candidates, and the entry cannot be approved until one is chosen; a future date is refused. If the place in the document is not certain (the date's heading twice, an unreadable heading where the new one belongs) nothing is written and the entry needs attention, as before. Entries for today behave exactly as before. A past month's document is created without becoming the journal's current document. API: `journalDate` on the review and on approval.

@@ -76,7 +76,7 @@ describe('recording playback', () => {
   it('says so when the recording is no longer on the phone, or cannot be played', async () => {
     const { unmount } = render(<Playback load={async () => null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Play recording' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('This recording is no longer on this phone.');
+    expect(screen.getByRole('alert')).toHaveTextContent('This recording is no longer on this device.');
     unmount();
     vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(new Error('decode'));
     render(<Playback load={async () => blob()} />);

@@ -75,9 +75,9 @@ describe('privacy list for transcribing on the phone (spec 007, FR-L13)', () => 
   const real = privacyFor('vendor');
   const byRole = (r: string) => real.providers.find((p) => p.role === r)!;
 
-  it('says audio stays on the phone in the normal case, and goes to the transcription provider only when the cloud is used', () => {
-    expect(byRole('TRANSCRIPTION').receives).toMatch(/only when the phone cannot/i);
-    expect(byRole('TRANSCRIPTION').receives).toMatch(/stays on your phone/i);
+  it('says audio stays on the device in the normal case, and goes to the transcription provider only when the cloud is used', () => {
+    expect(byRole('TRANSCRIPTION').receives).toMatch(/only when the device cannot/i);
+    expect(byRole('TRANSCRIPTION').receives).toMatch(/stays on your device/i);
     expect(byRole('TRANSCRIPTION').receives).toMatch(/recording/i);
   });
 

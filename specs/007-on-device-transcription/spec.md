@@ -33,7 +33,7 @@ This feature changes what happens before and during transcription. Spec 001's re
 
 ### User Story 1 - Dictate and get the transcript without the audio leaving the phone (Priority: P1)
 
-Once the speech models are on the phone, the owner records and submits as always. The phone turns the recording into text itself and sends only the text for composition. The review screen shows the text, labelled as transcribed on this phone.
+Once the speech models are on the phone, the owner records and submits as always. The phone turns the recording into text itself and sends only the text for composition. The review screen shows the text, labelled as transcribed on this device.
 
 **Why this priority**: this is the point of the feature: the owner's voice stays on the phone, and the cloud transcription cost goes away in the normal case.
 
@@ -41,10 +41,10 @@ Once the speech models are on the phone, the owner records and submits as always
 
 **Acceptance Scenarios**:
 
-1. **Given** the Swedish and English models are on the phone, **When** the owner submits a 60-second Swedish recording, **Then** the review text appears within 30 seconds on a supported device, labelled "Transcribed on this phone", and no audio was sent to the server.
+1. **Given** the Swedish and English models are on the phone, **When** the owner submits a 60-second Swedish recording, **Then** the review text appears within 30 seconds on a supported device, labelled "Transcribed on this device", and no audio was sent to the server.
 2. **Given** the same, **When** the owner dictates in English, **Then** the English model is used and the result is shown the same way.
 3. **Given** a recording that mixes Swedish with a few English words, **When** it is transcribed, **Then** it is treated as Swedish.
-4. **Given** the recording is being transcribed, **When** the owner looks at the screen, **Then** it says so in words ("Transcribing on this phone") with progress, distinct from uploading and composing.
+4. **Given** the recording is being transcribed, **When** the owner looks at the screen, **Then** it says so in words ("Transcribing on this device") with progress, distinct from uploading and composing.
 5. **Given** the app is closed or the phone restarts while a recording is waiting to be transcribed, **When** the app opens again, **Then** the transcription resumes or restarts and the recording is not lost.
 6. **Given** the transcript was sent, **When** the entry is later saved or discarded, **Then** the recording on the phone is deleted as it is today.
 
@@ -126,7 +126,7 @@ The owner may download the larger Swedish model (KB-Whisper small), which transc
 - **FR-L05**: Transcribing on the phone MUST be visible in words as its own step, with progress, distinct from recording, uploading and composing. An entry waiting to be transcribed MUST survive the app being closed, killed or the phone restarting. [US-0206, spec 001 FR-033]
 - **FR-L06**: The speech engine MUST run so that a crash or out-of-memory kill in it cannot take the app down; after such a failure the cloud path is used. [US-0206]
 - **FR-L07**: The cloud transcription path MUST remain as it is today and be used, with the audio uploaded, when the local way is not available or fails: no model installed or verified, a model that cannot be loaded, an engine failure, a recognised language other than Swedish or English, a phone that cannot run the engine, low memory, or the owner choosing "cloud only". Slowness alone MUST NOT hand a recording to the cloud. [US-0206, US-0204]
-- **FR-L08**: An entry MUST say how it was transcribed: "Transcribed on this phone" or "Transcribed in the cloud". When the cloud was used although the owner expected the local way (a failure, not their choice), the review MUST say so in plain words. The wording MUST NOT contain any journal text. [US-0206]
+- **FR-L08**: An entry MUST say how it was transcribed: "Transcribed on this device" or "Transcribed in the cloud". When the cloud was used although the owner expected the local way (a failure, not their choice), the review MUST say so in plain words. The wording MUST NOT contain any journal text. [US-0206]
 - **FR-L09**: The language MUST be decided automatically from the start of the recording by a small multilingual model, by comparing Swedish with English: the likelier of the two wins (so Swedish with a few English words is Swedish), and a recording where neither is plausible (their probabilities together below 0.10) goes to the cloud (FR-L07). [US-0206]
 - **FR-L10**: The server MUST accept a transcript for an entry from the phone (with the entry's stable identity, so a repeat changes nothing), start the entry at "waiting for composition", validate its size, keep it only as long as spec 001 FR-037 allows, and never write it to logs. The entry MUST also record that it was transcribed on the phone. [US-0206]
 - **FR-L11**: The recording MUST stay in app-private storage on the phone until the entry is saved or discarded, as it does after receipt today, so the owner can still play it back (spec 001 FR-012a). In the local path it is never uploaded. [US-0206]

@@ -30,9 +30,9 @@ export const stateWords = (m: ModelState): string => {
   }
 };
 
-/** Why this phone cannot transcribe, in a sentence (the plugin says abi, api or memory). */
+/** Why this device cannot transcribe, in a sentence (the plugin says abi, api or memory). */
 export const UNSUPPORTED: Record<'abi' | 'api' | 'memory', string> = {
-  abi: "Transcribing on this phone needs a 64-bit ARM processor with half-precision arithmetic, which this phone does not have.",
-  api: 'Transcribing on this phone needs Android 8 or newer.',
-  memory: 'This phone does not have enough memory to transcribe on it.',
+  abi: "Transcribing on this device needs a 64-bit ARM processor with half-precision arithmetic, which this device does not have.",
+  api: 'Transcribing on this device needs Android 8 or newer.',
+  memory: 'This device does not have enough memory to transcribe on it.',
 };

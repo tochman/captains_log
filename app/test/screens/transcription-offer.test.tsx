@@ -24,7 +24,7 @@ async function setup(engineOpts: Parameters<typeof createFakeDownloadEngine>[0] 
 describe('the one-time offer to download the speech models (spec 007 FR-L03)', () => {
   it('offers it after sign-in, says what it is for and how big it is, and starts nothing by itself', async () => {
     const s = await setup();
-    expect(await screen.findByText(/transcribe on this phone/i)).toBeInTheDocument();
+    expect(await screen.findByText(/transcribe on this device/i)).toBeInTheDocument();
     expect(screen.getByText(/about 147 MB/i)).toBeInTheDocument();
     expect(screen.getByText(/wi-fi/i)).toBeInTheDocument();
     expect(s.engine.calls.filter((c) => c.kind === 'download')).toEqual([]);
@@ -34,7 +34,7 @@ describe('the one-time offer to download the speech models (spec 007 FR-L03)', (
     const s = await setup();
     await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
     await waitFor(() => expect(s.engine.calls.filter((c) => c.kind === 'download').map((c) => c.id)).toEqual(['detect-tiny', 'sv-kb-base', 'en-base']));
-    await waitFor(() => expect(screen.queryByText(/transcribe on this phone/i)).toBeNull()); // finished: nothing more to say
+    await waitFor(() => expect(screen.queryByText(/transcribe on this device/i)).toBeNull()); // finished: nothing more to say
     expect(s.offer.seen()).toBe(true);
   });
 
@@ -42,25 +42,25 @@ describe('the one-time offer to download the speech models (spec 007 FR-L03)', (
     const storage = mem();
     const s = await setup({}, storage);
     await userEvent.click(await screen.findByRole('button', { name: 'Not now' }));
-    expect(screen.queryByText(/transcribe on this phone/i)).toBeNull();
+    expect(screen.queryByText(/transcribe on this device/i)).toBeNull();
     expect(s.engine.calls.filter((c) => c.kind === 'download')).toEqual([]);
     expect(createOfferFlag(storage).seen()).toBe(true); // remembered
     s.view.unmount();
     render(<TranscriptionOffer manager={s.manager} settings={s.settings} offer={createOfferFlag(storage)} />);
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByText(/transcribe on this phone/i)).toBeNull();
+    expect(screen.queryByText(/transcribe on this device/i)).toBeNull();
   });
 
   it('is not shown on a phone that cannot run it, when the models are there, or when the owner chose the cloud only', async () => {
     await setup({ supported: false });
     await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByText(/transcribe on this phone/i)).toBeNull();
+    expect(screen.queryByText(/transcribe on this device/i)).toBeNull();
   });
 
   it('stays quiet once everything is downloaded', async () => {
     await setup({ ready: ['detect-tiny', 'sv-kb-base', 'en-base'] });
     await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByText(/transcribe on this phone/i)).toBeNull();
+    expect(screen.queryByText(/transcribe on this device/i)).toBeNull();
   });
 
   it('stays quiet when the owner chose the cloud only', async () => {
@@ -70,12 +70,12 @@ describe('the one-time offer to download the speech models (spec 007 FR-L03)', (
     const manager = createModelManager({ engine, settings });
     render(<TranscriptionOffer manager={manager} settings={settings} offer={createOfferFlag(mem())} />);
     await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByText(/transcribe on this phone/i)).toBeNull();
+    expect(screen.queryByText(/transcribe on this device/i)).toBeNull();
   });
 
   it('has no axe violations and named buttons', async () => {
     const s = await setup();
-    await screen.findByText(/transcribe on this phone/i);
+    await screen.findByText(/transcribe on this device/i);
     expect((await axe(s.view.container)).violations).toEqual([]);
     for (const b of screen.getAllByRole('button')) expect(b).toHaveAccessibleName();
   });

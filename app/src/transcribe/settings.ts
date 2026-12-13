@@ -5,7 +5,7 @@ const KEY = 'cl-transcription-settings';
 
 type Storage = { getItem(k: string): string | null; setItem(k: string, v: string): void };
 
-/** The owner's transcription choices, kept on the phone only (spec 007 FR-L04, FR-L12, FR-L14). */
+/** The owner's transcription choices, kept on the device only (spec 007 FR-L04, FR-L12, FR-L14). */
 export function createSettingsStore(storage: Storage) {
   const listeners = new Set<(s: TranscriptionSettings) => void>();
 

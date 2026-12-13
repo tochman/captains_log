@@ -65,7 +65,7 @@ describe('the Journal screen (US3, FR-039)', () => {
 
   it('lists each recording on the phone, stopped-but-unsubmitted and queued alike, above the pending entries', async () => {
     setup({ held: [HELD], queued: [QUEUED] });
-    const list = await screen.findByRole('list', { name: 'Recordings on this phone' });
+    const list = await screen.findByRole('list', { name: 'Recordings on this device' });
     expect(list).toHaveTextContent('Not yet submitted');
     expect(list).toHaveTextContent('Waiting to upload');
     expect(await screen.findByRole('list', { name: 'Pending entries' })).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe('the Journal screen (US3, FR-039)', () => {
   it('shows no such list when nothing is waiting on the phone', async () => {
     setup();
     await screen.findByRole('list', { name: 'Pending entries' });
-    expect(screen.queryByRole('list', { name: 'Recordings on this phone' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Recordings on this device' })).toBeNull();
   });
 
   it('submitting a held recording sends it and opens it for review', async () => {

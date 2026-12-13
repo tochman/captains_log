@@ -41,8 +41,8 @@ description: "Task list for on-device transcription with the cloud as fallback"
 
 - [x] T010 [US1] `app/src/transcribe/` : the `LocalTranscriber` port, a fake engine, the catalogue and the router (T006, T007)
 - [x] T011 [US1] `app/src/api/client.ts` `uploadTranscript` (T009)
-- [x] T012 [US1] Submit flow in `app/src/screens/JournalFlow.tsx`: choose route, show "Transcribing on this phone" with progress, upload transcript or audio, fall back with a reason, per-recording state beside the queued file for resume (T008)
-- [x] T013 [US3] Review label and fallback notice ("Transcribed on this phone" / "Transcribed in the cloud", with the plain reason when the cloud was used unexpectedly), no journal text in either (FR-L08)
+- [x] T012 [US1] Submit flow in `app/src/screens/JournalFlow.tsx`: choose route, show "Transcribing on this device" with progress, upload transcript or audio, fall back with a reason, per-recording state beside the queued file for resume (T008)
+- [x] T013 [US3] Review label and fallback notice ("Transcribed on this device" / "Transcribed in the cloud", with the plain reason when the cloud was used unexpectedly), no journal text in either (FR-L08)
 
 **Checkpoint**: with a fake engine, the whole local and fallback flow works and is tested.
 
@@ -97,10 +97,10 @@ Found by assessing the code against spec, plan, contracts and tasks (speckit con
 - [x] T032 Recordings were handled in directory order and an upload run could be started twice at once; list oldest first and share a run already going per FR-L15 (partial)
 - [x] T033 Wi-Fi-only was checked once, before connecting; re-check while downloading and stop when it goes per FR-L04 (partial)
 - [x] T034 After Download the offer vanished, so progress, "needs Wi-Fi", "not enough space" and failed checksums were only visible in Settings; keep it as a progress line and say why it stopped per FR-L04, US2 (partial)
-- [x] T035 A recording delivered from the Journal list or the queue showed no step or progress; show "Transcribing on this phone, N%" and "Sending to the server" per FR-L05, US1.4 (partial)
+- [x] T035 A recording delivered from the Journal list or the queue showed no step or progress; show "Transcribing on this device, N%" and "Sending to the server" per FR-L05, US1.4 (partial)
 - [x] T036 The reason the cloud was used was lost when the review was opened from another screen; remember it by id per FR-L08, US3.2 (partial)
 - [x] T037 "Transcribing and composing" was shown while the text was being sent; add "Sending to the server" per FR-L05 (partial)
-- [x] T038 Settings said only "not available on this phone"; say why per US3.4 (partial)
+- [x] T038 Settings said only "not available on this device"; say why per US3.4 (partial)
 - [x] T039 A half-downloaded model could not be removed; allow it per FR-L04 (partial)
 - [x] T040 A model the engine could not load stayed "Ready" and failed for every recording; remove it so it can be downloaded again per FR-L07 (partial)
 - [x] T041 A stream that ended early was reported as a damaged file and the partial file deleted; keep it as a lost connection, refuse a second download of the same model and a removal under a download per FR-L04 (partial)

@@ -12,7 +12,7 @@ npm run coverage        # all four metrics at least 85% in every workspace
 | # | Scenario | Spec |
 |---|---|---|
 | V1 | The router chooses phone or cloud, with the reason, for every case (cloud only, unsupported device, no model, damaged model, engine failure, other language, low memory) | FR-L07, FR-L14 |
-| V2 | Local path: the submit step shows "Transcribing on this phone", sends only the transcript, never the audio (every request is recorded and checked), and the review says "Transcribed on this phone" | FR-L01, FR-L05, FR-L08, SC-002 |
+| V2 | Local path: the submit step shows "Transcribing on this device", sends only the transcript, never the audio (every request is recorded and checked), and the review says "Transcribed on this device" | FR-L01, FR-L05, FR-L08, SC-002 |
 | V3 | Each failure ends in the cloud path with a plain notice and no crash; a slow transcription does not hand over | FR-L07, SC-003 |
 | V4 | One recording at a time, in order; a restart resumes the waiting recording | FR-L05, FR-L15 |
 | V5 | Download: progress, cancel, resume, wrong checksum deleted and never used, not enough space, Wi-Fi only, removal | FR-L03, FR-L04, SC-004 |

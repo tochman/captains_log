@@ -35,7 +35,7 @@ export function Playback({
     setError(null);
     if (!url.current) {
       const blob = await load();
-      if (!blob) return setError('This recording is no longer on this phone.');
+      if (!blob) return setError('This recording is no longer on this device.');
       url.current = URL.createObjectURL(blob);
       el.src = url.current;
       if (!length) void measure(url.current).then((found) => found && setLength(found));

@@ -60,7 +60,7 @@ describe('record, transcribe on the phone, review (spec 007; V2, V3, V4)', () =>
   it('transcribes on the phone, sends only the text, and the review says so and keeps the original transcription', async () => {
     const { api, sent, fake } = setup({ text: 'Fictional original words.' });
     await submit();
-    expect(await screen.findByText('Transcribed on this phone')).toBeInTheDocument();
+    expect(await screen.findByText('Transcribed on this device')).toBeInTheDocument();
     expect(sent).toEqual(['transcript']); // not one byte of audio was uploaded
     expect(api.uploadAudio).not.toHaveBeenCalled();
     expect(api.uploadTranscript).toHaveBeenCalledWith(ID, 'Fictional original words.', 'sv');
@@ -70,16 +70,16 @@ describe('record, transcribe on the phone, review (spec 007; V2, V3, V4)', () =>
     expect(screen.queryByText(/the cloud did/i)).toBeNull();
   });
 
-  it('says in words that it is transcribing on this phone, with its progress, as its own step', async () => {
+  it('says in words that it is transcribing on this device, with its progress, as its own step', async () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => (open = r));
     const { view } = setup({ gate });
     await submit();
-    expect(await screen.findByRole('status')).toHaveTextContent('Transcribing on this phone');
+    expect(await screen.findByRole('status')).toHaveTextContent('Transcribing on this device');
     expect(screen.queryByText(/composing/i)).toBeNull();
     expect((await axe(view.container)).violations).toEqual([]);
     open();
-    await screen.findByText('Transcribed on this phone');
+    await screen.findByText('Transcribed on this device');
   });
 
   it('shows progress while it transcribes', async () => {
@@ -102,7 +102,7 @@ describe('record, transcribe on the phone, review (spec 007; V2, V3, V4)', () =>
     const bar = await screen.findByRole('progressbar', { name: /transcribing/i });
     await waitFor(() => expect(bar).toHaveAttribute('value', '40'));
     release();
-    await screen.findByText('Transcribed on this phone');
+    await screen.findByText('Transcribed on this device');
   });
 
   it('does not hand a slow transcription to the cloud: it waits, and no audio is uploaded meanwhile', async () => {
@@ -110,18 +110,18 @@ describe('record, transcribe on the phone, review (spec 007; V2, V3, V4)', () =>
     const gate = new Promise<void>((r) => (open = r));
     const { api } = setup({ gate });
     await submit();
-    await screen.findByText('Transcribing on this phone');
+    await screen.findByText('Transcribing on this device');
     await new Promise((r) => setTimeout(r, 80));
     expect(api.uploadAudio).not.toHaveBeenCalled();
     open();
-    await screen.findByText('Transcribed on this phone');
+    await screen.findByText('Transcribed on this device');
   });
 
   it('falls back to the cloud when the engine stops, says so, and does not crash', async () => {
     const { api, sent } = setup({ detectError: engineError('engine') });
     await submit();
     expect(await screen.findByText('Transcribed in the cloud')).toBeInTheDocument();
-    expect(screen.getByText(/speech engine on this phone stopped, so the cloud transcribed it/i)).toBeInTheDocument();
+    expect(screen.getByText(/speech engine on this device stopped, so the cloud transcribed it/i)).toBeInTheDocument();
     expect(sent).toEqual(['audio']);
     expect(api.uploadTranscript).not.toHaveBeenCalled();
   });
@@ -129,8 +129,8 @@ describe('record, transcribe on the phone, review (spec 007; V2, V3, V4)', () =>
   it('gives each failure its own plain reason, none of them with any journal text', async () => {
     const cases: [Parameters<typeof createFakeEngine>[0], RegExp][] = [
       [{ detectError: engineError('memory') }, /ran low on memory/i],
-      [{ detectError: engineError('model') }, /speech model on this phone could not be used/i],
-      [{ language: { sv: 0.01, en: 0.02 } }, /language the phone does not handle/i],
+      [{ detectError: engineError('model') }, /speech model on this device could not be used/i],
+      [{ language: { sv: 0.01, en: 0.02 } }, /language this device does not handle/i],
     ];
     for (const [engine, reason] of cases) {
       const { view } = setup(engine);
@@ -168,7 +168,7 @@ describe('record, transcribe on the phone, review (spec 007; V2, V3, V4)', () =>
     await userEvent.click(screen.getByRole('button', { name: 'Tap to record' }));
     await userEvent.click(screen.getByRole('button', { name: 'Tap to stop' }));
     await userEvent.dblClick(screen.getByRole('button', { name: 'Submit for transcription' }));
-    await screen.findByText('Transcribed on this phone');
+    await screen.findByText('Transcribed on this device');
     expect(api.uploadTranscript).toHaveBeenCalledOnce();
     expect(fake.calls.filter((c) => c.kind === 'transcribe')).toHaveLength(1);
   });

@@ -395,8 +395,11 @@ export function JournalFlow({
                 <span key={i} style={{ '--level': l.toFixed(2) } as CSSProperties} />
               ))}
             </span>
-            <span role="timer" aria-label="Recording time" className="cl-timer">
-              {clock(elapsed)}
+            <span className="cl-rec-line">
+              <span className="cl-rec-dot" aria-hidden="true" />
+              <span role="timer" aria-label="Recording time" className="cl-timer">
+                {clock(elapsed)}
+              </span>
             </span>
           </div>
         )}
@@ -411,7 +414,7 @@ export function JournalFlow({
         )}
         {recording && (
           <button type="button" className="cl-record cl-record--active" onClick={stop}>
-            <Icon name="stop" size={46} />
+            <Icon name="stop" size={46} filled />
             <span>Tap to stop</span>
           </button>
         )}

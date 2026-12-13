@@ -99,6 +99,18 @@ describe('Android manifest', () => {
     expect(existsSync(join(dir, 'test/java/org/captainslog/app/transcribe/MonoResamplerTest.java'))).toBe(true); // run with ./gradlew :app:testDebugUnitTest
   });
 
+  it('keeps the screen on only through the activity window flag, and clears it when the app is paused (US-0607)', () => {
+    const plugin = readFileSync(join(dir, 'main/java/org/captainslog/app/KeepAwakePlugin.java'), 'utf8');
+    expect(plugin).toContain('@CapacitorPlugin(name = "KeepAwake")');
+    expect(plugin).toContain('FLAG_KEEP_SCREEN_ON');
+    expect(plugin).toContain('addFlags');
+    expect(plugin).toContain('clearFlags');
+    expect(plugin).toContain('protected void handleOnPause()'); // never left on in the background
+    expect(plugin).not.toMatch(/WAKE_LOCK|PowerManager/); // no permission, no wake lock: only the window flag
+    expect(main).not.toContain('WAKE_LOCK');
+    expect(readFileSync(join(dir, 'main/java/org/captainslog/app/MainActivity.java'), 'utf8')).toContain('registerPlugin(KeepAwakePlugin.class)');
+  });
+
   it('registers the BuildInfo plugin, which returns only the checksum of the installed package (spec 008 FR-S11)', () => {
     const java = join(dir, 'main/java/org/captainslog/app');
     expect(readFileSync(join(java, 'MainActivity.java'), 'utf8')).toContain('registerPlugin(BuildInfoPlugin.class);');

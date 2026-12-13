@@ -6,6 +6,7 @@ import { Browser } from '@capacitor/browser';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from './App';
 import { createApiClient } from './api/client';
+import { createKeepAwake, type KeepAwakePlugin } from './capture/keep-awake';
 import { createRecorder } from './capture/recorder';
 import { saveLocal, holdLocal, deleteLocal, listLocal, listHeld, loadLocal, markReceived, listKept, pruneKept, saveTranscript, loadTranscript, deleteTranscript, isQueued, queuedRecordingPath } from './capture/local-audio';
 import { createLevelMeter } from './capture/level-meter';
@@ -48,6 +49,7 @@ const recorder = createRecorder({
   setTimer: (cb, ms) => setTimeout(cb, ms),
   clearTimer: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
   createLevelMeter: (s) => createLevelMeter(s),
+  keepAwake: createKeepAwake(Capacitor.isNativePlatform() ? registerPlugin<KeepAwakePlugin>('KeepAwake') : null),
 });
 
 // Sign-in runs in Custom Tabs and returns through the App Link (createAppLinkListener).

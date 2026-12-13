@@ -8,7 +8,7 @@
 
 **Stories:** US-0401, US-0403, US-0404, US-0405, US-0406
 
-**Status (2026-12-12):** 📋 US-0401 planned. 📋 US-0403 planned. 📋 US-0404 planned. 📋 US-0405 planned. ✅ US-0406 done, for v0.0.3 (spec 009).
+**Status (2026-12-13):** 📋 US-0401 planned. 📋 US-0403 planned. 📋 US-0404 planned. 📋 US-0405 planned. ✅ US-0406 done, for v0.0.3 (spec 009).
 
 ## User Stories
 
@@ -97,7 +97,7 @@
   - [x] The application confirms success only after Google Docs confirms that the entry was saved in the intended month document and under the intended date.
 - **Spec:** [specs/009-past-date-entry](../../specs/009-past-date-entry/spec.md)
 - **Status (2026-12-12):** done on the server and in the app, tested with the fake journal store and fake providers. What is covered of the voice command: a date said in a short sentence at the start of the recording (Swedish and English, read by ordinary code), plus the date control in the review; the rest of the command layer (find, edit, delete, supplementary update) stays US-0401. Weekday phrases ("last Tuesday", "förra tisdagen") are always asked about, since they mean different days to different speakers. Checked on the Galaxy Tab A9+ (the date heard and shown) and by the owner on the live server (an entry created for another month, 2026-12-13); the exact heading and position in Docs were not inspected by the assistant; see `docs/testing.md`.
-- **Dependencies:** US-0401, US-0302, US-0303, US-0304
+- **Dependencies:** US-0302, US-0303, US-0304 (US-0401, the general voice-command layer, is planned and was not needed: this story reads only one date at the start of the recording)
 
 ## MVP command scope
 

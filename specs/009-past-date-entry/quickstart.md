@@ -20,6 +20,6 @@ Expected: every row of contracts/spoken-date.md reads as stated; the planner wri
 
 ## On a device (by hand; reported as run or not run)
 
-1. On the phone, dictate "Skapa ett journalinlägg för den 14 oktober 2024." and a sentence of fictional diary text. Review shows the date and the draft without the sentence. Change the date by touch, with the largest system text size and with TalkBack if available.
+1. On the device, dictate "Skapa ett journalinlägg för den 14 oktober 2024." and a sentence of fictional diary text. Review shows the date and the draft without the sentence. Change the date by touch, with the largest system text size and with TalkBack if available.
 2. Approve against a **test journal folder** only; open the Google Doc and check the heading, the position, and that nothing else changed. Never run this against the real journal.
 3. Say a date without a year; check the question and the candidates.

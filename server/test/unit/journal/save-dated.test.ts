@@ -119,3 +119,21 @@ describe('saving an entry under an earlier date (spec 009 FR-D05, FR-D08)', () =
     expect(show(await t.read()).slice(0, 4)).toEqual(['[2026-12-11]', '·', 'Eleven.', '·']);
   });
 });
+
+describe('a day whose heading is typed text, not a chip: placed, read back and confirmed (converge 2026-12-13)', () => {
+  const typed = (text: string): Block[] => [{ kind: 'text', text }, { kind: 'blank' }];
+  const entries = (...texts: string[]): Block[] => texts.flatMap((t) => [{ kind: 'text', text: t } as Block, { kind: 'blank' } as Block]);
+
+  it('appends to a day whose heading is typed, after its entries', async () => {
+    const s = await setup(bodyFromBlocks([...typed('10 December 2026'), ...entries('Ten.'), ...typed('5 December 2026'), ...entries('Five.'), ...typed('30 November 2026'), ...entries('Thirty.')]));
+    await s.save('2026-12-05', 'Fictional later entry.');
+    expect(show(await s.read())).toEqual(['10 December 2026', '·', 'Ten.', '·', '5 December 2026', '·', 'Five.', '·', 'Fictional later entry.', '·', '30 November 2026', '·', 'Thirty.', '·']);
+  });
+
+  it('adds a chip heading between typed ones for a day that is not there, and confirms it', async () => {
+    const s = await setup(bodyFromBlocks([...typed('10 December 2026'), ...entries('Ten.'), ...typed('30 November 2026'), ...entries('Thirty.')]));
+    await s.save('2026-12-05', 'Fictional new day.');
+    expect(show(await s.read())).toEqual(['10 December 2026', '·', 'Ten.', '·', '[2026-12-05]', '·', 'Fictional new day.', '·', '30 November 2026', '·', 'Thirty.', '·']);
+  });
+});
+

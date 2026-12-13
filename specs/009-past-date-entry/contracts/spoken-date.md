@@ -40,3 +40,12 @@
 - When two candidates are offered they are in order newest first. Candidates in the future are dropped.
 - Today and the weekday are computed from `today` (a calendar date already in the journal's time zone); the reader never reads a clock.
 - The reader never throws and never logs.
+
+## Grammar added after the first version (tasks T019 to T021)
+
+- After an introduction or lead-in, a **complete** date (day, month and year) also ends the sentence at a dash, or at nothing at all, because a recogniser does not always write the full stop; the words after it stay as `rest`. So "Captain's log. On 14 October 2024 we walked by the lake." is the date 14 October 2024 and the draft "we walked by the lake."
+- Lead-ins: "Captain's log", "Kaptenens logg", "Kaptens logg", "Kaptens loggbok".
+- Introductions: "create an entry", "journal entry", "journalinlägg" and "journal inlägg" (two words), "dagboksinlägg".
+- Forms: "October the 14th", "i dag" and "i går" (two words), as well as "idag" and "igår".
+- A year spoken in words ("tjugo tjugofyra") is **not** read: the sentence is left alone.
+- A weekday after a lead-in ("Kaptenens logg, söndag.") is a question with the last two such days as candidates, today's own weekday not among them (open owner decision, 2026-12-13).

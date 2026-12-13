@@ -37,7 +37,9 @@
 
 **Future**: a date later than today (journal time zone) is not a candidate and not accepted; a sentence that names one yields a question that says so, with no candidates beyond the owner's own choice (the date input is capped at today). **Before 2000**: not plausible, handled the same way.
 
-**Why weekdays are always asked**: "last Tuesday" means the most recent Tuesday to many English speakers and the Tuesday of last week to others, and Swedish "förra tisdagen" means the latter. The spec forbids silently choosing.
+**Why weekdays are asked** (except one case, below): "last Tuesday" means the most recent Tuesday to many English speakers and the Tuesday of last week to others, and Swedish "förra tisdagen" means the latter. The spec forbids silently choosing.
+
+**The one exception (owner decision, 2026-12-13):** a bare weekday word that is today's weekday, after a lead-in or an introduction ("Kaptenens logg, söndag." said on a Sunday), is today: the question's candidates exclude today, so its answers could only have been wrong, and the sentence is far more likely to say which day it is than to mean the Sunday a week ago. Anything that points back ("last", "förra", "i söndags", "söndagen") is still asked about.
 
 ## R4. Languages
 

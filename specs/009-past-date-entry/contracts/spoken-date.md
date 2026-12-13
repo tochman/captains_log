@@ -48,4 +48,4 @@
 - Introductions: "create an entry", "journal entry", "journalinlägg" and "journal inlägg" (two words), "dagboksinlägg".
 - Forms: "October the 14th", "i dag" and "i går" (two words), as well as "idag" and "igår".
 - A year spoken in words ("tjugo tjugofyra") is **not** read: the sentence is left alone.
-- A weekday after a lead-in ("Kaptenens logg, söndag.") is a question with the last two such days as candidates, today's own weekday not among them (open owner decision, 2026-12-13).
+- A weekday after a lead-in or an introduction ("Kaptenens logg, söndag.") is a question with the last two such days as candidates, today's own weekday not among them; **except** a bare weekday that is today's weekday, which is today (owner decision, 2026-12-13). "last", "förra", "i söndags" and the definite form ("söndagen") are still asked about.

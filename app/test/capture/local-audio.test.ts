@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const files = new Map<string, string>();
+const mtimes = new Map<string, number>();
 vi.mock('@capacitor/filesystem', () => ({
   Directory: { Data: 'DATA' },
   Filesystem: {
@@ -23,15 +24,19 @@ vi.mock('@capacitor/filesystem', () => ({
       files.delete(from);
     }),
     mkdir: vi.fn(async () => {}),
+    stat: vi.fn(async ({ path }) => {
+      if (!files.has(path)) throw new Error('missing');
+      return { type: 'file', size: 1, mtime: 0, uri: path };
+    }),
     readdir: vi.fn(async ({ path }) => {
-      const names = [...files.keys()].filter((k) => k.startsWith(`${path}/`)).map((k) => ({ name: k.slice(path.length + 1) }));
+      const names = [...files.keys()].filter((k) => k.startsWith(`${path}/`)).map((k) => ({ name: k.slice(path.length + 1), ...(mtimes.has(k) ? { mtime: mtimes.get(k) } : {}) }));
       if (!names.length) throw new Error('no dir');
       return { files: names };
     }),
   },
 }));
 
-const { saveLocal, loadLocal, deleteLocal, listLocal, markReceived, listKept, pruneKept, holdLocal, listHeld, saveTranscript, loadTranscript, queuedRecordingPath } = await import('../../src/capture/local-audio');
+const { saveLocal, loadLocal, deleteLocal, listLocal, markReceived, listKept, pruneKept, holdLocal, listHeld, saveTranscript, loadTranscript, queuedRecordingPath, isQueued } = await import('../../src/capture/local-audio');
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -156,6 +161,30 @@ describe('where the speech engine finds a recording (spec 007)', () => {
     await saveLocal(ID, new Blob(['fictional audio']));
     expect(queuedRecordingPath(ID)).toBe(`pending-audio/${ID}.webm`);
     expect(files.has(queuedRecordingPath(ID))).toBe(true);
+  });
+});
+
+describe('the order recordings were submitted in, and whether one is still queued (spec 007 FR-L15, FR-L11; convergence)', () => {
+  beforeEach(() => {
+    files.clear();
+    mtimes.clear();
+  });
+  it('lists the queue oldest first when the phone says when each was written, so they are handled in the order submitted', async () => {
+    files.set(`pending-audio/${OTHER}.webm`, 'a');
+    files.set(`pending-audio/${ID}.webm`, 'b');
+    mtimes.set(`pending-audio/${OTHER}.webm`, 2000);
+    mtimes.set(`pending-audio/${ID}.webm`, 1000);
+    expect(await listLocal()).toEqual([ID, OTHER]);
+  });
+  it('knows whether a recording is still in the queue, so one discarded while it was being worked on is not sent after all', async () => {
+    expect(await isQueued(ID)).toBe(false);
+    await saveLocal(ID, new Blob(['x']));
+    expect(await isQueued(ID)).toBe(true);
+    await deleteLocal(ID);
+    expect(await isQueued(ID)).toBe(false);
+    await saveLocal(ID, new Blob(['x']));
+    await markReceived(ID);
+    expect(await isQueued(ID)).toBe(false); // received: no longer waiting for the server
   });
 });
 

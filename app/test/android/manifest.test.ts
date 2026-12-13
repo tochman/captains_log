@@ -61,6 +61,26 @@ describe('Android manifest', () => {
     expect(main).toContain('<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'); // Wi-Fi or mobile data, for model downloads
   });
 
+  it('gives the engine process room to decode a long recording, and ends one that has hung (spec 007 FR-L06, FR-L07; convergence)', () => {
+    expect(main).toContain('android:largeHeap="true"');
+    const client = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/WhisperClient.java'), 'utf8');
+    expect(client).toMatch(/STALL_SECONDS\s*=\s*\d+/);
+    expect(client).toContain('events.poll(STALL_SECONDS, TimeUnit.SECONDS)'); // no wait without an end
+    expect(client).toContain('killProcess'); // a stuck engine is ended, the next request starts it again
+    expect(client).not.toContain('events.take()');
+  });
+
+  it('stops a model download when Wi-Fi goes, keeps a short stream\'s partial file, and removes a model the engine cannot load (convergence)', () => {
+    const store = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/ModelStore.java'), 'utf8');
+    expect(store).toMatch(/lastNetworkCheck[\s\S]*networkAllowed\(mobileData\)/);
+    expect(store).toContain('if (done < m.bytes) throw new DownloadException("network")');
+    const plugin = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/TranscribePlugin.java'), 'utf8');
+    expect(plugin).toContain('forgetIfUnusable');
+    expect(plugin).toContain('cancels.putIfAbsent');
+    const jni = readFileSync(join(dir, 'main/cpp/jni.c'), 'utf8');
+    expect(jni).toContain('whisper_log_set(quiet, NULL)'); // nothing from the libraries in logcat
+  });
+
   it('registers the BuildInfo plugin, which returns only the checksum of the installed package (spec 008 FR-S11)', () => {
     const java = join(dir, 'main/java/org/captainslog/app');
     expect(readFileSync(join(java, 'MainActivity.java'), 'utf8')).toContain('registerPlugin(BuildInfoPlugin.class);');

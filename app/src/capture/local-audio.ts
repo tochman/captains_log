@@ -72,7 +72,7 @@ export async function loadTranscript(id: string): Promise<{ text: string; langua
   }
 }
 
-const deleteTranscript = (id: string) =>
+export const deleteTranscript = (id: string) =>
   Filesystem.deleteFile({ path: transcriptPath(id), directory: Directory.Data }).catch(() => {
     // None kept: nothing to delete.
   });
@@ -101,13 +101,27 @@ export async function deleteLocal(id: string) {
 async function list(folder: string): Promise<string[]> {
   try {
     const { files } = await Filesystem.readdir({ path: folder, directory: Directory.Data });
-    return files.map((f) => f.name).filter((n) => n.endsWith('.webm')).map((n) => n.slice(0, -'.webm'.length));
+    // Oldest first when the phone says when each was written: recordings are worked through in the order they were submitted.
+    return files
+      .filter((f) => f.name.endsWith('.webm'))
+      .sort((a, b) => (a.mtime ?? 0) - (b.mtime ?? 0))
+      .map((f) => f.name.slice(0, -'.webm'.length));
   } catch {
     return []; // no folder yet: nothing kept
   }
 }
 
-/** IDs of recordings not yet received by the server. */
+/** Whether the recording is still waiting for the server: false once it was received or discarded. */
+export async function isQueued(id: string): Promise<boolean> {
+  try {
+    await Filesystem.stat({ path: pathIn(PENDING, id), directory: Directory.Data });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** IDs of recordings not yet received by the server, oldest first. */
 export const listLocal = () => list(PENDING);
 /** IDs of recordings stopped but not yet submitted. */
 export const listHeld = () => list(HELD);

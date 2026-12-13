@@ -66,3 +66,15 @@ Measurements are in `specs/006-whisper-spike/results.md`.
 ## R9. What is not in this feature
 
 On-device composition, an iOS build, a Play Store release (US-0603), mirroring models, and measuring KB-Whisper small on the phone (an owner-run check that decides whether it is offered).
+
+## Convergence decisions (2026-12-13)
+
+- **The APK is arm64-only**, so a 32-bit or x86 device cannot install it at all; "unsupported phone, use the cloud" applies to a 64-bit ARM phone without half-precision arithmetic, with Android older than 8 (API 26), or with too little memory. Settings now says which.
+- **A stuck engine is ended.** `WhisperClient` no longer waits for ever: with no message from the `:whisper` process for 180 seconds (progress arrives at every percent) it ends that process and the recording goes to the cloud; the next request starts the engine again. Slowness that still makes progress is never a failure.
+- **A refused transcript falls back to the cloud.** If the server answers the phone's text with 400, 404, 405, 413 or 422 (an older server without the route, text that is too long) the kept text is deleted and the recording is uploaded for the cloud, with the notice "The server could not take the text from this phone". Network errors and 5xx keep the text and retry.
+- **A recording discarded while the phone works on it is not sent.** The deliverer checks that it is still queued before saving a transcript, before sending one and before uploading audio; a kept transcript is deleted with it.
+- **Order and one run at a time.** The queue lists recordings oldest first (by when each was written) and the upload run is shared if asked twice.
+- **Wi-Fi only means all the way**: the download re-checks the network each second and stops (keeping what is fetched) if Wi-Fi goes; an early end of the stream is a lost connection, not a damaged file; a second download of the same model is refused; a model being downloaded cannot be removed under the download; a model the engine cannot load is removed so it shows as not downloaded.
+- **The offer stays** after Download as a progress line with Cancel, and says why a download stopped; the review of an entry says why the cloud was used on every screen that opens it (the reason is remembered by id); a recording on the Journal list shows "Transcribing on this phone, 40%" or "Sending to the server"; the engine's process may use a large heap; the libraries' own logging is silenced.
+- **Not done**: decoding in a stream rather than whole (the large heap is the mitigation); a SHA-256 stored beside each verified model; listing files that are not in the catalogue; a fetch-level request recorder for SC-002; a `verifying` state while the checksum is computed.
+

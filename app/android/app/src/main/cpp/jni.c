@@ -8,13 +8,23 @@
 #include <string.h>
 #include <stdio.h>
 #include "whisper.h"
+#include "ggml.h"
 
 #define TAG "WhisperJNI"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 
+// The libraries log the model file path and timings to logcat by default; nothing from them is wanted there (spec 007 FR-L06).
+static void quiet(enum ggml_log_level level, const char *text, void *user_data) {
+    (void) level;
+    (void) text;
+    (void) user_data;
+}
+
 JNIEXPORT jlong JNICALL
 Java_org_captainslog_app_transcribe_WhisperLib_initContext(JNIEnv *env, jclass clazz, jstring model_path) {
     (void) clazz;
+    whisper_log_set(quiet, NULL);
+    ggml_log_set(quiet, NULL);
     const char *path = (*env)->GetStringUTFChars(env, model_path, NULL);
     struct whisper_context *context = whisper_init_from_file_with_params(path, whisper_context_default_params());
     (*env)->ReleaseStringUTFChars(env, model_path, path);

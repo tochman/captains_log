@@ -1,5 +1,6 @@
 package org.captainslog.app.transcribe;
 
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -34,11 +35,26 @@ final class WhisperClient {
     }
 
     private static final long CONNECT_TIMEOUT_SECONDS = 10;
+    /**
+     * Slowness alone is never a failure (spec 007 FR-L07), but an engine that has said nothing for this long, not even a
+     * progress step, is stuck: it is ended and the recording goes to the cloud, so one hung call cannot hold up every later one.
+     */
+    private static final long STALL_SECONDS = 180;
 
     private final Context context;
 
     WhisperClient(Context context) {
         this.context = context.getApplicationContext();
+    }
+
+    /** Ends the :whisper process, which is this app's own; the next request starts it again. */
+    private void endEngineProcess() {
+        ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null || am.getRunningAppProcesses() == null) return;
+        String name = context.getPackageName() + ":whisper";
+        for (ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses()) {
+            if (name.equals(p.processName)) android.os.Process.killProcess(p.pid);
+        }
     }
 
     Bundle request(int what, Bundle data, Progress progress) throws EngineException {
@@ -84,7 +100,11 @@ final class WhisperClient {
             msg.setData(data);
             service.send(msg);
             while (true) {
-                Object event = events.take(); // as long as the engine needs: slowness alone is never a failure
+                Object event = events.poll(STALL_SECONDS, TimeUnit.SECONDS);
+                if (event == null) {
+                    endEngineProcess();
+                    throw new EngineException("engine");
+                }
                 if (event instanceof Integer) {
                     if (progress != null) progress.onPercent((Integer) event);
                 } else if (event instanceof Bundle) {

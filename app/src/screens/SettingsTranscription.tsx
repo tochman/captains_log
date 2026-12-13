@@ -1,38 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CATALOGUE, REQUIRED, REQUIRED_BYTES } from '../transcribe/catalogue';
+import { FAILURE, UNSUPPORTED, mb, percent, stateWords } from '../transcribe/messages';
 import type { ManagerState, ModelManager } from '../transcribe/manager';
 import type { SettingsStore } from '../transcribe/settings';
-import type { DownloadFailure, ModelState, TranscriptionSettings } from '../transcribe/types';
+import type { TranscriptionSettings } from '../transcribe/types';
 import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
-
-const mb = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;
-const percent = (bytes: number, total: number) => Math.min(100, Math.round((bytes / total) * 100));
-
-const FAILURE: Record<DownloadFailure, (needed?: number) => string> = {
-  space: (needed) => `Not enough free space: about ${mb(needed ?? REQUIRED_BYTES)} is needed. Free some space and try again.`,
-  checksum: () => 'A downloaded file did not match what the app expects, so it was deleted and not used. Try again.',
-  network: () => 'The download needs Wi-Fi (or allow mobile data below) and a connection.',
-  cancelled: () => 'The download was cancelled.',
-  unknown: () => 'The download did not finish. Please try again.',
-};
-
-const stateWords = (m: ModelState): string => {
-  switch (m.state) {
-    case 'missing':
-      return 'Not downloaded';
-    case 'downloading':
-      return `Downloading ${percent(m.bytes, m.total)}%`;
-    case 'paused':
-      return `Paused at ${percent(m.bytes, m.total)}%`;
-    case 'verifying':
-      return 'Checking the file…';
-    case 'ready':
-      return 'Ready';
-    case 'failed':
-      return m.reason === 'checksum' ? 'The file could not be used' : 'Download failed';
-  }
-};
 
 function useStore<T>(subscribe: (cb: (v: T) => void) => () => void, get: () => T): T {
   const [value, setValue] = useState(get);
@@ -55,7 +28,7 @@ export function SettingsTranscription({ manager, settings }: { manager: ModelMan
 
   let summary: string;
   if (!state.loaded) summary = 'Checking this phone…';
-  else if (!state.supported) summary = 'Transcribing on this phone is not available on this phone. Your recordings are transcribed in the cloud.';
+  else if (!state.supported) summary = `Transcribing on this phone is not available on this phone. ${state.unsupportedReason ? `${UNSUPPORTED[state.unsupportedReason]} ` : ''}Your recordings are transcribed in the cloud.`;
   else if (prefs.localTranscription === 'cloud-only') summary = 'Cloud only is on: recordings are uploaded to the transcription provider. Turn it off to transcribe on this phone.';
   else if (allReady) summary = 'Ready. Recordings are transcribed on this phone, and only the text is sent on.';
   else summary = `Not set up. Download the speech models (about ${mb(REQUIRED_BYTES)}) to transcribe on this phone. Until then the cloud transcribes your recordings.`;
@@ -95,7 +68,7 @@ export function SettingsTranscription({ manager, settings }: { manager: ModelMan
                         Resume
                       </Button>
                     )}
-                    {s.state === 'ready' && (
+                    {(s.state === 'ready' || s.state === 'paused') && (
                       <Button onClick={() => manager.remove(m.id)} aria-label={`Remove ${m.name}`}>
                         Remove
                       </Button>

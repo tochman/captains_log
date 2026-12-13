@@ -59,3 +59,31 @@ describe('upload retry through the same road as the Record screen (spec 007)', (
   });
 });
 
+describe('one run at a time, in the order the recordings were queued (spec 007 FR-L15; convergence)', () => {
+  it('shares the run already going when it is asked again (the app starting and then coming to the front), instead of working on the same recordings twice', async () => {
+    const l = local([A, B]);
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const deliver = vi.fn(async (id: string) => (await gate, l.store.delete(id), { via: 'phone' }));
+    const first = uploadLocalRecordings({ uploadAudio: vi.fn() }, l, deliver);
+    const second = uploadLocalRecordings({ uploadAudio: vi.fn() }, l, deliver);
+    open();
+    expect(await first).toEqual(await second);
+    expect(deliver.mock.calls.map((c) => c[0])).toEqual([A, B]); // once each, in the listed order
+  });
+
+  it('can run again once the first run is over', async () => {
+    const l = local([A]);
+    const deliver = vi.fn(async () => ({ via: 'phone' }));
+    await uploadLocalRecordings({ uploadAudio: vi.fn() }, l, deliver);
+    await uploadLocalRecordings({ uploadAudio: vi.fn() }, l, deliver);
+    expect(deliver).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not count a recording that was discarded while it was worked on as uploaded', async () => {
+    const l = local([A, B]);
+    const deliver = vi.fn().mockResolvedValueOnce({ via: 'discarded' }).mockResolvedValueOnce({ via: 'phone' });
+    expect(await uploadLocalRecordings({ uploadAudio: vi.fn() }, l, deliver)).toEqual({ uploaded: 1, remaining: 0 });
+  });
+});
+

@@ -45,7 +45,7 @@ export interface LocalEngine {
 }
 
 /** Why the cloud is used. The first three are the owner's setting or situation; the rest are failures to say so about. */
-export type CloudReason = 'cloud-only' | 'no-model' | 'unsupported-device' | 'model-damaged' | 'engine-failed' | 'low-memory' | 'language' | 'empty';
+export type CloudReason = 'cloud-only' | 'no-model' | 'unsupported-device' | 'model-damaged' | 'engine-failed' | 'low-memory' | 'language' | 'empty' | 'server-refused';
 
 export type Outcome = { route: 'phone'; text: string; language: Language } | { route: 'cloud'; reason: CloudReason };
 

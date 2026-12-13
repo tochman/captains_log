@@ -29,6 +29,7 @@ type Phase =
   | { name: 'recording' }
   | { name: 'stopped'; rec: Recording; note?: string }
   | { name: 'transcribing'; id: string; fraction?: number }
+  | { name: 'uploading'; id: string }
   | { name: 'processing'; id: string; via?: 'phone' }
   | { name: 'silent'; id: string }
   | { name: 'offline'; id: string; saving: boolean }
@@ -49,6 +50,7 @@ const STATUS: Record<Phase['name'], [StatusState, string]> = {
   recording: ['recording', 'Recording'],
   stopped: ['idle', 'Recording stopped'],
   transcribing: ['processing', 'Transcribing on this phone'],
+  uploading: ['processing', 'Sending to the server'],
   processing: ['processing', 'Transcribing and composing'],
   silent: ['attention', 'Nothing was heard'],
   offline: ['attention', 'Waiting for the connection'],
@@ -65,6 +67,7 @@ const CLOUD_NOTICE: Partial<Record<CloudReason, string>> = {
   'model-damaged': 'A speech model on this phone could not be used, so the cloud transcribed it. You can download it again in Settings.',
   'low-memory': 'The phone ran low on memory, so the cloud transcribed it.',
   language: 'The recording was in a language the phone does not handle, so the cloud transcribed it.',
+  'server-refused': 'The server could not take the text from this phone, so the cloud transcribed it.',
 };
 
 /** What the Record screen did before the phone could transcribe: upload the recording and wait. */
@@ -100,6 +103,7 @@ export function JournalFlow({
   pollMs = 1500,
   resumeId,
   deliver,
+  cloudReasons,
   openAppSettings,
   onItemsChanged,
   onLocalChanged,
@@ -112,6 +116,8 @@ export function JournalFlow({
   resumeId?: string;
   /** Gets a submitted recording to the server: transcribed on the phone, or uploaded for the cloud (spec 007). Without it, the recording is uploaded. */
   deliver?: (id: string, audio: Blob, onStep?: (s: Step) => void) => Promise<Delivery>;
+  /** Why the cloud transcribed an entry, remembered across screens (spec 007 FR-L08). */
+  cloudReasons?: { get: (id: string) => CloudReason | undefined; clear: (id: string) => void };
   /** Opens this app's page in the system settings (Android); not offered where it is not given. */
   openAppSettings?: () => Promise<void>;
   /** An entry stopped being pending (saved or discarded): the device reminders for it must go (FR-034). */
@@ -220,6 +226,8 @@ export function JournalFlow({
       return;
     }
     const review = await api.getReview(id);
+    const remembered = cloudReasons?.get(id); // why the cloud was used, kept by the delivery that did it
+    if (remembered) setCloudReason(remembered);
     setDraft(review.composed);
     setChosenDate(null);
     setConfirmDiscard(false);
@@ -235,7 +243,7 @@ export function JournalFlow({
       try {
         delivery = await (deliver ?? cloudOnly(api, local))(rec.id, rec.audio, (step) => {
           if (!alive.current) return;
-          setPhase(step.name === 'transcribing' ? { name: 'transcribing', id: rec.id, fraction: step.fraction } : { name: 'processing', id: rec.id });
+          setPhase(step.name === 'transcribing' ? { name: 'transcribing', id: rec.id, fraction: step.fraction } : { name: 'uploading', id: rec.id });
         });
       } catch (e) {
         // Not delivered: the recording stays queued on the phone, and can be submitted again from here or from Journal.
@@ -243,6 +251,11 @@ export function JournalFlow({
         throw e;
       }
       onLocalChanged?.(); // the server has it: kept for playback, no longer queued
+      // Discarded while the phone worked on it: nothing was sent, and there is nothing to review.
+      if (delivery.via === 'discarded') {
+        if (alive.current) setPhase({ name: 'idle' });
+        return;
+      }
       setCloudReason(delivery.via === 'cloud' ? delivery.reason : undefined);
       await toReview(rec.id, delivery.via === 'phone' ? 'phone' : undefined);
     });
@@ -257,6 +270,7 @@ export function JournalFlow({
     if (!s) return;
     if (s.stage === 'SAVED') {
       await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
+      cloudReasons?.clear(id);
       onItemsChanged?.();
       return setPhase({ name: 'idle', saved: true });
     }
@@ -347,6 +361,7 @@ export function JournalFlow({
                 guarded(async () => {
                   await api.discard(id);
                   await local.deleteLocal(id);
+                  cloudReasons?.clear(id);
                   onItemsChanged?.();
                   setConfirmDiscard(false);
                   setPhase({ name: 'idle' });

@@ -19,10 +19,16 @@ export const SESSION_COOKIE = 'cl_session';
 
 /**
  * The routes that answer without a session: the sign-in flow, the App Links statement Android
- * fetches, and the development consent page (registered only with no Google project configured).
+ * fetches, the public landing page and its assets, and the development consent page (registered
+ * only with no Google project configured).
  */
 export const isPublicRoute = (route: string) =>
-  route.startsWith('/api/auth/') || route === '/.well-known/assetlinks.json' || route === FAKE_CONSENT_PATH;
+  route.startsWith('/api/auth/') ||
+  route === '/.well-known/assetlinks.json' ||
+  route === '/' ||
+  route.startsWith('/screenshots/') ||
+  route.startsWith('/fonts/') ||
+  route === FAKE_CONSENT_PATH;
 
 export function readCookie(header: string | undefined, name: string) {
   for (const part of (header ?? '').split(';')) {

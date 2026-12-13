@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Implemented and converged (2026-12-13). Checked by the suite; the live site is published by the owner and the browser and device passes are recorded as not yet run in `docs/testing.md`.
 
 **Input**: User description: "would it be possible to create a landing page for https://log.auctum.se/ (the server) there we show off the product and link to the open source repository? it can be a static html page. Add a spec for that."
 

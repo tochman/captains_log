@@ -75,7 +75,7 @@ description: "Task list for on-device transcription with the cloud as fallback"
 
 - [x] T026 [P] Update `docs/features/epic-02-…` (US-0206), `docs/FEATURES.md`, the release plan, `CHANGELOG.md`, `docs/testing.md`, `deploy/DEVICE-GUIDE.md` (downloading the models) and the privacy documentation
 - [ ] T027 [P] Re-run the spike scoring through the app (SC-005) and record the numbers
-- [ ] T028 Run the full suite, `npm run coverage` (85% or more on all four metrics in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified, including which device checks were run
+- [x] T028 (DONE 2026-12-13, after the convergence phase: 12 + 673 + 507 + 85 tests, coverage above 85% everywhere, lint and typecheck clean) Run the full suite, `npm run coverage` (85% or more on all four metrics in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified, including which device checks were run
 
 ---
 

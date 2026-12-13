@@ -190,14 +190,14 @@ export function AccountScreen({ account }: { account: Account }) {
   return (
     <>
       <ScreenTitle title="Settings" />
-      <Destination title="Google Docs" detail="Captain’s Log journal" status={account.googleStatus} />
-      {connected ? null : (
-        <Button variant="primary" onClick={account.connectGoogle}>
-          {account.googleStatus === 'NOT_CONNECTED' ? 'Connect Google' : 'Reconnect Google'}
-        </Button>
-      )}
       <Panel title="Account" icon="settings">
         {account.name && <p>Signed in as {account.name}</p>}
+        <Destination title="Google Docs" detail="Captain’s Log journal" status={account.googleStatus} />
+        {connected ? null : (
+          <Button variant="primary" onClick={account.connectGoogle}>
+            {account.googleStatus === 'NOT_CONNECTED' ? 'Connect Google' : 'Reconnect Google'}
+          </Button>
+        )}
         <div className="cl-actions">
           {account.googleStatus !== 'NOT_CONNECTED' && <Button onClick={account.disconnectGoogle}>Disconnect Google</Button>}
           <Button onClick={account.signOut}>Sign out</Button>

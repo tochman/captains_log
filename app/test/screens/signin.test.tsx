@@ -288,6 +288,19 @@ describe('settings screen (UI drafts)', () => {
     }
   });
 
+  it('says who is signed in and where the journal goes in one Account block, and says "Connected" only once (owner, 2026-12-13)', async () => {
+    const { AccountScreen } = await import('../../src/screens/SignIn');
+    const account = { refresh: vi.fn(), signOut: vi.fn(), disconnectGoogle: vi.fn(), connectGoogle: vi.fn(), attentionCount: 0, notice: null, name: 'Fictional Owner', googleStatus: 'CONNECTED' as const };
+    render(<AccountScreen account={account} />);
+    const block = screen.getByRole('region', { name: 'Account' });
+    expect(block).toHaveTextContent('Fictional Owner');
+    expect(block).toHaveTextContent('Google Docs');
+    expect(block).toHaveTextContent('Connected');
+    expect(screen.getAllByText('Google Docs')).toHaveLength(1);
+    expect(screen.getAllByText(/^Connected$/)).toHaveLength(1);
+    expect(screen.getAllByRole('region')).toHaveLength(1); // no second panel for the same thing
+  });
+
   it('is titled Settings and shows the Google Docs destination in words', async () => {
     const { AccountScreen } = await import('../../src/screens/SignIn');
     const account = { refresh: vi.fn(), signOut: vi.fn(), disconnectGoogle: vi.fn(), attentionCount: 0, notice: null, name: 'Fictional Owner', googleStatus: 'CONNECTED' as const, connectGoogle: vi.fn() };

@@ -340,3 +340,6 @@
 .cl-entry-date__question { border-left: 6px solid var(--cl-segment); padding-left: 0.75rem; display: grid; gap: 0.5rem; }
 .cl-entry-date__picker { display: grid; gap: 0.25rem; }
 .cl-entry-date__picker input { min-height: 48px; font: inherit; padding: 0 0.75rem; }
+
+/* Settings › Account: the Google Docs card sits inside the Account block, with room above and below it. */
+.lcars-panel .cl-destination { margin: 0.5rem 0 0.75rem; }

@@ -179,6 +179,12 @@ Release build `26b12ea5` (built from the branch before it was merged, so its sof
 
 **Screenshots in the README** were taken on this phone with invented, spoken text (a Mac voice read it into the microphone). The entry was never approved; it and the test recordings were deleted afterwards, and the owner's name was covered in the images.
 
+## Language choice for a Swedish dictation with a spoken date (spec 007, 2026-12-13)
+
+**Owner report:** on the Galaxy A56 a Swedish dictation that began with a spoken date was transcribed as English text (garbage), the date was not read, and the review said "Today". I looked at the review screen's buttons and status words only, not the draft; a few short words of the garbled transcript were visible.
+
+**Measured** on a computer with the same model and call as the app, with a text-to-speech voice (not the owner's): Swedish sentences with a spoken month and year scored 0.05 to 0.06 for Swedish and 0.14 to 0.15 for English, so the old rule ("the likelier wins") chose English. See `specs/007-on-device-transcription/research.md` R4 for the table. **Changed:** English must be clear (at least 0.5 and the likelier) to win. **Not run:** the owner's own recording, and the new rule on a device. The probabilities the app measured for the owner's recording are not recorded anywhere.
+
 ## Saved means found (spec 001 FR-028, 2026-12-13)
 
 **Owner report:** an entry added to a day that already had one (a date in March 2026) was reported as saved by the app, and the owner could not find the text in any document. Pending was empty. The owner's document was not opened by me.

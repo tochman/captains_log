@@ -113,3 +113,8 @@ Found by assessing the code against spec, plan, contracts and tasks (speckit con
 - [x] T023 (DONE 2026-12-13 on the Galaxy Tab A9+ and, earlier, the Galaxy A56; see docs/testing.md for what was and was not run)
 - [x] T027 closed as above: SC-005 stays a result of the spike, not of the app
 
+## Phase 8: Language choice, after an owner report (2026-12-13)
+
+- [x] T048 Tests first, then `chooseLanguage` (`app/src/transcribe/language.ts`): English wins only when it is the likelier and at least `CLEAR_ENGLISH` (0.5); a Swedish sentence with a spoken date scored 0.06 for Swedish and 0.14 for English and was taken for English. Measured with `spikes/detect-host` and a text-to-speech voice, table in research R4. FR-L09 amended.
+- [ ] T049 Measure the owner's own recording of a Swedish dictation with a spoken date (the app does not record the probabilities it measured). Not run: the owner's voice has not been measured on this case.
+

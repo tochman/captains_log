@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A Swedish dictation that started with a spoken date could be taken for English, because the language model's Swedish collapses when a sentence has a month and a year in it; the text came out as garbage and the date was not read, so the entry would have gone under today. English now has to be clear (at least 0.5 and the likelier) to win; otherwise the recording is Swedish, and a recording where neither language is plausible still goes to the cloud. Measured with a text-to-speech voice, not with the owner's own recording, so please say if it still happens (`spikes/detect-host`, spec 007 research R4).
 - An entry is reported as saved only after the journal document has been read back and the entry found in it, as approved, under the day it was saved for. Before, Google answering "done" was enough. If it cannot be confirmed, the entry stays in Pending with "review the document" and the reason is logged as a code. After a save the app says which day it was saved under and offers to open that month's document. Needs the server and the app both updated; an older server still says only "Saved to your journal". (An owner report: an entry added to a day that already had one was reported saved and could not be found. The cause is not known; this makes that visible instead of silent.)
 
 ### Changed

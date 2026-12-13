@@ -39,6 +39,19 @@ Measurements are in `specs/006-whisper-spike/results.md`.
 | text-to-speech mix-1 | 0.05 | 0.35 | English ✗ (the synthetic voice made the English words dominate) |
 
 - **Result**: the gate set in the tasks (every owner recording right, the mixed one as Swedish, at most one text-to-speech clip wrong) is met with this rule: 19 of 20 right, and the one wrong is a synthetic mixed clip. It is **not** met by simply taking the top language (the owner's mixed clip comes out as Latvian).
+- **Found 2026-12-13, after an owner report** (a Swedish dictation that began with a spoken date was transcribed as English, which gave garbage text and "today" as the date): the model's Swedish **collapses when the sentence has a spoken month and year in it**, and the rule "the likelier of the two wins" then decides on noise. Measured on a computer with the same model, the same call and the text-to-speech voice Alva (`spikes/detect-host`; invented sentences; **not the owner's voice, and the owner's own recording was not measured**):
+
+| Swedish sentence | Swedish | English | Old rule | New rule |
+|---|---|---|---|---|
+| "Idag gick jag längs hamnen och såg färjan komma in." (3 s) | 0.54 | 0.18 | sv | sv |
+| "Skapa ett journalinlägg för igår." (2 s) | 0.52 | 0.13 | sv | sv |
+| "Journalinlägg för den fjortonde oktober." (3 s) | 0.34 | 0.07 | sv | sv |
+| "Skapa ett journalinlägg för den tjugonde mars tjugohundratjugosex." (4 s) | 0.06 | 0.14 | **en** | sv |
+| "Skapa ett inlägg för den tjugonionde mars. Det var en kall dag och jag drack kaffe vid kiosken." (6 s) | 0.05 | 0.15 | **en** | sv |
+| "Skapa ett inlägg för den tjugonionde mars tjugotjugosex. Idag gick jag längs hamnen." (6 s) | 0.00 | 0.07 | en | cloud |
+| English sentences, two of them (3 to 4 s) | 0.00 | 1.00 | en | en |
+
+- **New rule (spec FR-L09 amended)**: below 0.10 together is still "other" (the cloud). Otherwise **English wins only when it is both the likelier and at least 0.5**; anything else is Swedish. This matches every earlier measurement (the owner's English clips were 0.91 to 0.98; the text-to-speech mixed clip, 0.05 against 0.35, is now Swedish, as it should be) and the new ones. **The cost**: an English dictation that the model scores below 0.5 would now be decoded as Swedish and come out wrong; none of the measured English clips was near that, but the sample is small.
 - **What stays uncertain**: short clips are the weak spot (the owner's sv-3 has only 0.23 for Swedish, still three times English). Nine owner recordings are a small sample. A very short or mixed dictation can be mis-detected; the result is then a poor transcript, not a crash. The phone has not been measured.
 
 ## R5. Downloads

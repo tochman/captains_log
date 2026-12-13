@@ -17,11 +17,11 @@ Four parts:
 
 **Language/Version**: TypeScript (app, server, shared); Kotlin/Java and C (engine, plugin, JNI), NDK r29, CMake 3.22.1 on the host.
 
-**Primary Dependencies**: `whisper.cpp` v1.9.6 (MIT), vendored at a pinned commit as a git submodule or a source copy under `app/android/`; OpenAI Whisper weights (MIT) and KBLab KB-Whisper (Apache-2.0) as downloaded data. No new JavaScript dependency. Capacitor 8 plugin API (the app already has a local plugin, `AppSettingsPlugin`).
+**Primary Dependencies**: `whisper.cpp` v1.9.6 (MIT), vendored as the git submodule `third_party/whisper.cpp` at the pinned commit `96ec4d9…` (`.gitmodules`), built by the app's Gradle build; OpenAI Whisper weights (MIT) and KBLab KB-Whisper (Apache-2.0) as downloaded data. No new JavaScript dependency. Capacitor 8 plugin API (the app already has a local plugin, `AppSettingsPlugin`).
 
 **Storage**: models in the app's private files directory; the recording and its state stay in the existing app-private storage (`Directory.Data`). Server: one new column on `pending_items`. Nothing new in Drive.
 
-**Testing**: Vitest. The engine is behind a port (`LocalTranscriber`), so every flow test uses a fake engine and a fake file server. Server: integration tests with `buildTestServer`. Native code (plugin, service, JNI) is checked by building it and by device checks, because the suite cannot run Android native code; the spike's scoring script (`server/test/eval/transcribe-eval.ts`) re-checks quality on a device. No real network or journal data in the suite.
+**Testing**: Vitest. The engine is behind a port (`LocalTranscriber`), so every flow test uses a fake engine and a fake file server. Server: integration tests with `buildTestServer`. Native code (plugin, service, JNI) is checked by building it and by device checks, because the suite cannot run Android native code; the spike's scoring script (`server/test/eval/transcribe-eval.ts`) scored the spike's recordings; running it through the app (SC-005) was closed by the owner as not measured. No real network or journal data in the suite.
 
 **Target Platform**: Android phone and tablet, `arm64-v8a`, API 26 and newer for the engine (the app's minimum stays 24 and older devices use the cloud).
 
@@ -80,7 +80,7 @@ app/
 ├── src/api/client.ts                     # uploadTranscript
 ├── src/main.tsx                          # wires the plugin
 └── android/                              # native: engine library, :whisper process service, plugin
-    └── app/src/main/{java,cpp}/…         # from the spike's patched example (spikes/whisper-android)
+    └── app/src/main/{java,cpp}/…         # plugin, service and JNI, from the spike's patched example (spikes/whisper-android); the engine itself is the submodule third_party/whisper.cpp
 spikes/whisper-android/                   # reference only; not built by the app
 ```
 

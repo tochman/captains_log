@@ -75,6 +75,14 @@ describe('API client', () => {
       expect(fetchImpl).toHaveBeenCalledTimes(1 + NETWORK_RETRY_DELAYS_MS.length);
     });
 
+    it('does not repeat an upload of audio or of text either (spec 007 convergence): it may have arrived', async () => {
+      for (const send of [(api: ReturnType<typeof createApiClient>) => api.uploadAudio(ID, new Blob(['fictional audio'], { type: 'audio/webm' })), (api: ReturnType<typeof createApiClient>) => api.uploadTranscript(ID, 'Fictional words.', 'en')]) {
+        const fetchImpl = vi.fn(down);
+        await expect(send(createApiClient('', fetchImpl, async () => {}))).rejects.toMatchObject({ code: 'NETWORK' });
+        expect(fetchImpl).toHaveBeenCalledTimes(1);
+      }
+    });
+
     it('never repeats a request that changes something: it may have arrived', async () => {
       const fetchImpl = vi.fn(down);
       const api = createApiClient('', fetchImpl, async () => {});

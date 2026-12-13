@@ -22,6 +22,13 @@ async function setup(engineOpts: Parameters<typeof createFakeDownloadEngine>[0] 
 }
 
 describe('the one-time offer to download the speech models (spec 007 FR-L03)', () => {
+  it('does not promise that the audio never leaves the device: the cloud is the fallback (FR-L07, FR-L13; spec 007 convergence)', async () => {
+    await setup();
+    const text = (await screen.findByLabelText('Transcribe on this device')).textContent ?? '';
+    expect(text).not.toMatch(/never leaves/i);
+    expect(text).toMatch(/normally stays on your device/i);
+  });
+
   it('offers it after sign-in, says what it is for and how big it is, and starts nothing by itself', async () => {
     const s = await setup();
     expect(await screen.findByText(/transcribe on this device/i)).toBeInTheDocument();
@@ -111,7 +118,7 @@ describe('the offer stays while the download is going or has failed, so the owne
 
     const wifi = await setup({ network: 'mobile' });
     await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/needs wi-fi/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/needs an unmetered wi-fi/i); // a hotspot or a metered connection counts as mobile data
     wifi.engine.setNetwork('wifi');
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     await waitFor(() => expect(wifi.engine.states.get('detect-tiny')).toEqual({ state: 'ready' }));

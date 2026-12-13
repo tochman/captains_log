@@ -218,3 +218,21 @@ describe('release signing (D2): secrets stay outside the repository', () => {
     expect(ignore.split('\n')).toContain(p);
   });
 });
+
+describe('no speech model is in the package (spec 007 SC-006, FR-L02, quickstart V9)', () => {
+  const walk = (d: string): string[] => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
+
+  it('holds no model file among the app\'s assets, libraries or raw resources: they are downloaded after installation', () => {
+    for (const where of ['main/assets', 'main/jniLibs', 'main/res/raw']) {
+      const models = walk(join(dir, where)).filter((f) => /\.(bin|gguf|ggml)$/i.test(f));
+      expect(models.map((f) => relative(dir, f))).toEqual([]);
+    }
+  });
+
+  it('writes a downloaded model only under its own folder, one file per catalogue id', () => {
+    const store = readFileSync(join(dir, 'main/java/org/captainslog/app/transcribe/ModelStore.java'), 'utf8');
+    expect(store).toContain('new File(dir(), m.id + ".bin")');
+    expect(store).toContain('new File(dir(), m.id + ".bin.part")');
+  });
+});
+

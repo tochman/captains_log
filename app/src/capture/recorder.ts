@@ -27,6 +27,8 @@ export interface RecorderDeps {
   /** Clock in milliseconds; Date.now unless a test supplies one. */
   now?: () => number;
   createLevelMeter?: (s: MediaStream) => { level(): number; close(): void };
+  /** Keeps the screen on while a recording is in progress (US-0607): true when it starts, false whenever it ends. */
+  keepAwake?: (on: boolean) => void;
 }
 
 const REASONS: Record<string, RecorderFailure> = {
@@ -61,6 +63,7 @@ export function createRecorder(deps: RecorderDeps) {
     const a = active!;
     active = null;
     deps.clearTimer(a.timer);
+    deps.keepAwake?.(false); // every way a recording ends comes through here
     a.unsubscribe();
     try {
       a.meter?.close();
@@ -130,6 +133,7 @@ export function createRecorder(deps: RecorderDeps) {
         // Backgrounding mid-recording discards the partial audio; it is never reported as captured.
         unsubscribe: deps.onAppBackground(interrupt),
       };
+      deps.keepAwake?.(true);
       mr.start();
     },
     stop,

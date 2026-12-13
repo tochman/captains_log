@@ -57,20 +57,21 @@
 - **Dependencies:** US-0601
 
 
-**US-0607: Prevent device sleep during audio recording** 📋 Planned
+**US-0607: Prevent device sleep during audio recording** ✅ Done, for v0.0.2
 - As a **journal user**, in order to **record a complete journal entry without interruption**, I would like **the device to remain awake while an audio recording is in progress**.
 - **Epic:** EPIC-06
 - **Priority:** High
 - **Complexity:** Low
 - **Acceptance Criteria:**
-  - [ ] While an audio recording is actively in progress, the app prevents the device's normal screen timeout or idle-sleep behaviour from interrupting the recording.
-  - [ ] The awake-state request is enabled when recording actually starts and remains active for the full recording session, including while the user is holding the record control or using the supported tap-to-start/tap-to-stop interaction.
-  - [ ] The app releases the awake-state request immediately when recording is stopped, cancelled, fails, or otherwise ends, including all error and lifecycle cleanup paths.
-  - [ ] Outside an active recording session, the app does not prevent normal device sleep or override the user's configured screen timeout.
-  - [ ] The app does not bypass the user's explicit device-lock action or Android security settings; this requirement concerns automatic idle timeout while recording.
-  - [ ] The recording state remains clear to the user, and the recording can be completed normally without requiring the user to change Android display or battery settings.
-  - [ ] Tests verify that the awake-state request is active during recording and reliably released after normal stop, cancellation, errors and app lifecycle transitions.
+  - [x] While an audio recording is actively in progress, the app prevents the device's normal screen timeout or idle-sleep behaviour from interrupting the recording.
+  - [x] The awake-state request is enabled when recording actually starts and remains active for the full recording session, including while the user is holding the record control or using the supported tap-to-start/tap-to-stop interaction.
+  - [x] The app releases the awake-state request immediately when recording is stopped, cancelled, fails, or otherwise ends, including all error and lifecycle cleanup paths.
+  - [x] Outside an active recording session, the app does not prevent normal device sleep or override the user's configured screen timeout.
+  - [x] The app does not bypass the user's explicit device-lock action or Android security settings; this requirement concerns automatic idle timeout while recording.
+  - [x] The recording state remains clear to the user, and the recording can be completed normally without requiring the user to change Android display or battery settings.
+  - [x] Tests verify that the awake-state request is active during recording and reliably released after normal stop, cancellation, errors and app lifecycle transitions.
 - **Dependencies:** US-0101, US-0601
+  - **Built (2026-12-13):** `app/src/capture/keep-awake.ts` and the native `KeepAwakePlugin` (the window's keep-screen-on flag: no permission and no wake lock). The recorder asks for it when recording has started and releases it in the one place every recording ends, and the plugin also clears it when the app is paused. Checked on the Galaxy A56: with a 30 s screen timeout the screen was still on after 45 s of recording and went off 50 s after stopping. Done without a separate spec folder, because it is small; the tests are in `app/test/capture/`.
 
 **US-0606: Generate a software bill of materials for each Android build** ✅ Done, for v0.0.3 (spec 008)
 - As a **journal owner and application maintainer**, in order to **know what software components are included in the app and identify the exact build I am using**, I would like **each distributable Android build to have an accompanying machine-readable software bill of materials (SBOM) containing the app's version and build information**.

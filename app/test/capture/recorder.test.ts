@@ -16,7 +16,7 @@ class FakeMediaRecorder {
   }
 }
 
-function setup(getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream), now: () => number = Date.now) {
+function setup(getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream), now: () => number = Date.now, keepAwake: (on: boolean) => void = () => {}) {
   let background: () => void = () => {};
   const timers: (() => void)[] = [];
   const recorder = createRecorder({
@@ -33,6 +33,7 @@ function setup(getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: vi.
     },
     clearTimer: () => {},
     now,
+    keepAwake,
   });
   return { recorder, getUserMedia, goBackground: () => background(), fireLimit: () => timers.at(-1)!() };
 }
@@ -231,5 +232,73 @@ describe('voice level for the waveform (owner request 2026-12-11)', () => {
     const { recorder } = setup();
     await recorder.start();
     expect(recorder.level()).toBe(0);
+  });
+});
+
+describe('the device stays awake exactly while a recording is in progress (US-0607)', () => {
+  const track = () => {
+    const t: { stop: () => void; onended: (() => void) | null } = { stop: vi.fn(), onended: null };
+    return t;
+  };
+
+  it('is requested when recording has started, and released when the owner stops it', async () => {
+    const calls: boolean[] = [];
+    const { recorder } = setup(undefined, Date.now, (on) => calls.push(on));
+    expect(calls).toEqual([]);
+    await recorder.start();
+    expect(calls).toEqual([true]);
+    await recorder.stop();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it('is never requested when the microphone is refused', async () => {
+    const calls: boolean[] = [];
+    const denied = vi.fn(async () => {
+      throw Object.assign(new Error('no'), { name: 'NotAllowedError' });
+    });
+    const { recorder } = setup(denied, Date.now, (on) => calls.push(on));
+    await expect(recorder.start()).rejects.toMatchObject({ reason: 'denied' });
+    expect(calls).toEqual([]);
+  });
+
+  it('is requested once for a second start while recording', async () => {
+    const calls: boolean[] = [];
+    const { recorder } = setup(undefined, Date.now, (on) => calls.push(on));
+    await recorder.start();
+    await recorder.start();
+    expect(calls).toEqual([true]);
+  });
+
+  it('is released when the app goes to the background', async () => {
+    const calls: boolean[] = [];
+    const { recorder, goBackground } = setup(undefined, Date.now, (on) => calls.push(on));
+    await recorder.start();
+    goBackground();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it('is released when the ten-minute limit ends the recording', async () => {
+    const calls: boolean[] = [];
+    const { recorder, fireLimit } = setup(undefined, Date.now, (on) => calls.push(on));
+    await recorder.start();
+    fireLimit();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it('is released when the microphone is taken (a call, another app), once', async () => {
+    const calls: boolean[] = [];
+    const t = track();
+    const gum = vi.fn(async () => ({ getTracks: () => [t] }) as unknown as MediaStream);
+    const { recorder } = setup(gum, Date.now, (on) => calls.push(on));
+    await recorder.start();
+    t.onended?.();
+    t.onended?.();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it('is not needed to record: a recorder with no way to keep awake still records and stops', async () => {
+    const { recorder } = setup();
+    await recorder.start();
+    await expect(recorder.stop()).resolves.toMatchObject({ seconds: expect.any(Number) });
   });
 });

@@ -166,6 +166,10 @@
   letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
 }
 .cl-record .cl-icon { color: var(--cl-text); }
+.cl-record--active .cl-icon { color: var(--cl-record); }
+.cl-rec-line { display: inline-flex; align-items: center; gap: 0.5rem; }
+.cl-rec-dot { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--cl-record); animation: cl-rec-pulse 1.2s ease-in-out infinite; }
+@keyframes cl-rec-pulse { 50% { opacity: 0.25; } }
 .cl-record--active { border-color: var(--cl-record); box-shadow: 0 0 32px rgb(255 90 79 / 55%), inset 0 0 18px rgb(255 90 79 / 30%); }
 .cl-stage__choices { display: grid; gap: 0.5rem; width: 100%; }
 /* Busy button: a small ring before the label while its action runs (Button.tsx) */

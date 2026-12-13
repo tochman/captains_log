@@ -10,7 +10,7 @@ Overview of all epics. Each epic lives in its own file under [features/](feature
 | [EPIC-03](features/epic-03-google-docs-integration.md) | Google Docs Integration: authenticate, locate monthly journal documents and append new entries under today's date | ✅ US-0301 · ✅ US-0302 · ✅ US-0303 · ✅ US-0304 · ✅ US-0305 · ✅ US-0307 · 📋 US-0306 · ✅ US-0308 · 📋 US-0309 |
 | [EPIC-04](features/epic-04-entry-management-and-voice-commands.md) | Entry Management & Voice Commands: find, edit, remove and manage existing journal entries | 📋 US-0401 · 📋 US-0403 · 📋 US-0404 · 📋 US-0405 · ✅ US-0406 |
 | [EPIC-05](features/epic-05-authentication-and-security.md) | Authentication & Security: protect the application, Google connection and personal journal data | ✅ US-0501 · ✅ US-0502 · ✅ US-0503 · ✅ US-0504 · ✅ US-0505 |
-| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: Android hybrid app with a strongly Thadeus-aligned LCARS identity and operational foundation | ✅ US-0601 · ✅ US-0602 · 📋 US-0603 · ✅ US-0604 · ✅ US-0605 · ✅ US-0606 · 📋 US-0607 |
+| [EPIC-06](features/epic-06-application-foundation.md) | Application Foundation: Android hybrid app with a strongly Thadeus-aligned LCARS identity and operational foundation | ✅ US-0601 · ✅ US-0602 · 📋 US-0603 · ✅ US-0604 · ✅ US-0605 · ✅ US-0606 · ✅ US-0607 |
 
 ## Initial MVP scope
 
@@ -38,4 +38,4 @@ A story's status in its heading names its release: `✅ Released in vX.Y.Z`, or 
 |---|---|---|
 | [v0.0.1](releases/0.0.1.md) | 2026-12-12 | 24 stories, all released |
 | [v0.0.3](releases/0.0.3.md) | done, not yet tagged | 3 stories: transcribe on the phone with the cloud as fallback, a software bill of materials for each build, and entries for a past date |
-| [v0.0.2](releases/0.0.2.md) | planned | 8 stories: the checks and settings that v0.0.1 left open, and a journal index by year and month |
+| [v0.0.2](releases/0.0.2.md) | planned | 9 stories: the checks and settings that v0.0.1 left open, and a journal index by year and month |

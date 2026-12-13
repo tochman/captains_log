@@ -14,15 +14,15 @@
 
 **Model catalogue** (in `app/src/transcribe/catalogue.ts`, fixed in the app): for each model `{ id, role: 'detect' | 'sv' | 'sv-better' | 'en', file, url, bytes, sha256, license }`.
 
-**Model state** (per model, kept by the plugin in a small JSON file in the app's private directory): `missing | downloading(progress) | paused | verifying | ready | failed(reason)`.
+**Model state** (per model, kept by the plugin as a record file `<id>.bin.sha256` beside each verified model, with the checksum it was verified against; a downloading or verifying state is held in memory while it runs): `missing | downloading(progress) | paused | verifying | ready | failed(reason)`.
 
 **Settings** (app preferences, local only): `localTranscription: 'on' | 'cloud-only'` (default `on`), `mobileData: boolean` (default false), `betterSwedish: boolean` (default false, only if that model is ready).
 
-**Waiting-to-transcribe entry**: the existing queued recording (`pending-audio/<id>.webm`) plus a state `to-transcribe | transcribing | transcribed-pending-upload | upload-audio` kept beside it. Cleaned up exactly as recordings are today.
+**Waiting-to-transcribe entry**: the existing queued recording (`pending-audio/<id>.webm`) plus a kept transcript file once the device has the text (`PUT /transcript` still to do), and membership of the upload queue; there is no separate state file. Cleaned up exactly as recordings are today.
 
 ## Router decision (pure function in `app/src/transcribe/router.ts`)
 
-Input: settings, model states, device capability, detected language. Output: `{ route: 'phone', models: {detect, transcribe} } | { route: 'cloud', reason }`. `reason` is one of `cloud-only`, `unsupported-device`, `no-model`, `model-damaged`, `engine-failed`, `language`, `low-memory`.
+Input: settings, model states, device capability, detected language. Output: `{ route: 'phone', models: {detect, transcribe} } | { route: 'cloud', reason }`. `reason` is one of `cloud-only`, `unsupported-device`, `no-model`, `model-damaged`, `engine-failed`, `language`, `low-memory`, `empty` (nothing was heard) and `server-refused` (the server did not take the text).
 
 ## Fallback state machine (app)
 

@@ -28,4 +28,4 @@
 
 ## Notes
 
-- The language-detection accuracy of the small multilingual model on the owner's speech is **not yet measured**; the plan makes measuring it the first task, before anything depends on it.
+- The language-detection accuracy of the small multilingual model was measured (T001, research R4) and the rule amended on 2026-12-13; the owner's own voice with a spoken date was not measured.

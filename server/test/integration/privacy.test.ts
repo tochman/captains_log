@@ -55,6 +55,10 @@ describe('privacy list with the real providers (D5)', () => {
     expect(byRole('COMPOSITION').retention).toMatch(/outside the EU/i);
   });
 
+  it('says that when the device does the transcribing only the text comes to the server (spec 007 FR-L13)', () => {
+    expect(byRole('TRANSCRIPTION').receives).toMatch(/only the text|only the resulting text/i);
+  });
+
   it('makes no retention or training promise while account settings are unconfirmed', () => {
     expect(JSON.stringify(list)).not.toMatch(FORBIDDEN_CLAIMS);
     for (const r of ['TRANSCRIPTION', 'COMPOSITION']) expect(byRole(r).retention).toMatch(/not yet confirmed/i);

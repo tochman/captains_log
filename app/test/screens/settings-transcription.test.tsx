@@ -76,7 +76,7 @@ describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => 
   it('says plainly when Wi-Fi is needed, and downloads over mobile data once the owner allows it', async () => {
     const s = await setup({ network: 'mobile' });
     await userEvent.click(await screen.findByRole('button', { name: 'Download speech models' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/needs wi-fi/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/needs an unmetered wi-fi/i);
     await userEvent.click(screen.getByRole('switch', { name: 'Allow downloads over mobile data' }));
     await userEvent.click(screen.getByRole('button', { name: 'Download speech models' }));
     await waitFor(() => expect(s.engine.states.get('detect-tiny')).toEqual({ state: 'ready' }));

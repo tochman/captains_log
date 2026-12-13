@@ -8,7 +8,7 @@ export const percent = (bytes: number, total: number) => Math.min(100, Math.roun
 export const FAILURE: Record<DownloadFailure, (needed?: number) => string> = {
   space: (needed) => `Not enough free space: about ${mb(needed ?? REQUIRED_BYTES)} is needed. Free some space and try again.`,
   checksum: () => 'A downloaded file did not match what the app expects, so it was deleted and not used. Try again.',
-  network: () => 'The download needs Wi-Fi (or allow mobile data below) and a connection.',
+  network: () => 'The download needs an unmetered Wi-Fi connection (or allow mobile data below).',
   cancelled: () => 'The download was cancelled.',
   unknown: () => 'The download did not finish. Please try again.',
 };

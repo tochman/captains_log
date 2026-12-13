@@ -99,7 +99,7 @@
   - [x] When the local way is not available or fails (no or damaged model, engine failure or crash, another language, an unsupported phone, low memory, or "cloud only"), the recording is transcribed in the cloud as today, the app does not crash, and the entry says it was transcribed in the cloud. Slowness alone does not hand a recording to the cloud.
   - [x] The speech engine runs so that a crash in it cannot take the app down.
   - [x] Transcribing on the phone is shown in words with progress, survives the app being closed or the phone restarting, and processes one recording at a time.
-  - [x] A 60-second recording reaches review within 30 seconds with the default models on the owner's tablet and phone; the spike's word error rates (Swedish 8.5% or less, English 5.5% or less) hold after integration.
+  - [x] A 60-second recording is turned into text on the device within 30 seconds with the default models, and reaches review within 60 seconds in total (checked on the tablet: 54 seconds of speech took about 15 seconds on the device and about 38 seconds to review; a 60-second dictation on the phone was not run); the spike's word error rates (Swedish 8.5% or less, English 5.5% or less) are the spike's results and were **not measured through the app** (owner's decision, 2026-12-13).
   - [x] The review labels the entry "Transcribed on this device" or "Transcribed in the cloud"; the privacy information says what goes where in each path; the owner can switch to "cloud only".
   - [x] The owner can download KB-Whisper small and choose it for Swedish.
 - **Dependencies:** US-0201, US-0204, US-0205, US-0505

@@ -72,7 +72,7 @@ export function TranscriptionOffer({ manager, settings, offer }: { manager: Mode
   return (
     <section className="cl-notice" aria-label="Transcribe on this device">
       <p>
-        <strong>Transcribe on this device.</strong> Download the speech models (about {Math.round(REQUIRED_BYTES / 1_000_000)} MB) and your recordings are turned into text here, so the audio never leaves your device. Wi-Fi only, unless you allow mobile data in Settings.
+        <strong>Transcribe on this device.</strong> Download the speech models (about {Math.round(REQUIRED_BYTES / 1_000_000)} MB) and your recordings are turned into text here, so the audio normally stays on your device. Wi-Fi only, unless you allow mobile data in Settings.
       </p>
       <div className="cl-actions">
         <Button

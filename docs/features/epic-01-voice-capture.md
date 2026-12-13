@@ -24,7 +24,7 @@
   - [x] The application requests Android microphone permission only when recording is first requested.
   - [x] The application handles denied, revoked or unavailable microphone access with a clear explanation and a useful next action.
   - [x] If the operating system interrupts recording or the app leaves the foreground, the interface does not present an incomplete recording as successfully captured.
-  - [x] The captured audio is sent to the application backend for transcription.
+  - [x] The captured audio is sent to the application backend for transcription, unless the device transcribes it itself (spec 007), in which case only the resulting text is sent.
 - **Dependencies:** US-0601, US-0501
 
 **US-0102: Review the captured recording before processing** ✅ Released in v0.0.1

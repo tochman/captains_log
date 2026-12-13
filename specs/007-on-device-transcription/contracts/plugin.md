@@ -6,7 +6,7 @@ A local plugin `Transcribe` (Kotlin), like the existing `AppSettings` plugin. Th
 
 | Method | Input | Result |
 |---|---|---|
-| `status()` | – | `{ supported: boolean, reason?: 'abi' \| 'api' \| 'memory', models: [{ id, state, bytes, progress? }], freeBytes }` |
+| `status()` | – | `{ supported: boolean, reason?: 'abi' \| 'api' \| 'memory' (total RAM under 2.5 GB, `TranscribePlugin.MIN_MEMORY_BYTES`), models: [{ id, state, bytes?, total? }], freeBytes }` |
 | `download({ id, mobileData })` | model id | resolves when verified (`ready`) or rejects with `{ reason: 'space' \| 'network' \| 'checksum' \| 'cancelled' \| 'unknown' }`; emits `progress` events |
 | `cancel({ id })` | model id | stops and keeps the `.part` file for resume |
 | `remove({ id })` | model id | deletes the file |
@@ -16,7 +16,7 @@ A local plugin `Transcribe` (Kotlin), like the existing `AppSettings` plugin. Th
 
 ## Events
 
-`progress { id, bytes, total }` while downloading; `transcribing { fraction }` while transcribing (windows done over windows total).
+`progress { id, bytes, total }` while downloading (a model's state is also `verifying` while its checksum is computed; the native side never reports `failed`, a failed download is the rejection of `download`); `transcribing { fraction }` while transcribing (windows done over windows total).
 
 ## Rules
 

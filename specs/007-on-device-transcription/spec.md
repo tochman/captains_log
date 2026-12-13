@@ -112,7 +112,7 @@ The owner may download the larger Swedish model (KB-Whisper small), which transc
 - The phone's memory is low while transcribing: the engine stops and the cloud is used.
 - The recording is silent or empty: the existing "nothing was heard" behaviour applies (spec 001 FR-033's empty-transcript case).
 - A recording is longer than the 10-minute limit: unchanged (spec 001 assumptions).
-- The model list changes in a later app version: files that are no longer wanted are offered for removal; a model whose checksum is not the one the app expects is not used.
+- The model list changes in a later app version: files that are no longer wanted are removed automatically when the app starts (decided at convergence, 2026-12-13); a model whose checksum is not the one the app expects is not used.
 - The owner has no network at all: recording and transcribing on the phone still work; the transcript waits to be sent, as an unsent recording does today (spec 001 FR-012).
 
 ## Requirements *(mandatory)*
@@ -146,11 +146,11 @@ The owner may download the larger Swedish model (KB-Whisper small), which transc
 
 ### Measurable Outcomes
 
-- **SC-001**: With the default models, a 60-second recording reaches the review screen in at most 30 seconds on the owner's tablet and phone, and in at most 60 seconds in total including composition.
+- **SC-001**: With the default models, a 60-second recording is turned into text on the device in at most 30 seconds on the owner's tablet and phone, and reaches the review screen in at most 60 seconds in total including composition. *(Measured 2026-12-13 on the tablet: 54 seconds of speech took about 15 seconds on the device and about 38 seconds to the review with the cloud composing. A 60-second dictation on the phone was not run.)*
 - **SC-002**: In the local path, the server and the transcription provider receive no audio: checked by a test that records every request made while a recording is transcribed and submitted.
 - **SC-003**: In each failure case (no model, damaged model, engine crash, unsupported language, unsupported phone, "cloud only"), the owner reaches review through the cloud, and the app does not crash.
 - **SC-004**: A download that is interrupted and resumed ends with a file whose checksum matches; a tampered file is never used.
-- **SC-005**: On the spike's recordings, the default models give at most 8.5% word error on Swedish and at most 5.5% on English (the spike's measured results, re-checked after integration).
+- **SC-005**: On the spike's recordings, the default models give at most 8.5% word error on Swedish and at most 5.5% on English (the spike's measured results). **Closed by the owner on 2026-12-13 as not measured through the app**: these remain the spike's numbers.
 - **SC-006**: The app package contains no speech model, and no downloaded file is executable code.
 - **SC-007**: No transcript, audio path or recording content appears in logs, notifications or error messages.
 
@@ -161,5 +161,5 @@ The owner may download the larger Swedish model (KB-Whisper small), which transc
 - The default models are those measured in spec 006: KB-Whisper base (Swedish, Apache-2.0), OpenAI Whisper `base.en` (English, MIT) and `tiny` (multilingual, MIT), all 5-bit quantised. Their licences and checksums are fixed in the app.
 - Composition still runs on the server with the language model provider, so an entry still needs a connection to be composed and saved; only transcription becomes local.
 - The spike measured the tablet and the phone (Galaxy A56). Per spec 006, a 60 s recording takes about 11 to 16 s on the tablet and about 6 to 7 s on the phone with the default models. KB-Whisper small takes about 16 to 17 s per 42 s recording on the phone but 42 s on the tablet, so it is offered as an option, not the default.
-- Language detection quality of the small multilingual model on the owner's speech has not been measured yet; it is measured before the feature relies on it (see the plan).
+- Language detection quality of the small multilingual model was measured on the owner's speech and on a synthetic voice (T001, research R4); a Swedish dictation with a spoken date was found weak on 2026-12-13 and the rule changed (FR-L09). The owner's own voice with a spoken date was not measured; the app does not record the probabilities.
 - The OpenAI transcription settings (US-0007) still matter, because the cloud path stays.

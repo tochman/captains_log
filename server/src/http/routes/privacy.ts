@@ -53,7 +53,7 @@ const VENDOR = [
     role: 'TRANSCRIPTION',
     provider: 'OpenAI (speech-to-text API)',
     receives:
-      'A recording, and nothing else, only when the device cannot turn it into text itself (no speech model downloaded, a failure, or another language). In the normal case the recording stays on your device.',
+      'A recording, and nothing else, only when the device cannot turn it into text itself (no speech model downloaded, a failure, or another language). In the normal case the recording stays on your device, and only the resulting text comes to the server.',
     purpose: 'Turning speech into text.',
     retention:
       'Governed by OpenAI’s API data terms and this account’s data-control settings, which are not yet confirmed. EU processing depends on an EU-region project.',

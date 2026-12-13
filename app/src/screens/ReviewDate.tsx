@@ -11,7 +11,7 @@ const dayBefore = (iso: string) => {
   return t.toISOString().slice(0, 10);
 };
 
-/** "Monday 14 October 2024": a calendar date in words, with the weekday, whatever the phone's own time zone. */
+/** "Monday 14 October 2024": a calendar date in words, with the weekday, whatever the device's own time zone. */
 export const longDate = (iso: string) => format.format(new Date(`${iso}T12:00:00Z`)).replace(',', '');
 
 /**

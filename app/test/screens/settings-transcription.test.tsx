@@ -23,7 +23,7 @@ const row = (name: string) => screen.getByRole('listitem', { name });
 describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => {
   it('says in words that the phone is being asked, then that it is not set up, with the size and what happens until then', async () => {
     await setup();
-    expect(screen.getByRole('status')).toHaveTextContent(/checking this phone/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/checking this device/i);
     expect(await screen.findByText(/not set up/i)).toBeInTheDocument();
     expect(screen.getByText(/about 147 MB/i)).toBeInTheDocument();
     expect(screen.getByText(/until then the cloud transcribes your recordings/i)).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => 
   it('downloads the default models with one button, shows progress and a Cancel, and ends Ready', async () => {
     const s = await setup();
     await userEvent.click(await screen.findByRole('button', { name: 'Download speech models' }));
-    await waitFor(() => expect(screen.getByText(/ready\. recordings are transcribed on this phone/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/ready\. recordings are transcribed on this device/i)).toBeInTheDocument());
     expect(s.engine.calls.filter((c) => c.kind === 'download').map((c) => c.id)).toEqual(['detect-tiny', 'sv-kb-base', 'en-base']);
     expect(screen.queryByRole('button', { name: 'Download speech models' })).toBeNull();
   });
@@ -85,7 +85,7 @@ describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => 
 
   it('removes a model the owner no longer wants, and the cloud is the fallback again', async () => {
     const s = await setup({ ready: ['detect-tiny', 'sv-kb-base', 'en-base'] });
-    expect(await screen.findByText(/ready\. recordings are transcribed on this phone/i)).toBeInTheDocument();
+    expect(await screen.findByText(/ready\. recordings are transcribed on this device/i)).toBeInTheDocument();
     await userEvent.click(within(row('English')).getByRole('button', { name: 'Remove English' }));
     await waitFor(() => expect(s.engine.states.get('en-base')).toEqual({ state: 'missing' }));
     expect(await screen.findByText(/not set up/i)).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => 
 
   it('explains, and offers nothing to download, on a phone that cannot run it', async () => {
     await setup({ supported: false });
-    expect(await screen.findByText(/not available on this phone/i)).toBeInTheDocument();
+    expect(await screen.findByText(/not available on this device/i)).toBeInTheDocument();
     expect(screen.getByText(/transcribed in the cloud/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Download speech models' })).toBeNull();
   });
@@ -130,7 +130,7 @@ describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => 
 });
 
 describe('Settings: Transcription, after convergence of spec 007', () => {
-  it('says why this phone cannot transcribe, for each reason the plugin gives', async () => {
+  it('says why this device cannot transcribe, for each reason the plugin gives', async () => {
     for (const [reason, words] of [['abi', /64-bit ARM processor/], ['api', /Android 8 or newer/], ['memory', /not have enough memory/]] as const) {
       const s = await setup({ supported: false, reason });
       expect(await screen.findByText(words)).toBeInTheDocument();

@@ -30,7 +30,7 @@ function setup(over: { held?: string[]; queued?: string[]; upload?: () => Promis
 }
 const row = (id: string) => screen.getByRole('listitem', { name: new RegExp(id.slice(0, 8)) });
 
-describe('recordings on this phone (FR-012a, FR-038, FR-039, T143)', () => {
+describe('recordings on this device (FR-012a, FR-038, FR-039, T143)', () => {
   it('shows nothing when there are none', () => {
     const { container } = setup({ held: [], queued: [] });
     expect(container).toBeEmptyDOMElement();
@@ -80,7 +80,7 @@ describe('recordings on this phone (FR-012a, FR-038, FR-039, T143)', () => {
   it('says when a recording is no longer on the phone', async () => {
     const s = setup({ load: async () => null });
     await userEvent.click(within(row(HELD)).getByRole('button', { name: 'Submit for transcription' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('no longer on this phone');
+    expect(await screen.findByRole('alert')).toHaveTextContent('no longer on this device');
     expect(s.api.uploadAudio).not.toHaveBeenCalled();
   });
 
@@ -88,7 +88,7 @@ describe('recordings on this phone (FR-012a, FR-038, FR-039, T143)', () => {
     const s = setup();
     await userEvent.click(within(row(HELD)).getByRole('button', { name: 'Discard…' }));
     const confirm = within(row(HELD)).getByRole('group', { name: 'Confirm discard' });
-    expect(confirm).toHaveTextContent('permanently deletes the recording on this phone');
+    expect(confirm).toHaveTextContent('permanently deletes the recording on this device');
     expect(s.local.deleteLocal).not.toHaveBeenCalled();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Keep it' }));
     expect(within(row(HELD)).queryByRole('group', { name: 'Confirm discard' })).toBeNull();
@@ -100,7 +100,7 @@ describe('recordings on this phone (FR-012a, FR-038, FR-039, T143)', () => {
   });
 });
 
-describe('recordings on this phone go through the same road as the Record screen (spec 007)', () => {
+describe('recordings on this device go through the same road as the Record screen (spec 007)', () => {
   function withDeliver(deliver: (id: string, audio: Blob) => Promise<unknown>, over: { held?: string[]; queued?: string[] } = {}) {
     const calls: string[] = [];
     const local = {
@@ -166,11 +166,11 @@ describe('what the phone is doing with a recording, in words (spec 007 FR-L05; c
     return { deliver, open, onUploaded, local };
   }
 
-  it('says "Transcribing on this phone" with its progress, then "Sending to the server", on the recording that is being worked on, and blocks a second tap', async () => {
+  it('says "Transcribing on this device" with its progress, then "Sending to the server", on the recording that is being worked on, and blocks a second tap', async () => {
     const s = withSteps();
     await userEvent.click(within(row(QUEUED)).getByRole('button', { name: 'Upload again' }));
     const line = await within(row(QUEUED)).findByRole('status');
-    await waitFor(() => expect(line).toHaveTextContent('Transcribing on this phone, 40%'));
+    await waitFor(() => expect(line).toHaveTextContent('Transcribing on this device, 40%'));
     expect(within(row(QUEUED)).getByRole('button', { name: 'Upload again' })).toBeDisabled();
     s.open();
     await waitFor(() => expect(s.onUploaded).toHaveBeenCalledWith(QUEUED, 'queued'));

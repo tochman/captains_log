@@ -16,7 +16,7 @@ function useStore<T>(subscribe: (cb: (v: T) => void) => () => void, get: () => T
   return value;
 }
 
-/** Settings › Transcription: the speech models on this phone, and how recordings are transcribed (spec 007). */
+/** Settings › Transcription: the speech models on this device, and how recordings are transcribed (spec 007). */
 export function SettingsTranscription({ manager, settings }: { manager: ModelManager; settings: SettingsStore }) {
   const state: ManagerState = useStore(manager.subscribe, manager.get);
   const prefs: TranscriptionSettings = useStore(settings.subscribe, settings.get);
@@ -27,11 +27,11 @@ export function SettingsTranscription({ manager, settings }: { manager: ModelMan
   const downloading = state.busy !== null;
 
   let summary: string;
-  if (!state.loaded) summary = 'Checking this phone…';
-  else if (!state.supported) summary = `Transcribing on this phone is not available on this phone. ${state.unsupportedReason ? `${UNSUPPORTED[state.unsupportedReason]} ` : ''}Your recordings are transcribed in the cloud.`;
-  else if (prefs.localTranscription === 'cloud-only') summary = 'Cloud only is on: recordings are uploaded to the transcription provider. Turn it off to transcribe on this phone.';
-  else if (allReady) summary = 'Ready. Recordings are transcribed on this phone, and only the text is sent on.';
-  else summary = `Not set up. Download the speech models (about ${mb(REQUIRED_BYTES)}) to transcribe on this phone. Until then the cloud transcribes your recordings.`;
+  if (!state.loaded) summary = 'Checking this device…';
+  else if (!state.supported) summary = `Transcribing on this device is not available on this device. ${state.unsupportedReason ? `${UNSUPPORTED[state.unsupportedReason]} ` : ''}Your recordings are transcribed in the cloud.`;
+  else if (prefs.localTranscription === 'cloud-only') summary = 'Cloud only is on: recordings are uploaded to the transcription provider. Turn it off to transcribe on this device.';
+  else if (allReady) summary = 'Ready. Recordings are transcribed on this device, and only the text is sent on.';
+  else summary = `Not set up. Download the speech models (about ${mb(REQUIRED_BYTES)}) to transcribe on this device. Until then the cloud transcribes your recordings.`;
 
   return (
     <Panel title="Transcription" icon="mic" className="cl-transcription">

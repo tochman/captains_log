@@ -16,7 +16,7 @@ type Local = {
 const message = (e: unknown) => (e instanceof Error && e.name === 'ApiError' ? e.message : 'Something went wrong. Please try again.');
 
 /**
- * Recordings that are on this phone and not yet with the server (FR-012, FR-012a, FR-038, FR-039):
+ * Recordings that are on this device and not yet with the server (FR-012, FR-012a, FR-038, FR-039):
  * stopped but not yet submitted, or queued after an upload that failed. Each can be played, sent
  * (again) or discarded, and a discard asks first. Nothing is uploaded without the owner's say-so
  * except the queue, which is retried when the app comes back to the front.
@@ -46,7 +46,7 @@ export function OnPhone({
   /** What the phone is doing with a recording right now, in words, by recording. */
   const [steps, setSteps] = useState<Record<string, string>>({});
   const showStep = (id: string, s: Step) =>
-    setSteps((all) => ({ ...all, [id]: s.name === 'uploading' ? 'Sending to the server' : `Transcribing on this phone${s.fraction !== undefined ? `, ${Math.round(s.fraction * 100)}%` : ''}` }));
+    setSteps((all) => ({ ...all, [id]: s.name === 'uploading' ? 'Sending to the server' : `Transcribing on this device${s.fraction !== undefined ? `, ${Math.round(s.fraction * 100)}%` : ''}` }));
 
   async function guard(fn: () => Promise<void>) {
     setError(null);
@@ -61,14 +61,14 @@ export function OnPhone({
     guard(async () => {
       const audio = await local.loadLocal(id);
       if (!audio) {
-        setError('This recording is no longer on this phone.');
+        setError('This recording is no longer on this device.');
         return onChanged();
       }
       if (from === 'held') await local.saveLocal(id, audio); // into the upload queue; the held copy goes
       if (deliver) {
         try {
           const result = (await deliver(id, audio, (s) => showStep(id, s))) as { via?: string } | undefined; // marks it received itself
-          if (result?.via === 'discarded') return onChanged(); // gone while the phone worked on it: nothing to open
+          if (result?.via === 'discarded') return onChanged(); // gone while the device worked on it: nothing to open
         } finally {
           setSteps((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id)));
         }
@@ -83,13 +83,13 @@ export function OnPhone({
   const rows = [...held.map((id) => ({ id, from: 'held' as const })), ...queued.map((id) => ({ id, from: 'queued' as const }))];
   if (!rows.length) return null;
   return (
-    <Panel title="Recordings on this phone" icon="mic" tone="attention">
+    <Panel title="Recordings on this device" icon="mic" tone="attention">
       {error && (
         <p role="alert" className="cl-error">
           {error}
         </p>
       )}
-      <ul aria-label="Recordings on this phone" className="cl-pending">
+      <ul aria-label="Recordings on this device" className="cl-pending">
         {rows.map(({ id, from }) => (
           <li key={id} className="cl-pending__item" aria-label={`Recording ${id.slice(0, 8)}`}>
             <div className="cl-pending__head">
@@ -109,7 +109,7 @@ export function OnPhone({
             </div>
             {confirming === id && (
               <div role="group" aria-label="Confirm discard" className="cl-confirm">
-                <p>This permanently deletes the recording on this phone.</p>
+                <p>This permanently deletes the recording on this device.</p>
                 <Button
                   variant="primary"
                   onClick={() =>

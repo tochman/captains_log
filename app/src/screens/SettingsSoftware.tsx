@@ -78,7 +78,7 @@ export function SettingsSoftware({
               <dt>Installed package SHA-256</dt>
               <dd>
                 {sum === 'working' && <span role="status">Working it out…</span>}
-                {sum === null && <span>It could not be worked out on this phone.</span>}
+                {sum === null && <span>It could not be worked out on this device.</span>}
                 {typeof sum === 'string' && sum !== 'working' && (
                   <>
                     <code>{sum}</code> <Button onClick={() => copyValue('checksum', sum)}>Copy checksum</Button>

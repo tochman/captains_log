@@ -85,7 +85,7 @@ describe('Settings > Software information (spec 008 US2; FR-S10 to FR-S15)', () 
     expect(await screen.findByText(/working it out/i)).toBeInTheDocument();
     expect(s.checksum).toHaveBeenCalledTimes(1);
     finish(null);
-    expect(await screen.findByText(/could not be worked out on this phone/i)).toBeInTheDocument();
+    expect(await screen.findByText(/could not be worked out on this device/i)).toBeInTheDocument();
     expect(screen.getByText('0.0.3-test')).toBeInTheDocument(); // the rest is still shown
   });
 

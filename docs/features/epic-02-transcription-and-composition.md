@@ -100,6 +100,6 @@
   - [x] The speech engine runs so that a crash in it cannot take the app down.
   - [x] Transcribing on the phone is shown in words with progress, survives the app being closed or the phone restarting, and processes one recording at a time.
   - [x] A 60-second recording reaches review within 30 seconds with the default models on the owner's tablet and phone; the spike's word error rates (Swedish 8.5% or less, English 5.5% or less) hold after integration.
-  - [x] The review labels the entry "Transcribed on this phone" or "Transcribed in the cloud"; the privacy information says what goes where in each path; the owner can switch to "cloud only".
+  - [x] The review labels the entry "Transcribed on this device" or "Transcribed in the cloud"; the privacy information says what goes where in each path; the owner can switch to "cloud only".
   - [x] The owner can download KB-Whisper small and choose it for Swedish.
 - **Dependencies:** US-0201, US-0204, US-0205, US-0505

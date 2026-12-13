@@ -7,7 +7,7 @@ import type { SettingsStore } from '../transcribe/settings';
 import { Button } from '../ui/Button';
 
 /**
- * Asked once after sign-in: download the speech models so recordings are transcribed on this phone. Nothing is
+ * Asked once after sign-in: download the speech models so recordings are transcribed on this device. Nothing is
  * downloaded until the owner taps Download; "Not now" is final, and Settings still has the button (spec 007 FR-L03).
  * After Download it stays, as a progress line with Cancel, until the models are there or the download stops, and says
  * plainly why it stopped (FR-L04): the owner is not left to find out in Settings.
@@ -70,9 +70,9 @@ export function TranscriptionOffer({ manager, settings, offer }: { manager: Mode
     setSeen(true);
   };
   return (
-    <section className="cl-notice" aria-label="Transcribe on this phone">
+    <section className="cl-notice" aria-label="Transcribe on this device">
       <p>
-        <strong>Transcribe on this phone.</strong> Download the speech models (about {Math.round(REQUIRED_BYTES / 1_000_000)} MB) and your recordings are turned into text here, so the audio never leaves your phone. Wi-Fi only, unless you allow mobile data in Settings.
+        <strong>Transcribe on this device.</strong> Download the speech models (about {Math.round(REQUIRED_BYTES / 1_000_000)} MB) and your recordings are turned into text here, so the audio never leaves your device. Wi-Fi only, unless you allow mobile data in Settings.
       </p>
       <div className="cl-actions">
         <Button

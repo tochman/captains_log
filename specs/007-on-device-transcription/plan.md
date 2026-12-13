@@ -10,7 +10,7 @@ Four parts:
 
 1. **Engine and plugin** (Android): `whisper.cpp` v1.9.6 with the spike's fixes (optimised native build, language and thread parameters, UTF-8-safe text), run in a **separate Android process** so a native crash cannot take the app down, behind a small Capacitor plugin: `status`, `download`, `cancel`, `remove`, `transcribe`. The engine decodes the app's recordings (webm/Opus, mp4/AAC).
 2. **Model manager** (app + plugin): a fixed catalogue (name, language role, URL on Hugging Face, size, SHA-256), resumable downloads with Wi-Fi-only default and a free-space check, verification before use, removal, and a Settings section.
-3. **Flow and fallback** (app): the submit step chooses local or cloud, shows "Transcribing on this phone", and falls back to the cloud on any failure, saying so. Language is decided by a small multilingual model, then Swedish, English or the cloud.
+3. **Flow and fallback** (app): the submit step chooses local or cloud, shows "Transcribing on this device", and falls back to the cloud on any failure, saying so. Language is decided by a small multilingual model, then Swedish, English or the cloud.
 4. **Server**: `PUT /api/items/{id}/transcript` (a transcript from the phone starts the entry at "waiting for composition", idempotent), a `transcribed_by` field on the entry (`PHONE` or `CLOUD`), updated privacy information. The OpenAI adapter and the audio path are unchanged.
 
 ## Technical Context

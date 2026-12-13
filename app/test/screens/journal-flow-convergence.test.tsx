@@ -50,7 +50,7 @@ describe('the flow, after convergence of spec 007', () => {
   it('says why the cloud was used when the server refused the text from the phone', async () => {
     setup({ deliver: async () => ({ via: 'cloud', reason: 'server-refused' }) });
     await submit();
-    expect(await screen.findByText(/server could not take the text from this phone, so the cloud transcribed it/i)).toBeInTheDocument();
+    expect(await screen.findByText(/server could not take the text from this device, so the cloud transcribed it/i)).toBeInTheDocument();
   });
 
   it('says why the cloud was used also when the entry is opened from another screen, from what was remembered, and forgets it once the entry is discarded', async () => {

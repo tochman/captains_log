@@ -49,7 +49,7 @@ const STATUS: Record<Phase['name'], [StatusState, string]> = {
   idle: ['idle', 'Ready to record'],
   recording: ['recording', 'Recording'],
   stopped: ['idle', 'Recording stopped'],
-  transcribing: ['processing', 'Transcribing on this phone'],
+  transcribing: ['processing', 'Transcribing on this device'],
   uploading: ['processing', 'Sending to the server'],
   processing: ['processing', 'Transcribing and composing'],
   silent: ['attention', 'Nothing was heard'],
@@ -63,11 +63,11 @@ const STATUS: Record<Phase['name'], [StatusState, string]> = {
  * own choices and missing models are just the label (spec 007 FR-L08). Never any journal text.
  */
 const CLOUD_NOTICE: Partial<Record<CloudReason, string>> = {
-  'engine-failed': 'The speech engine on this phone stopped, so the cloud transcribed it.',
-  'model-damaged': 'A speech model on this phone could not be used, so the cloud transcribed it. You can download it again in Settings.',
-  'low-memory': 'The phone ran low on memory, so the cloud transcribed it.',
-  language: 'The recording was in a language the phone does not handle, so the cloud transcribed it.',
-  'server-refused': 'The server could not take the text from this phone, so the cloud transcribed it.',
+  'engine-failed': 'The speech engine on this device stopped, so the cloud transcribed it.',
+  'model-damaged': 'A speech model on this device could not be used, so the cloud transcribed it. You can download it again in Settings.',
+  'low-memory': 'The device ran low on memory, so the cloud transcribed it.',
+  language: 'The recording was in a language this device does not handle, so the cloud transcribed it.',
+  'server-refused': 'The server could not take the text from this device, so the cloud transcribed it.',
 };
 
 /** What the Record screen did before the phone could transcribe: upload the recording and wait. */
@@ -314,7 +314,7 @@ export function JournalFlow({
         <ScreenTitle title="Review entry" />
         {alert}
         <StatusBadge state={state} label={label} />
-        <p className="cl-transcribed-by">{phase.review.transcribedBy === 'PHONE' ? 'Transcribed on this phone' : 'Transcribed in the cloud'}</p>
+        <p className="cl-transcribed-by">{phase.review.transcribedBy === 'PHONE' ? 'Transcribed on this device' : 'Transcribed in the cloud'}</p>
         {phase.review.transcribedBy === 'CLOUD' && cloudReason && CLOUD_NOTICE[cloudReason] && <p role="note" className="cl-notice-line">{CLOUD_NOTICE[cloudReason]}</p>}
         <ReviewDate state={phase.review.journalDate} chosen={chosenDate} onChoose={setChosenDate} />
         <Playback key={id} load={() => local.loadLocal(id)} />

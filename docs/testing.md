@@ -137,10 +137,10 @@ Checked by the suite (no network, models or journal data): the catalogue (sizes,
 | Check | Result |
 |---|---|
 | Offer shown after sign-in; Download | Run, works: three models downloaded with progress, each accepted only after its SHA-256 matched. |
-| Local transcription | Run: "Transcribing on this phone" shown, the engine process started, finished about 3.5 s after detection for a 16 s recording (detection about 2 s). No crash in the log. |
-| Kill the engine process mid-transcription (`adb shell am crash <pid>`) | Run, works: the app stayed up, the cloud transcribed, the review said "Transcribed in the cloud" and "The speech engine on this phone stopped, so the cloud transcribed it." |
-| Recording and transcript waiting when the server cannot take the text | Run: the live server did not yet have `PUT /api/items/{id}/transcript` (404), so the text was kept on the phone and the recording stayed in "Recordings on this phone". |
-| The same recording after the server was redeployed (same day) | Run, works: the queue sent the kept transcript when the app was opened, without transcribing again; the entry reached "Ready for review" labelled "Transcribed on this phone", with a composed draft and the original transcription. The test entry was then deleted. |
+| Local transcription | Run: "Transcribing on this device" shown, the engine process started, finished about 3.5 s after detection for a 16 s recording (detection about 2 s). No crash in the log. |
+| Kill the engine process mid-transcription (`adb shell am crash <pid>`) | Run, works: the app stayed up, the cloud transcribed, the review said "Transcribed in the cloud" and "The speech engine on this device stopped, so the cloud transcribed it." |
+| Recording and transcript waiting when the server cannot take the text | Run: the live server did not yet have `PUT /api/items/{id}/transcript` (404), so the text was kept on the phone and the recording stayed in "Recordings on this device". |
+| The same recording after the server was redeployed (same day) | Run, works: the queue sent the kept transcript when the app was opened, without transcribing again; the entry reached "Ready for review" labelled "Transcribed on this device", with a composed draft and the original transcription. The test entry was then deleted. |
 
 An error found by this check and fixed: the engine process ended itself after each request, which Android treats as a crash and answers with a restart, so a second, idle process was started each time. It no longer ends itself.
 

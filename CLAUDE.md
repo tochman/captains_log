@@ -14,14 +14,15 @@ Captain's Log is a private, voice-first personal journaling application. Its int
 
 The product should make journaling easier, not turn personal reflections into formal reports or generic AI-generated prose.
 
-Do not describe planned functionality as implemented. The repository is currently in the requirements and planning stage; verify the actual codebase before making claims about implementation status.
+Do not describe planned functionality as implemented. The product is built and in use: release v0.0.1 is tagged, and later stories are merged but not yet tagged. Status is recorded in the story headings of `docs/features/`, in `docs/releases/`, in `CHANGELOG.md` and in each spec's status line, but verify the actual code and tests before making claims about implementation status. What has and has not been checked on real devices is recorded in `docs/testing.md`; do not claim a device check that was not run.
 
 ## 2. Sources of truth and requirements
 
 Before implementing a feature or changing behaviour:
 
 - Read `README.md` for product purpose and architecture direction.
-- Read `docs/FEATURES.md` and the relevant epic and user story in `docs/features/`.
+- Read `docs/FEATURES.md` and the relevant epic and user story in `docs/features/`, and `docs/releases/` for what is planned together.
+- Read the spec for the feature if there is one (`specs/NNN-name/`: `spec.md`, `plan.md`, `research.md`, `tasks.md`) and the constitution in `.specify/memory/constitution.md`. Where a spec exists, it holds the detailed design and the task list; see section 14.
 - Treat acceptance criteria as the behavioural contract.
 - Check existing code, tests, documentation and open project conventions before choosing an implementation.
 - If requirements conflict, identify the conflict and propose a resolution rather than silently choosing one.
@@ -71,18 +72,16 @@ For each change:
 - If the repository is not yet configured for coverage, establish the configuration as part of the testing-tooling work before treating the requirement as satisfied.
 - If a threshold cannot reasonably be met during an intermediate step, report the exact gap and do not claim the work is complete or compliant.
 
-## 5. Test framework and tooling selection
+## 5. Test framework and tooling
 
-Do not introduce Jest, Vitest or another test framework until the actual application stack and existing dependencies have been inspected.
+The tooling is chosen and in place; do not replace it without a concrete benefit and a migration plan.
 
-- Prefer the test framework that best fits the selected framework and build tooling.
-- If the frontend uses Vite, evaluate Vitest first because of its Vite integration.
-- If the project already uses Jest successfully, do not replace it without a concrete benefit and an explicit migration plan.
-- Select backend test tools independently where the backend ecosystem requires them.
-- Choose coverage providers compatible with the selected test framework and configure the 85% thresholds above.
-- Keep test commands, setup, environment requirements and coverage reporting documented in the repository.
+- **Vitest** for the four npm workspaces (`shared`, `server`, `app`, `tools`), with the coverage provider and the 85% thresholds configured in each workspace and in `vitest.shared.ts`.
+- **JUnit** for pure native Android code (`cd app/android && ./gradlew :app:testDebugUnitTest`). Native plugin wiring that jsdom cannot test is checked by source-level tests in `app/test/android/`.
+- **ESLint, Prettier and TypeScript** for static checks.
+- Run from the repository root: `npm test`, `npm run coverage`, `npm run lint`, `npm run typecheck`. A single workspace: `npx vitest run --root server` (or `app`, `shared`, `tools`).
 
-Do not add a framework solely because it is familiar. Explain the choice briefly in the implementation notes or an architecture decision record when the choice has lasting consequences.
+Do not add another test framework or dependency without explaining the need and the maintenance and security implications. Record choices with lasting consequences in `docs/adr/`.
 
 ## 6. Product and data integrity principles
 
@@ -100,7 +99,7 @@ These principles take precedence over convenience or implementation shortcuts.
 ### User approval and command safety
 
 - A proposed journal entry must be reviewed and approved by the user before it is saved.
-- Voice commands in the MVP include creating an entry, adding a supplementary update, finding content, editing a selected paragraph and deleting a selected paragraph.
+- Voice commands in the MVP include creating an entry, adding a supplementary update, finding content, editing a selected paragraph and deleting a selected paragraph. Of these, creating an entry (including one for a past date, spec 009) exists; the rest are planned stories in EPIC-04.
 - Never guess which entry or paragraph a command refers to.
 - Resolve the target unambiguously and preview changes before editing or deleting.
 - Require explicit confirmation for destructive changes.
@@ -242,3 +241,36 @@ For new projects or substantial early-stage product discovery, concept developme
 Claude Code discovers project skills from the `.claude/skills/` directory. Invoke this skill when its purpose matches the task, and follow its conversational, iterative facilitation method. It supplements these repository-specific engineering instructions; it does not override accepted product requirements, security rules or user decisions.
 
 Do not run the full inception process for routine implementation tasks or small bug fixes. For those, follow the relevant requirements and the engineering workflow above.
+
+## 14. Spec-driven development with SpecKit
+
+The project uses [SpecKit](https://github.com/github/spec-kit). Non-trivial features go through spec, clarify, plan, tasks, analyze, implement and converge, using the skills in `.claude/skills/` (`speckit-specify`, `speckit-clarify`, `speckit-plan`, `speckit-tasks`, `speckit-analyze`, `speckit-checklist`, `speckit-implement`, `speckit-converge`, `speckit-constitution`). Templates and scripts are in `.specify/`. Each feature leaves its files in `specs/NNN-name/`.
+
+- The constitution (`.specify/memory/constitution.md`) is binding. Where it and this file differ, follow the stricter rule and report the difference.
+- Tasks are written tests first, and each task is checked off in `tasks.md` only when it is done. A task that was not run or not verified is not checked off; say so in the task and in `docs/testing.md`.
+- After implementing, run the converge step: compare the code with the spec, plan and tasks, and append any unbuilt work as new tasks instead of marking the spec done.
+- A spec's status line says what is true (for example "Implemented and converged"), and the story heading in the epic is updated to match, with the release it belongs to.
+- A small story may be done without a spec folder if it is tested first and the epic entry says how it was built; say so in the story.
+- When a story is done, update its epic heading and acceptance-criteria checkboxes, `docs/FEATURES.md`, the release plan in `docs/releases/`, `CHANGELOG.md` and, if a device was involved, `docs/testing.md`.
+
+## 15. Repository map
+
+- `app/`: the Android app (React and Vite packaged with Capacitor). Native plugins in `app/android/app/src/main/java/org/captainslog/app/`. Tests in `app/test/`.
+- `server/`: the Fastify service (journal, Google, pending items, providers, archive import). Tests in `server/test/`.
+- `shared/`: request and response schemas used by both sides.
+- `tools/`: the software bill of materials generator.
+- `deploy/`: server setup, the Docker and Caddy files, and `DEVICE-GUIDE.md` for building and installing the app.
+- `specs/`, `docs/`, `.specify/`: requirements, specs, decisions, test records and SpecKit files.
+- `third_party/whisper.cpp`: a git submodule (run `git submodule update --init`).
+
+User-visible text is English, and says "device" rather than "phone", since the app also runs on tablets. Documentation is English. Reply to the user in the language they write in.
+
+## 16. Real devices, the live server and GitHub
+
+- Device checks are done by driving the app with `adb`. Only one device is connected at a time.
+- Never enter a PIN or unlock the owner's device; ask the owner to unlock it. Restore any device setting you changed for a test (screen timeout, stay-awake, volume, "cloud only").
+- Never open, read, screenshot or quote the owner's real journal, its Google Docs or Drive contents. Test with invented text only, delete what a test created, and never approve an entry into the real journal without the owner's explicit consent. Screenshots that go into the repository must contain no journal text and no personal data.
+- Do not print secrets or the contents of `.env`. The release signing key lives outside the repository.
+- Build the installed APK from a clean, merged `main` when it is meant to be the owner's build, so that the software bill of materials (`app-release.cdx.json`, written beside the APK) says the tree was clean, and check the installed APK's SHA-256 against it (see `deploy/DEVICE-GUIDE.md`).
+- The live server is updated by the owner, not by the assistant. When a change needs the server updated, say so.
+- Every change goes through GitHub: a feature branch, a pull request, a merge commit, the branch deleted, then `main` updated locally. Do not push to `main` directly or rewrite published history.

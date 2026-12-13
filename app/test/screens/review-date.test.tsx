@@ -29,17 +29,18 @@ describe('the date an entry will be saved under (spec 009 FR-D03, FR-D12, FR-D15
     expect(within(region).getByText(/today/i)).toBeInTheDocument();
   });
 
-  it('shows a date that was heard, and says so', () => {
+  it('shows a date that was heard as the date, with no label: saying it is what put it there', () => {
     setup(heard);
     expect(screen.getByText('Monday 14 October 2024')).toBeInTheDocument();
-    expect(screen.getByText(/heard in the recording/i)).toBeInTheDocument();
+    expect(screen.queryByText(/heard/i)).toBeNull();
+    expect(screen.queryByText(/^today$/i)).toBeNull();
+    expect(screen.queryByText(/chosen by you/i)).toBeNull();
   });
 
   it('shows a date the owner chose, over the one that was heard, and says so', () => {
     setup(heard, '2024-10-15');
     expect(screen.getByText('Tuesday 15 October 2024')).toBeInTheDocument();
     expect(screen.getByText(/chosen by you/i)).toBeInTheDocument();
-    expect(screen.queryByText(/heard in the recording/i)).toBeNull();
   });
 
   it('has nothing to show for a server that does not know about dated entries', () => {

@@ -13,7 +13,7 @@ Expected: every row of contracts/spoken-date.md reads as stated; the planner wri
 
 ## By hand, server and app against the fake Google (`docs/testing.md` § Testing on a device)
 
-1. Submit a transcript (the phone path, `PUT /api/items/{id}/transcript`) starting "Create a journal entry for 14 October 2024." and an entry. Review shows 14 October 2024, "heard in the recording", the draft without the sentence, and the original transcription with it.
+1. Submit a transcript (the phone path, `PUT /api/items/{id}/transcript`) starting "Create a journal entry for 14 October 2024." and an entry. Review shows 14 October 2024 (with no label), the draft without the sentence, and the original transcription with it.
 2. Change the date to a date in an earlier year with no document. Approve. The fake journal has the new folder and document, the entry under the right heading.
 3. Submit one that starts "Create a journal entry for last Tuesday.". Review asks which Tuesday and offers two; Approve is disabled until one is chosen.
 4. Approve with no date sent (older client): saved under today.

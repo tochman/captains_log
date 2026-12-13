@@ -77,7 +77,7 @@ Refusal is the existing `STRUCTURE_AMBIGUOUS` (the entry needs attention, nothin
 
 `ReviewPayload.journalDate`: `{ today: 'YYYY-MM-DD', date: 'YYYY-MM-DD' | null, source: 'TODAY' | 'HEARD' | 'QUESTION', question?: string, candidates?: string[] }`. An older client ignores it (zod default); a newer client against an older server reads it as absent and shows today without a control (the approval then carries no date).
 
-The review shows the date in words (weekday, day, month, year; the app's locale formatting is English like the rest of the UI), the source in a line ("today", "heard in the recording"), a **Change date** button that reveals a date input (max = `today`, min = 2000-01-01) and, for a question, the question and the candidates as buttons. Approve is disabled while a question is open; the reason is stated beside it.
+The review shows the date in words (weekday, day, month, year; the app's locale formatting is English like the rest of the UI), a line for the source only when it is today's or chosen by the owner (a heard date carries no label), a **Change date** button that reveals a date input (max = `today`, min = 2000-01-01) and, for a question, the question and the candidates as buttons. Approve is disabled while a question is open; the reason is stated beside it.
 
 ## R9. Testing the planner without Google
 

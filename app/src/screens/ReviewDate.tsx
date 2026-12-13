@@ -23,7 +23,8 @@ export function ReviewDate({ state, chosen, onChoose }: { state: JournalDateStat
   const [picking, setPicking] = useState(false);
   if (!state) return null; // a server that does not know about dated entries: the entry is for today
   const date = chosen ?? state.date;
-  const source = chosen ? 'Chosen by you' : state.source === 'HEARD' ? 'Heard in the recording' : state.source === 'TODAY' ? 'Today' : null;
+  // A date that was heard needs no label: saying it is what put it there (owner, 2026-12-13).
+  const source = chosen ? 'Chosen by you' : state.source === 'TODAY' ? 'Today' : null;
   const asking = state.source === 'QUESTION' && !chosen;
   const yesterday = dayBefore(state.today);
 

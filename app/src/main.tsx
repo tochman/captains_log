@@ -141,6 +141,7 @@ function Record() {
       deliver={deliver}
       cloudReasons={cloudReasons}
       openAppSettings={openAppSettings}
+      openLink={openLink}
       onItemsChanged={() => void reminders.refresh()}
       onLocalChanged={() => void unsent.refresh()}
     />

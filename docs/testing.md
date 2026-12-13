@@ -179,6 +179,14 @@ Release build `26b12ea5` (built from the branch before it was merged, so its sof
 
 **Screenshots in the README** were taken on this phone with invented, spoken text (a Mac voice read it into the microphone). The entry was never approved; it and the test recordings were deleted afterwards, and the owner's name was covered in the images.
 
+## Saved means found (spec 001 FR-028, 2026-12-13)
+
+**Owner report:** an entry added to a day that already had one (a date in March 2026) was reported as saved by the app, and the owner could not find the text in any document. Pending was empty. The owner's document was not opened by me.
+
+**What I could and could not establish.** Against the fake store and against Google's real response recorded in T092, adding to a day that already has an entry puts the new entry under that day's one heading, after the earlier entries; that is tested. **The cause of the owner's case is not found.** What the code did lack was any look at the document after the write: Google's "done" alone made the entry "saved". It now reads the document back and checks the entry (see tasks T165 to T167), and the app says which day and offers the document.
+
+**Checked:** server 701, app 539 and shared 12 tests; the check also runs against Google's real recorded response. **Not run:** anything against a real Google document, on a device, with the owner's server. T168 in spec 001's tasks stays open until the owner has updated the server and app and tried again. The server must be updated for the check to take effect.
+
 ## Software bill of materials (spec 008, US-0606)
 
 Checked by the suite (new workspace `tools`, 65 tests, and `app/test/software`, `settings-software.test.tsx`): the build's identity (version name and code from `build.gradle`, UTC time, revision, clean or not, unknown without history); each source (Android libraries from the Gradle output with the local Capacitor projects mapped to their npm packages, the bundled web libraries, the engine, the fonts, the models, which must equal `app/src/transcribe/catalogue.ts`); the merge; the CycloneDX 1.6 document against the schema in strict mode, and every required item refused by name when missing (version name and code, UTC time, revision, empty or incomplete component list, build or test tools listed as included, a missing or wrong APK checksum, a checksum already inside the app); a planted-secret test and a check that the generator never reads the environment, the signing file, `.env` or server data; the Vite plugin that lists bundled packages; the reader and the Settings section in every state (closed, reading, ready, not available, checksum unavailable, copy and copy failure, axe, no network, no logging); the `BuildInfo` plugin's registration.

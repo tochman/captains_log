@@ -1,4 +1,5 @@
-import { ProviderError, RevisionConflict } from '../errors';
+import { ProviderError, RevisionConflict, SaveNotConfirmed } from '../errors';
+import { verifyEntry } from './verify-entry';
 import type { JournalStore } from './store';
 import { parseStructure } from './structure';
 import { planInsert } from './insertion-planner';
@@ -7,6 +8,10 @@ import { saveDateFor } from './target';
 import type { RevisionTrust } from './revision-trust';
 
 const MAX_REPLANS = 3; // research.md §R3
+
+function confirm(v: ReturnType<typeof verifyEntry>) {
+  if (!v.ok) throw new SaveNotConfirmed(v.reason);
+}
 
 /**
  * Read → reconcile → plan → write pinned to the read revision (FR-021, FR-027, FR-036).
@@ -43,7 +48,8 @@ export async function saveEntry(
     // Before every write (FR-040). A re-plan after our own conflict compares against the same trust.
     await o.trust.check(store, o.documentId, trusted, doc.revisionId);
     const reconciled = doc.namedRanges.includes(`cl-op-${o.operationId}`);
-    if (!reconciled) {
+    if (reconciled) confirm(verifyEntry(doc, o)); // an earlier attempt landed: it still has to be there
+    else {
       const plan = planInsert(parseStructure(doc.body), { saveDate: o.saveDate, text: o.text, operationId: o.operationId, mode, chip: manifest.conventions.markerChip });
       try {
         ({ revisionId } = await store.applyInsert(o.documentId, doc.revisionId, plan));
@@ -54,6 +60,8 @@ export async function saveEntry(
         }
         throw e;
       }
+      // Google's "done" is not proof: read the document again and look for the entry before it counts as saved.
+      confirm(verifyEntry(await store.readDocument(o.documentId), o));
     }
     await saveManifest(store, o.rootFolderId, { ...withTrustedRevision(manifest, o.documentId, revisionId), updatedAt: new Date().toISOString() });
     return { revisionId, reconciled };

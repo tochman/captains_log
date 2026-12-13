@@ -8,7 +8,7 @@ import { Panel } from '../ui/Panel';
 import { Playback } from '../ui/Playback';
 import { ScreenTitle } from '../ui/ScreenTitle';
 import { StatusBadge, type StatusState } from '../ui/StatusBadge';
-import { ReviewDate } from './ReviewDate';
+import { ReviewDate, longDate } from './ReviewDate';
 import type { Delivery, Step } from '../transcribe/deliver';
 import type { CloudReason } from '../transcribe/types';
 
@@ -25,7 +25,7 @@ export type Local = {
 };
 
 type Phase =
-  | { name: 'idle'; saved?: boolean }
+  | { name: 'idle'; saved?: boolean; /** Where the server says it went: the day, and the month's document. */ savedUnder?: { date: string; documentUrl: string } }
   | { name: 'recording' }
   | { name: 'stopped'; rec: Recording; note?: string }
   | { name: 'transcribing'; id: string; fraction?: number }
@@ -105,6 +105,7 @@ export function JournalFlow({
   deliver,
   cloudReasons,
   openAppSettings,
+  openLink,
   onItemsChanged,
   onLocalChanged,
 }: {
@@ -120,6 +121,8 @@ export function JournalFlow({
   cloudReasons?: { get: (id: string) => CloudReason | undefined; clear: (id: string) => void };
   /** Opens this app's page in the system settings (Android); not offered where it is not given. */
   openAppSettings?: () => Promise<void>;
+  /** Opens a link outside the app (the month's Google Doc after a save); the button is not offered where it is not given. */
+  openLink?: (url: string) => void | Promise<unknown>;
   /** An entry stopped being pending (saved or discarded): the device reminders for it must go (FR-034). */
   onItemsChanged?: () => void;
   /** Recordings on the phone changed (held, queued, received, deleted): counts and lists need a refresh. */
@@ -272,10 +275,10 @@ export function JournalFlow({
       await local.deleteLocal(id); // Google Docs confirmed: the phone copy is no longer needed
       cloudReasons?.clear(id);
       onItemsChanged?.();
-      return setPhase({ name: 'idle', saved: true });
+      return setPhase({ name: 'idle', saved: true, ...(s.savedUnder ? { savedUnder: s.savedUnder } : {}) });
     }
     setPhase({ name: 'idle' });
-    setError(NEEDS_ACTION);
+    setError(s.lastFailure ? `${FAILURE_MESSAGES[s.lastFailure]} ${NEEDS_ACTION}` : NEEDS_ACTION);
   }
 
   /** The date to send with the approval: the owner's choice, else the date heard; today's is left to the server. */
@@ -405,6 +408,20 @@ export function JournalFlow({
         )}
         {alert}
         {settingsAction}
+        {phase.name === 'idle' && phase.saved && phase.savedUnder && (
+          <div className="cl-saved-under">
+            <p>Saved under {longDate(phase.savedUnder.date)}</p>
+            {openLink && (
+              <Button
+                onClick={() =>
+                  void Promise.resolve(openLink(phase.savedUnder!.documentUrl)).catch(() => setError('Could not open the document. Please try again.'))
+                }
+              >
+                Open the document
+              </Button>
+            )}
+          </div>
+        )}
 
         {phase.name === 'idle' && (
           <button type="button" className="cl-record" onClick={start}>

@@ -17,10 +17,17 @@ export interface InsertPlan {
   operationRange: { name: string; fromBlock: number; toBlock: number };
 }
 
+export interface NamedRangeSpan {
+  startIndex: number;
+  endIndex: number;
+}
+
 export interface ReadDocument {
   revisionId: string;
   body: DocsBody;
   namedRanges: string[];
+  /** Where each named range is now, as Docs reports it (it follows the text when the document is edited). */
+  namedRangeSpans: Record<string, NamedRangeSpan[]>;
 }
 
 /** Port over Google Drive + Docs (contracts/provider-ports.md § JournalStore). Errors: ProviderError | RevisionConflict. */

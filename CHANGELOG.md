@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- An entry is reported as saved only after the journal document has been read back and the entry found in it, as approved, under the day it was saved for. Before, Google answering "done" was enough. If it cannot be confirmed, the entry stays in Pending with "review the document" and the reason is logged as a code. After a save the app says which day it was saved under and offers to open that month's document. Needs the server and the app both updated; an older server still says only "Saved to your journal". (An owner report: an entry added to a day that already had one was reported saved and could not be found. The cause is not known; this makes that visible instead of silent.)
+
 ### Changed
 
 - The screen stays on while a recording is in progress and is released as soon as it ends, however it ends (US-0607). The recording state is easier to see: a solid red stop symbol and a blinking red dot beside the time.

@@ -59,6 +59,7 @@ export function JournalScreen(d: {
           local={d.local}
           resumeId={openId}
           cloudReasons={d.cloudReasons}
+          openLink={d.openLink}
           onItemsChanged={d.onItemsChanged}
           onLocalChanged={d.onLocalChanged}
         />

@@ -62,7 +62,7 @@ description: "Task list for on-device transcription with the cloud as fallback"
 - [x] T020 The `:whisper` service in its own process, with a bound interface; a crash rejects the call and the service restarts on the next one
 - [x] T021 The `Transcribe` plugin per contracts/plugin.md: `status`, `download` (Range resume, SHA-256, free space, Wi-Fi only), `cancel`, `remove`, `detectLanguage`, `transcribe` (MediaCodec decode to 16 kHz), events; path restriction; no logging of text or paths
 - [x] T022 JS binding and wiring in `app/src/main.tsx`; on a non-native platform the engine is absent and the cloud is used
-- [ ] T023 Build, install on the tablet and the phone, and run the device checks in quickstart.md; record what was and was not run in `docs/testing.md` (V-device list)
+- [x] T023 (DONE 2026-12-13: phone 2026-12-12, tablet 2026-12-13, the new build checked on the tablet after the older models were verified once; see docs/testing.md) Build, install on the tablet and the phone, and run the device checks in quickstart.md; record what was and was not run in `docs/testing.md` (V-device list)
 
 **Checkpoint**: the real engine runs behind the tested flow.
 

@@ -1,6 +1,6 @@
 # Results: On-device transcription spike
 
-**Status**: measured 2026-12-12 on one device. **Recommendation: conditional** (see the end). Nothing here is part of the product; the spike code is in `spikes/whisper-android/`.
+**Status**: measured 2026-12-12 on two devices. The assistant's recommendation was **conditional** (see the end); **the owner decided "go"** the same day, and it was built as [spec 007](../007-on-device-transcription/spec.md). Nothing here is part of the product; the spike code is in `spikes/whisper-android/`. The notes below marked *Later* were added at convergence, 2026-12-13.
 
 All text and audio are fictional. The deciding set is the owner reading the fictional scripts aloud into the tablet, recorded in Chrome with the same settings the app uses (`getUserMedia({audio: true})`, default `MediaRecorder`, `audio/webm;codecs=opus`). A clean text-to-speech set (macOS voices Alva and Daniel) is reported as a baseline only: it flatters every model.
 
@@ -67,18 +67,23 @@ On the clean text-to-speech set (secondary) the ranking is the same: Swedish clo
 
 - Models (5-bit): tiny 30 to 32 MB, base 55 to 60 MB, small 175 to 190 MB. All within the 250 MB limit.
 - Native libraries: about 33 MB for `arm64-v8a` in the unoptimised-for-size debug build (six `.so` files); a release build with stripping would be smaller (not measured).
+- *Later (2026-12-13), measured on the real build*: the release APK holds the native libraries for `arm64-v8a` only, **4.5 MB** uncompressed in all (six `.so` files, of which `libwhisper` is 0.4 MB), and the whole APK is **8.0 MB**; the 33 MB above was the debug build. The models are not in the APK: they are downloaded after installation (spec 007).
 - A Swedish model and an English model together (KB base + base.en, or KB small + tiny.en) would be about 115 to 220 MB. Delivery would be a download on first use with a hash check, or bundled in the app; not decided.
 
 ## Q5 Audio path
 
-- The recordings the app makes (`audio/webm` Opus, `audio/mp4` AAC) decode on the device with `MediaExtractor` and `MediaCodec`: about 2.6 to 2.8 s for 40 s of Opus, about 2 s for AAC, 12 s for 3.4 minutes. Resampling to 16 kHz uses a simple box filter.
+- The recordings the app makes (`audio/webm` Opus, `audio/mp4` AAC) decode on the device with `MediaExtractor` and `MediaCodec`: about 2.6 to 2.8 s for 40 s of Opus, about 2 s for AAC, 12 s for 3.4 minutes. Resampling to 16 kHz uses a simple box filter. *Later*: the product decodes in a stream, so a long recording is never held at its own rate (`MonoResampler`, spec 007 T045, with JUnit tests against the whole-array version).
 - WER from `webm` and `m4a` was within about 2 points of the lossless `wav` of the same recording.
 
-## Q6 Integration (not built)
+## Q6 Integration (not built in the spike)
+
+*Later*: the plugin was built and checked on both devices in spec 007 (`TranscribePlugin`, run in a separate process so that a crash does not take the app down). The paragraph below is the estimate made in the spike.
 
 A Capacitor plugin was **not** built in this spike; this is an estimate. The harness already has the two parts a plugin would call (`AudioDecoder` and `WhisperContext`), the app already has one small local plugin (`AppSettings`) as a pattern, and the work is: the NDK and CMake in the app's Gradle build for `arm64-v8a`, a plugin method that takes an audio file and a language and returns text on a worker thread, passing large audio by file path instead of through the JSON bridge, and model download and checking. I would expect a few days of work plus a change to the build. Not verified.
 
 ## Not verified
+
+*Where it stands after spec 007 (2026-12-13):* the phone was measured (below); the plugin was built (Q6); the dropped "eh" and "um" and a transcript through the composer were checked end to end only by use; **still not measured**: battery drain, a five-minute recording by the owner, a noisy room, the licence of the KBLab training data, and the production `TRANSCRIBE_MODEL` against the baseline. The word error rate **through the app** (spec 007 SC-005) was closed by the owner as not measured, so this spike's numbers remain the only ones. **Language detection was not a question of this spike** (the language was fixed to `sv` or `en`); it is measured in spec 007 research R4, which was amended on 2026-12-13 after a Swedish dictation with a spoken date was taken for English.
 
 - **Only the tablet was measured**, and only one speaker (the owner), in nine short recordings: about 175 Swedish and 165 English words in all. One wrong word on the 42 s recording moves its WER by 0.8 points, so differences of about 3 points are within the noise.
 - The phone (A56, a faster processor) was not measured. It may run KB small near the speed limit; that is a guess.

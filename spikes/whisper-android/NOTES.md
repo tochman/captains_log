@@ -37,6 +37,8 @@ The KB models are Swedish fine-tunes of Whisper (trained on Swedish only; not sc
 
 ## How to reproduce
 
+The patch applies cleanly to `whisper.cpp` at `v1.9.6` (checked with `git apply --check`, 2026-12-13). The repository's own `third_party/whisper.cpp` submodule is at that same commit, but apply the patch to a **separate clone**, as below, and not to the submodule, which the app's build uses unmodified.
+
 ```sh
 export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 cd ~/Projects/whispercpp-spike/whisper.cpp && git apply <repo>/spikes/whisper-android/whisper-android-spike.patch

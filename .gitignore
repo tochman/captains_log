@@ -18,3 +18,7 @@ app/android/.gradle/
 app/android/local.properties
 # local Thadeus session data
 .thadeus/journal/
+
+# Python bytecode (the spike's recording page server)
+__pycache__/
+*.pyc

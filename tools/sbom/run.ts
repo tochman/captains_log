@@ -7,6 +7,8 @@ import { androidItems, type NpmInfo } from './sources/android';
 import { modelItems } from './sources/models';
 import { nativeItems } from './sources/native';
 import { webItems, type BundledPackage } from './sources/web';
+import { verifyApk } from './apk-check';
+import { readZip } from './zip';
 
 /** Everything the generator touches outside itself. It has no other way to read the machine (spec 008 FR-S08, R8). */
 export interface Deps {
@@ -21,7 +23,7 @@ export interface Deps {
 
 const USAGE = `usage:
   generate build-info --repo <root> --gradle <build.gradle> --signed <true|false> --out <file>
-  generate embedded   --repo <root> (--build-info <file> | --gradle <build.gradle> --signed <true|false>) --android-bom <file> --web <file> --out <file>
+  generate embedded   --repo <root> (--build-info <file> | --gradle <build.gradle> --signed <true|false>) --android-bom <file> --web <file> --ndk <version> --out <file>
   generate final      --embedded <file> --apk <file> --out <file>`;
 
 function options(argv: string[]): Record<string, string> {
@@ -40,7 +42,7 @@ function buildInfoFrom(o: Record<string, string>, d: Deps): BuildInfo {
   return readBuildInfo({ gradleText: d.read(need(o, 'gradle')), signed: need(o, 'signed') === 'true', now: d.now, git: (args) => d.git(args, need(o, 'repo')) });
 }
 
-function engineItems(repo: string, d: Deps) {
+function engineItems(repo: string, d: Deps, ndkVersion: string) {
   const dir = `${repo}/third_party/whisper.cpp`;
   const head = d.git(['rev-parse', 'HEAD'], dir);
   const commit = head && /^[0-9a-f]{40}$/.test(head) ? head : null;
@@ -53,7 +55,7 @@ function engineItems(repo: string, d: Deps) {
   };
   const licenseText = d.read(`${dir}/LICENSE`);
   if (!/^MIT License/.test(licenseText)) throw new Error('third_party/whisper.cpp/LICENSE is not the MIT licence this file declares');
-  return nativeItems({ whisperVersion: version(d.read(`${dir}/CMakeLists.txt`), 'WHISPER'), whisperCommit: commit, ggmlVersion: version(d.read(`${dir}/ggml/CMakeLists.txt`), 'GGML'), license: 'MIT' });
+  return nativeItems({ whisperVersion: version(d.read(`${dir}/CMakeLists.txt`), 'WHISPER'), whisperCommit: commit, ggmlVersion: version(d.read(`${dir}/ggml/CMakeLists.txt`), 'GGML'), license: 'MIT', ndkVersion });
 }
 
 async function embedded(o: Record<string, string>, d: Deps): Promise<number> {
@@ -71,9 +73,10 @@ async function embedded(o: Record<string, string>, d: Deps): Promise<number> {
     }
     return null;
   };
-  const bundled: BundledPackage[] = JSON.parse(d.read(need(o, 'web')));
-  const items = mergeItems([...androidItems(JSON.parse(d.read(need(o, 'android-bom'))), npm), ...webItems(bundled), ...engineItems(repo, d), ...modelItems(CATALOGUE)]);
-  const { json, unknownLicences } = buildBom(info, items);
+  const web = JSON.parse(d.read(need(o, 'web'))) as { bundle?: string[]; packages?: BundledPackage[] };
+  if (!web.bundle?.length || !web.packages) throw new Error('the web list is not in the expected form: run the web build first (`npm run android -w app`)');
+  const items = mergeItems([...androidItems(JSON.parse(d.read(need(o, 'android-bom'))), npm), ...webItems(web.packages), ...engineItems(repo, d, need(o, 'ndk')), ...modelItems(CATALOGUE)]);
+  const { json, unknownLicences } = buildBom(info, items, web.bundle);
   const failures: Failure[] = [...(await validateSchema(json)).map((detail) => ({ check: 'schema', detail })), ...verifyBom(json, { info, mode: 'embedded', modelCount: CATALOGUE.length })];
   return finish(failures, d, () => {
     d.write(need(o, 'out'), json);
@@ -99,9 +102,15 @@ async function final(o: Record<string, string>, d: Deps): Promise<number> {
     signed: props['captainslog:signed'] === 'true',
     warnings: [],
   };
-  const sha = createHash('sha256').update(d.readBytes(need(o, 'apk'))).digest('hex');
+  const apkBytes = d.readBytes(need(o, 'apk'));
+  const sha = createHash('sha256').update(apkBytes).digest('hex');
   const json = finalizeBom(embeddedJson, sha);
-  const failures: Failure[] = [...(await validateSchema(embeddedJson)).map((detail) => ({ check: 'schema (embedded)', detail })), ...(await validateSchema(json)).map((detail) => ({ check: 'schema', detail })), ...verifyBom(json, { info, mode: 'final', apkSha256: sha, modelCount: CATALOGUE.length })];
+  const failures: Failure[] = [
+    ...(await validateSchema(embeddedJson)).map((detail) => ({ check: 'schema (embedded)', detail })),
+    ...(await validateSchema(json)).map((detail) => ({ check: 'schema', detail })),
+    ...verifyBom(json, { info, mode: 'final', apkSha256: sha, modelCount: CATALOGUE.length }),
+    ...verifyApk(readZip(apkBytes), doc, embeddedJson),
+  ];
   return finish(failures, d, () => {
     d.write(out, json);
     d.log(`software bill of materials written, APK SHA-256 ${sha}`);

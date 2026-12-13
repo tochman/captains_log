@@ -104,13 +104,16 @@ def sbomBuild = layout.buildDirectory.dir('sbom').get().asFile
 def sbomAssets = new File(sbomBuild, 'assets')
 def sbomTool = { List<String> args -> [new File(repoRoot, 'node_modules/.bin/tsx').path, new File(repoRoot, 'tools/sbom/main.ts').path] + args }
 
+// Whether a release build was asked for: only then is the file about a package signed with the release key.
+def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+
 def sbomBuildInfo = tasks.register('sbomBuildInfo', Exec) {
     // Once per build: the version, the UTC time and the revision, shared by both documents.
     outputs.upToDateWhen { false }
     // A file from an earlier build must never be mistaken for this build's, if this one fails before it writes its own.
     doFirst { delete fileTree(layout.buildDirectory.dir('outputs/apk')) { include '**/*.cdx.json' } }
     workingDir repoRoot
-    commandLine sbomTool(['build-info', '--repo', repoRoot.path, '--gradle', file('build.gradle').path, '--signed', signing.storeFile ? 'true' : 'false', '--out', new File(sbomBuild, 'build-info.json').path])
+    commandLine sbomTool(['build-info', '--repo', repoRoot.path, '--gradle', file('build.gradle').path, '--signed', (signing.storeFile && releaseRequested) ? 'true' : 'false', '--out', new File(sbomBuild, 'build-info.json').path])
 }
 
 def sbomEmbedded = tasks.register('sbomEmbedded', Exec) {
@@ -120,7 +123,7 @@ def sbomEmbedded = tasks.register('sbomEmbedded', Exec) {
     // The copy goes into the app's web assets, served from the app's own origin: /sbom.json.
     commandLine sbomTool(['embedded', '--repo', repoRoot.path, '--build-info', new File(sbomBuild, 'build-info.json').path,
         '--android-bom', layout.buildDirectory.file('reports/cyclonedx-direct/bom.json').get().asFile.path,
-        '--web', new File(repoRoot, 'app/build/sbom-web.json').path, '--out', new File(sbomAssets, 'public/sbom.json').path])
+        '--web', new File(repoRoot, 'app/build/sbom-web.json').path, '--ndk', android.ndkVersion, '--out', new File(sbomAssets, 'public/sbom.json').path])
     doFirst { delete new File(sbomAssets, 'public/sbom.json') }
 }
 

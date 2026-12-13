@@ -36,6 +36,8 @@ export function sampleBom(o: { treeClean?: 'true' | 'false' | null } = {}) {
       comp({ group: '@capacitor', name: 'app', version: '8.1.2', purl: 'pkg:npm/%40capacitor/app@8.1.2', licence: 'MIT', source: 'android,web' }),
       comp({ name: 'react', version: '19.3.1', purl: 'pkg:npm/react@19.3.1', licence: 'MIT', source: 'web' }),
       comp({ name: 'odd', version: '1.0.0', purl: 'pkg:npm/odd@1.0.0', source: 'web' }),
+      { ...comp({ name: 'twice', version: '2.0.0', purl: 'pkg:npm/twice@2.0.0', source: 'web' }), licenses: [{ license: { id: 'MIT' } }, { license: { name: 'Eclipse Public License' } }] },
+      { ...comp({ group: 'android-ndk', name: 'libomp', version: '29', purl: 'pkg:generic/android-ndk/libomp@29', source: 'native' }), licenses: [{ expression: 'Apache-2.0 WITH LLVM-exception' }] },
       comp({ name: 'whisper.cpp', version: '1.9.6', purl: 'pkg:generic/whisper.cpp@1.9.6', licence: 'MIT', source: 'native' }),
       comp({ group: '@fontsource', name: 'antonio', version: '5.3.1', purl: 'pkg:npm/%40fontsource/antonio@5.3.1', licence: 'OFL-1.1', source: 'font' }),
       comp({

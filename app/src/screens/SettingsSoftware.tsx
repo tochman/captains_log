@@ -96,7 +96,7 @@ export function SettingsSoftware({
               <div role="region" aria-label={`${g.title} components`} tabIndex={0} className="cl-software__scroll">
                 <ul>
                   {g.rows.map((r) => (
-                    <li key={r.identifier || r.name} aria-label={`${r.name} ${r.version}`}>
+                    <li key={r.identifier || r.name}>
                       <div>
                         <strong>{r.name}</strong> {r.version} · {r.licence}
                         {r.also && <span> · also in {r.also}</span>}

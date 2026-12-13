@@ -31,7 +31,9 @@ export function sbomWebPlugin(o: { out: string; readJson: (packageDir: string) =
     name: 'captains-log-sbom-web',
     generateBundle(_options: unknown, bundle: Record<string, { type: string; modules?: Record<string, unknown> }>) {
       const ids = Object.values(bundle).flatMap((c) => (c.type === 'chunk' ? Object.keys(c.modules ?? {}) : []));
-      o.write(o.out, `${JSON.stringify(packagesFromModules(ids, o.readJson), null, 2)}\n`);
+      // The files the packages came from, so the build can check that the package holds exactly this bundle.
+      const files = Object.entries(bundle).filter(([name, c]) => c.type === 'chunk' && name.endsWith('.js')).map(([name]) => name).sort();
+      o.write(o.out, `${JSON.stringify({ bundle: files, packages: packagesFromModules(ids, o.readJson) }, null, 2)}\n`);
     },
   };
 }

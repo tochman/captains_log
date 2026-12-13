@@ -46,6 +46,8 @@ describe('the Vite plugin', () => {
       'c.css': { type: 'asset' },
     };
     (plugin.generateBundle as (o: unknown, b: unknown) => void)({}, bundle);
-    expect(JSON.parse(written['/b/sbom-web.json']!).map((p: { name: string }) => p.name)).toEqual(['@capacitor/app', 'react']);
+    const out = JSON.parse(written['/b/sbom-web.json']!);
+    expect(out.packages.map((p: { name: string }) => p.name)).toEqual(['@capacitor/app', 'react']);
+    expect(out.bundle).toEqual(['a.js', 'b.js']); // the chunks, not the assets
   });
 });

@@ -16,6 +16,7 @@ function setup(over: { read?: () => Promise<typeof info | null>; checksum?: () =
   const view = render(<SettingsSoftware read={read} checksum={checksum} copy={copy} />);
   return { read, checksum, copy, view };
 }
+const row = (name: string) => screen.getByText(name, { selector: 'strong' }).closest('li')!;
 const open = async () => userEvent.click(screen.getByRole('button', { name: 'Show software information' }));
 
 afterEach(() => vi.restoreAllMocks());
@@ -60,12 +61,12 @@ describe('Settings > Software information (spec 008 US2; FR-S10 to FR-S15)', () 
     for (const title of ['Android libraries', 'Web libraries', 'Speech engine', 'Fonts', 'Downloadable speech models']) {
       expect(await screen.findByRole('heading', { name: new RegExp(title) })).toBeInTheDocument();
     }
-    const react = screen.getByRole('listitem', { name: /^react 19\.3\.1/ });
+    const react = row('react');
     expect(within(react).getByText('pkg:npm/react@19.3.1')).toBeInTheDocument();
     expect(within(react).getByText(/MIT/)).toBeInTheDocument();
-    expect(within(screen.getByRole('listitem', { name: /^odd 1\.0\.0/ })).getByText(/unknown/)).toBeInTheDocument();
-    expect(within(screen.getByRole('listitem', { name: /^@capacitor\/app/ })).getByText(/also in web/i)).toBeInTheDocument();
-    expect(within(screen.getByRole('listitem', { name: /kb-whisper-base/ })).getByText(/not installed with the app/i)).toBeInTheDocument();
+    expect(within(row('odd')).getByText(/unknown/)).toBeInTheDocument();
+    expect(within(row('@capacitor/app')).getByText(/also in web/i)).toBeInTheDocument();
+    expect(within(row('KBLab/kb-whisper-base/ggml-model-q5_0.bin')).getByText(/not installed with the app/i)).toBeInTheDocument();
   });
 
   it('keeps a long list scrollable, and reachable from the keyboard', async () => {

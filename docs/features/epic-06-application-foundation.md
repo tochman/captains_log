@@ -8,7 +8,7 @@
 
 **Stories:** US-0601, US-0602, US-0603, US-0604, US-0605, US-0606, US-0607
 
-**Status (2026-12-12):** ✅ US-0601 released in v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. ✅ US-0605 released in v0.0.1. ✅ US-0606 done, for v0.0.3. 📋 US-0607 planned.
+**Status (2026-12-12):** ✅ US-0601 released in v0.0.1. ✅ US-0602 released in v0.0.1. 📋 US-0603 planned. ✅ US-0604 released in v0.0.1. ✅ US-0605 released in v0.0.1. ✅ US-0606 done, for v0.0.3. ✅ US-0607 done, for v0.0.2 (2026-12-13).
 
 ## Accepted Platform Scope
 

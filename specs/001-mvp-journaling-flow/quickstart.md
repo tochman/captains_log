@@ -1,6 +1,6 @@
 # Quickstart & Validation: MVP Core Journaling Flow
 
-> Target guide. None of these commands work yet, because the code does not exist. Implementation tasks create them, and the stack must be accepted first (plan.md D1–D3).
+> These commands work against the code as built (checked 2026-12-13 against the test suite and `compose.ts`). Real Google, a real phone or tablet and real providers are covered in `docs/testing.md` and `deploy/`.
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ PUBLIC_URL=http://localhost:5173 PROVIDERS=fake JOURNAL_STORE=fake npm run dev -
 npm run dev -w app                                        # browser at http://localhost:5173
 ```
 
-`JOURNAL_STORE=fake` starts with the synthetic fixture `server/test/fixtures/docs/two-days.json`. Fixtures copy the **shape** of the owner's journal (chip properties, blank-paragraph layout, a duplicate marker deep in the document) using fictional text only (CLAUDE.md §3).
+`JOURNAL_STORE=fake` starts with an empty in-memory journal (`server/src/google/fake-store.ts`); the tests build their documents from synthetic fixtures such as `server/test/fixtures/docs/two-days.json`. Fixtures copy the **shape** of the owner's journal (chip properties, blank-paragraph layout, a duplicate marker deep in the document) using fictional text only (CLAUDE.md §3).
 
 ## Validation scenarios
 

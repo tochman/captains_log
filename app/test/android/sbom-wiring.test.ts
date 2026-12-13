@@ -7,9 +7,11 @@ import { join } from 'node:path';
 const gradle = readFileSync(join(__dirname, '../../android/app/build.gradle'), 'utf8');
 
 describe('the build runs the software bill of materials on every build, and fails when it fails', () => {
-  it('generates the in-app copy before the assets are merged, for release and debug alike', () => {
-    expect(gradle).toMatch(/tasks\.matching\s*\{\s*it\.name\s*==~\s*\/merge\(Release\|Debug\)Assets\/\s*\}\.configureEach\s*\{\s*dependsOn sbomEmbedded\s*\}/);
-    expect(gradle).toContain("android.sourceSets.main.assets.srcDir(sbomAssets)");
+  it('generates the in-app copy before the assets are merged, for release and debug alike, each variant with its own copy', () => {
+    expect(gradle).toMatch(/tasks\.matching \{ it\.name == "merge\$\{cap\}Assets" \}\.configureEach \{ dependsOn embedded \}/);
+    expect(gradle).toContain('android.sourceSets.getByName(variant).assets.srcDir(assets)');
+    expect(gradle).toContain('def assets = new File(sbomBuild, "assets-${variant}")');
+    expect(gradle).not.toContain('android.sourceSets.main.assets.srcDir'); // one shared copy was how a debug build came to say "signed"
   });
   it('writes the file beside the APK after it is signed, finalising each assemble task, as Exec tasks that fail on a non-zero exit', () => {
     expect(gradle).toMatch(/tasks\.named\("assemble\$\{cap\}"\)\.configure \{ finalizedBy finalTask \}/);
@@ -22,11 +24,12 @@ describe('the build runs the software bill of materials on every build, and fail
     expect(gradle).toContain('failOnUnresolvedDependencies = true');
   });
   it('removes a file from an earlier build before this one starts, so a failure leaves none', () => {
-    expect(gradle).toMatch(/doFirst \{ delete fileTree\(layout\.buildDirectory\.dir\('outputs\/apk'\)\) \{ include '\*\*\/\*\.cdx\.json' \} \}/);
+    expect(gradle).toMatch(/doFirst \{ delete fileTree\(layout\.buildDirectory\.dir\("outputs\/apk\/\$\{variant\}"\)\) \{ include '\*\*\/\*\.cdx\.json' \} \}/);
   });
   it('calls only the generator, with the NDK version the build uses, and says "signed" only for a release build with the release key', () => {
     expect(gradle).toContain("'--ndk', android.ndkVersion");
-    expect(gradle).toContain("'--signed', (signing.storeFile && releaseRequested) ? 'true' : 'false'");
+    expect(gradle).toContain("'--signed', (variant == 'release' && signing.storeFile) ? 'true' : 'false'");
+    expect(gradle).not.toContain('releaseRequested'); // it came from the task names, so a debug build asked for beside a release one was called signed
     expect(gradle).toContain("new File(repoRoot, 'tools/sbom/main.ts')");
   });
 });

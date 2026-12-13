@@ -4,9 +4,12 @@ import { readZip } from '../sbom/zip';
 import { makeZip } from './helpers/zip-writer';
 
 const SBOM = '{"embedded":true}\n';
-const doc = (components: string[], bundle = 'assets/index-AAA.js') => ({
+const doc = (components: string[], bundle = 'assets/index-AAA.js', fonts: string[] = []) => ({
   metadata: { component: { properties: [{ name: 'captainslog:webBundle', value: bundle }] } },
-  components: components.map((name) => ({ name, properties: [{ name: 'captainslog:source', value: 'native' }] })),
+  components: [
+    ...components.map((name) => ({ name, properties: [{ name: 'captainslog:source', value: 'native' }] })),
+    ...fonts.map((name) => ({ name, properties: [{ name: 'captainslog:source', value: 'font' }] })),
+  ],
 });
 const apk = (files: Record<string, string>) => readZip(makeZip(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, { data: v, deflate: true }]))));
 const GOOD = {
@@ -46,6 +49,14 @@ describe('the inventory against the package it describes (spec 008 SC-004; conve
   it('refuses a package whose web bundle is not the one the inventory was made from, in either direction', () => {
     expect(checks({ ...without(GOOD, 'assets/public/assets/index-AAA.js'), 'assets/public/assets/index-BBB.js': 'js' })).toEqual(['web bundle']);
     expect(checks({ ...GOOD, 'assets/public/assets/web-CCC.js': 'js' })).toEqual(['web bundle']);
+  });
+
+  // Convergence 2026-12-13: the release package holds the Antonio font files, which nothing tied to the inventory.
+  it('refuses font files in the package that no font in the inventory accounts for, and a font listed that the package does not hold', () => {
+    const FONT = { ...GOOD, 'assets/public/assets/antonio-latin-700-normal-AAA.woff2': 'f', 'assets/public/assets/antonio-latin-700-normal-AAA.woff': 'f' };
+    expect(checks(FONT, doc(NATIVE, 'assets/index-AAA.js', ['@fontsource/antonio']))).toEqual([]);
+    expect(checks(FONT)).toEqual(['fonts']); // font files, no font in the inventory
+    expect(checks(GOOD, doc(NATIVE, 'assets/index-AAA.js', ['@fontsource/antonio']))).toEqual(['fonts']); // a font listed, none in the package
   });
 
   it('refuses a document that does not say which bundle it was made from', () => {

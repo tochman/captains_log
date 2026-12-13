@@ -1,4 +1,4 @@
-/** The native side: the SHA-256 of the installed package, worked out on the phone (contracts/build-info-plugin.md). */
+/** The native side: the SHA-256 of the installed package, worked out on the device (contracts/build-info-plugin.md). */
 export interface BuildInfoPlugin {
   apkSha256(): Promise<{ sha256: string }>;
 }

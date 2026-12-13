@@ -86,10 +86,10 @@ If the bill of materials cannot be generated, or does not validate, the build sa
 - **FR-S08**: The file MUST NOT contain signing keys or passwords, environment values, server addresses beyond what identifies the build, account details, or any journal text. A test MUST plant such values and show they are absent.
 - **FR-S09**: The file MUST be readable without installing or running the app, and MUST be among the artefacts that are handed out with the APK (the device guide says where it is and how to match it to an APK).
 - **FR-S10**: Settings MUST have a **Software information** section, secondary in weight, that shows the version name, version code, build time, source revision and the SHA-256 of the installed app, using the same build information as the file.
-- **FR-S11**: The checksum shown in the app MUST be that of the installed package, worked out on the phone, and MUST equal the checksum in that build's bill of materials. If it cannot be worked out, the app says so and shows nothing instead.
+- **FR-S11**: The checksum shown in the app MUST be that of the installed package, worked out on the device, and MUST equal the checksum in that build's bill of materials. If it cannot be worked out, the app says so and shows nothing instead.
 - **FR-S12**: The section MUST show the component list of that exact build's bill of materials, grouped, scrollable, with name, version, identifier and licence for each component that has them. What the app shows MUST come from the build's own bill of materials and MUST NOT be typed in separately.
 - **FR-S13**: The section MUST be accessible: small but legible text that follows the system text size, sufficient contrast, no information by colour alone, every control named, values selectable or copyable where practical, and no violations reported by the project's accessibility check.
-- **FR-S14**: Showing the section MUST NOT send anything off the phone and MUST NOT log the inventory or the checksum.
+- **FR-S14**: Showing the section MUST NOT send anything off the device and MUST NOT log the inventory or the checksum.
 - **FR-S15**: When the build has no bill of materials, the section MUST say so plainly and show no invented values.
 
 ### Key Entities

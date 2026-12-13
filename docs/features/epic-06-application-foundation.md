@@ -73,7 +73,7 @@
 - **Dependencies:** US-0101, US-0601
   - **Built (2026-12-13):** `app/src/capture/keep-awake.ts` and the native `KeepAwakePlugin` (the window's keep-screen-on flag: no permission and no wake lock). The recorder asks for it when recording has started and releases it in the one place every recording ends, and the plugin also clears it when the app is paused. Checked on the Galaxy A56: with a 30 s screen timeout the screen was still on after 45 s of recording and went off 50 s after stopping. Done without a separate spec folder, because it is small; the tests are in `app/test/capture/`.
 
-**US-0606: Generate a software bill of materials for each Android build** ✅ Done, for v0.0.3 (spec 008)
+**US-0606: Generate a software bill of materials for each Android build** ✅ Done, for v0.0.3 (spec 008; converged 2026-12-13: native runtime libraries, a package cross-check including fonts, build notes in the file and Settings, every npm licence form, one document per build variant)
 - As a **journal owner and application maintainer**, in order to **know what software components are included in the app and identify the exact build I am using**, I would like **each distributable Android build to have an accompanying machine-readable software bill of materials (SBOM) containing the app's version and build information**.
 - **Epic:** EPIC-06
 - **Priority:** Medium

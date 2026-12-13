@@ -18,4 +18,4 @@ States: **loading**; **ready** (build information, then the inventory grouped by
 
 Rows: label and value, values selectable, a Copy button for the checksum and the revision. Components: name, version, identifier, licence (`unknown` when so). The section is collapsed by default behind a heading button, small text using the system text size, no colour-only meaning, every control named.
 
-Nothing leaves the phone; nothing is logged.
+Nothing leaves the device; nothing is logged.

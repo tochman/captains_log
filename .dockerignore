@@ -9,5 +9,8 @@ app/android
 app/src
 .git
 .thadeus
-docs
+# The landing page serves only the screenshots from the image (spec 010).
+docs/**
+!docs/screenshots
+!docs/screenshots/**
 specs

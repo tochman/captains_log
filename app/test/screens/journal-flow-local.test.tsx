@@ -36,7 +36,7 @@ function setup(engine: Parameters<typeof createFakeEngine>[0] = {}, settings = o
   const fake = createFakeEngine(engine);
   const deliver = createDeliverer({
     api: api as never,
-    local: { markReceived: local.markReceived, saveTranscript: async (id, t) => void kept.set(id, t), loadTranscript: async (id) => kept.get(id) ?? null },
+    local: { markReceived: local.markReceived, saveTranscript: async (id, t) => void kept.set(id, t), loadTranscript: async (id) => kept.get(id) ?? null, deleteTranscript: async (id) => void kept.delete(id), isQueued: async () => true },
     transcriber: createLocalTranscriber({ engine: fake.engine, settings: () => settings }),
     recordingPath: (id) => `pending-audio/${id}.webm`,
   });
@@ -95,7 +95,7 @@ describe('record, transcribe on the phone, review (spec 007; V2, V3, V4)', () =>
     // Rebuild the flow with this engine.
     const api = { uploadAudio: vi.fn(), uploadTranscript: vi.fn(async () => item('AWAITING_COMPOSITION', 'PHONE')), getItem: vi.fn(async () => item('READY_FOR_REVIEW', 'PHONE')), getReview: vi.fn(async () => ({ id: ID, transcript: 't', composed: 'c', uncertainSpans: [], transcribedBy: 'PHONE' })), approve: vi.fn(), discard: vi.fn() };
     const local = { saveLocal: vi.fn(), holdLocal: vi.fn(), deleteLocal: vi.fn(), markReceived: vi.fn(), loadLocal: vi.fn(async () => null) };
-    const deliver = createDeliverer({ api: api as never, local: { markReceived: local.markReceived as never, saveTranscript: async () => {}, loadTranscript: async () => null }, transcriber: createLocalTranscriber({ engine: fake.engine, settings: () => on }), recordingPath: (id) => id });
+    const deliver = createDeliverer({ api: api as never, local: { markReceived: local.markReceived as never, saveTranscript: async () => {}, loadTranscript: async () => null, deleteTranscript: async () => {}, isQueued: async () => true }, transcriber: createLocalTranscriber({ engine: fake.engine, settings: () => on }), recordingPath: (id) => id });
     const recorder = { start: vi.fn(), stop: vi.fn(async () => ({ id: ID, audio: new Blob(['a']), seconds: 1 })), state: () => 'idle' as const, level: () => 0, on: () => {} };
     render(<JournalFlow api={api as never} recorder={recorder as never} local={local as never} deliver={deliver} pollMs={0} />);
     await submit();

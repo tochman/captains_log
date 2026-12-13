@@ -34,7 +34,7 @@ describe('the one-time offer to download the speech models (spec 007 FR-L03)', (
     const s = await setup();
     await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
     await waitFor(() => expect(s.engine.calls.filter((c) => c.kind === 'download').map((c) => c.id)).toEqual(['detect-tiny', 'sv-kb-base', 'en-base']));
-    expect(screen.queryByText(/transcribe on this phone/i)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/transcribe on this phone/i)).toBeNull()); // finished: nothing more to say
     expect(s.offer.seen()).toBe(true);
   });
 
@@ -80,3 +80,54 @@ describe('the one-time offer to download the speech models (spec 007 FR-L03)', (
     for (const b of screen.getAllByRole('button')) expect(b).toHaveAccessibleName();
   });
 });
+
+describe('the offer stays while the download is going or has failed, so the owner is told (spec 007 FR-L04; convergence)', () => {
+  it('shows what is downloading, with a progress bar and a Cancel, until the models are there', async () => {
+    const s = await setup();
+    s.engine.pauseNext();
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    const bar = await screen.findByRole('progressbar', { name: /downloading language detection/i });
+    expect(bar).toHaveAttribute('max', '100');
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull(); // it is not an offer any more
+    s.engine.resume();
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+  });
+
+  it('can cancel from there, and says it is paused rather than failed', async () => {
+    const s = await setup();
+    s.engine.pauseNext();
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    await userEvent.click(await screen.findByRole('button', { name: /cancel download of language detection/i }));
+    expect(await screen.findByText(/paused/i)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: /resume/i })).toBeInTheDocument();
+  });
+
+  it('says plainly why it stopped: not enough space, needs Wi-Fi, a file that did not match, with a way to try again', async () => {
+    const space = await setup({ freeBytes: 100_000_000 });
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not enough free space.*about 197 MB/i);
+    space.view.unmount();
+
+    const wifi = await setup({ network: 'mobile' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/needs wi-fi/i);
+    wifi.engine.setNetwork('wifi');
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+    await waitFor(() => expect(wifi.engine.states.get('detect-tiny')).toEqual({ state: 'ready' }));
+    wifi.view.unmount();
+
+    await setup({ tamper: ['sv-kb-base'] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/did not match.*deleted and not used/i);
+  });
+
+  it('has no axe violations while downloading and after a failure', async () => {
+    const s = await setup({ network: 'none' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    await screen.findByRole('alert');
+    expect((await axe(s.view.container)).violations).toEqual([]);
+    for (const b of screen.getAllByRole('button')) expect(b).toHaveAccessibleName();
+  });
+});
+

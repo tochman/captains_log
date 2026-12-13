@@ -128,3 +128,25 @@ describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => 
     for (const sw of screen.getAllByRole('switch')) expect(sw).toHaveAccessibleName();
   });
 });
+
+describe('Settings: Transcription, after convergence of spec 007', () => {
+  it('says why this phone cannot transcribe, for each reason the plugin gives', async () => {
+    for (const [reason, words] of [['abi', /64-bit ARM processor/], ['api', /Android 8 or newer/], ['memory', /not have enough memory/]] as const) {
+      const s = await setup({ supported: false, reason });
+      expect(await screen.findByText(words)).toBeInTheDocument();
+      expect(screen.getByText(/transcribed in the cloud/i)).toBeInTheDocument();
+      s.view.unmount();
+    }
+  });
+
+  it('lets a half-downloaded model be removed, so its partial file does not stay', async () => {
+    const s = await setup();
+    s.engine.pauseNext();
+    await userEvent.click(await screen.findByRole('button', { name: 'Download speech models' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel download of Language detection' }));
+    await waitFor(() => expect(within(row('Language detection')).getByText(/paused at 50%/i)).toBeInTheDocument());
+    await userEvent.click(within(row('Language detection')).getByRole('button', { name: 'Remove Language detection' }));
+    await waitFor(() => expect(s.engine.states.get('detect-tiny')).toEqual({ state: 'missing' }));
+  });
+});
+

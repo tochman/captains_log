@@ -7,7 +7,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from './App';
 import { createApiClient } from './api/client';
 import { createRecorder } from './capture/recorder';
-import { saveLocal, holdLocal, deleteLocal, listLocal, listHeld, loadLocal, markReceived, listKept, pruneKept, saveTranscript, loadTranscript, queuedRecordingPath } from './capture/local-audio';
+import { saveLocal, holdLocal, deleteLocal, listLocal, listHeld, loadLocal, markReceived, listKept, pruneKept, saveTranscript, loadTranscript, deleteTranscript, isQueued, queuedRecordingPath } from './capture/local-audio';
 import { createLevelMeter } from './capture/level-meter';
 import { uploadLocalRecordings } from './capture/upload';
 import { syncReminders } from './notifications/reminders';
@@ -29,6 +29,7 @@ import { TranscriptionOffer } from './screens/TranscriptionOffer';
 import { createDeliverer } from './transcribe/deliver';
 import { createModelManager } from './transcribe/manager';
 import { createNativeEngine, type TranscribePlugin } from './transcribe/native-engine';
+import { createCloudReasons } from './transcribe/cloud-reason';
 import { createOfferFlag } from './transcribe/offer';
 import { createSettingsStore } from './transcribe/settings';
 import { createLocalTranscriber } from './transcribe/transcriber';
@@ -76,9 +77,11 @@ const local = { saveLocal, holdLocal, deleteLocal, listLocal, loadLocal, markRec
 const transcriptionSettings = createSettingsStore(localStorage);
 const engine = createNativeEngine(native ? registerPlugin<TranscribePlugin>('Transcribe') : null);
 const modelManager = createModelManager({ engine, settings: transcriptionSettings });
+const cloudReasons = createCloudReasons(localStorage);
 const deliver = createDeliverer({
   api,
-  local: { markReceived, saveTranscript, loadTranscript },
+  local: { markReceived, saveTranscript, loadTranscript, deleteTranscript, isQueued },
+  reasons: cloudReasons,
   transcriber: createLocalTranscriber({ engine, settings: transcriptionSettings.get }),
   recordingPath: queuedRecordingPath,
 });
@@ -134,6 +137,7 @@ function Record() {
       recorder={recorder}
       local={local}
       deliver={deliver}
+      cloudReasons={cloudReasons}
       openAppSettings={openAppSettings}
       onItemsChanged={() => void reminders.refresh()}
       onLocalChanged={() => void unsent.refresh()}
@@ -167,6 +171,7 @@ function Journal() {
       onLocalChanged={() => void unsent.refresh()}
       openLink={openLink}
       deliver={deliver}
+      cloudReasons={cloudReasons}
     />
   );
 }

@@ -121,7 +121,7 @@ describe('recordings on this phone go through the same road as the Record screen
     await userEvent.click(within(row(HELD)).getByRole('button', { name: 'Submit for transcription' }));
     await waitFor(() => expect(s.onUploaded).toHaveBeenCalledWith(HELD, 'held'));
     expect(s.calls).toEqual(['saveLocal', 'deliver']); // delivery marks it received itself
-    expect(s.d).toHaveBeenCalledWith(HELD, blob);
+    expect(s.d).toHaveBeenCalledWith(HELD, blob, expect.any(Function));
     expect(s.api.uploadAudio).not.toHaveBeenCalled();
   });
 
@@ -141,6 +141,50 @@ describe('recordings on this phone go through the same road as the Record screen
     expect(await screen.findByRole('alert')).toHaveTextContent('No connection. Check your network and try again.');
     expect(s.local.deleteLocal).not.toHaveBeenCalled();
     expect(s.onUploaded).not.toHaveBeenCalled();
+  });
+});
+
+describe('what the phone is doing with a recording, in words (spec 007 FR-L05; convergence)', () => {
+  function withSteps() {
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const local = {
+      loadLocal: vi.fn(async () => blob),
+      saveLocal: vi.fn(async () => {}),
+      deleteLocal: vi.fn(async () => {}),
+      markReceived: vi.fn(async () => {}),
+    };
+    const deliver = vi.fn(async (_id: string, _audio: Blob, onStep?: (s: { name: string; fraction?: number }) => void) => {
+      onStep?.({ name: 'transcribing' });
+      onStep?.({ name: 'transcribing', fraction: 0.4 });
+      await gate;
+      onStep?.({ name: 'uploading' });
+      return { via: 'phone' };
+    });
+    const onUploaded = vi.fn();
+    render(<OnPhone held={[]} queued={[QUEUED]} local={local} api={{ uploadAudio: vi.fn() } as never} deliver={deliver as never} onUploaded={onUploaded} onChanged={vi.fn()} />);
+    return { deliver, open, onUploaded, local };
+  }
+
+  it('says "Transcribing on this phone" with its progress, then "Sending to the server", on the recording that is being worked on, and blocks a second tap', async () => {
+    const s = withSteps();
+    await userEvent.click(within(row(QUEUED)).getByRole('button', { name: 'Upload again' }));
+    const line = await within(row(QUEUED)).findByRole('status');
+    await waitFor(() => expect(line).toHaveTextContent('Transcribing on this phone, 40%'));
+    expect(within(row(QUEUED)).getByRole('button', { name: 'Upload again' })).toBeDisabled();
+    s.open();
+    await waitFor(() => expect(s.onUploaded).toHaveBeenCalledWith(QUEUED, 'queued'));
+    expect(within(row(QUEUED)).queryByRole('status')).toBeNull();
+  });
+
+  it('does not open a review for a recording that was discarded while the phone worked on it', async () => {
+    const local = { loadLocal: vi.fn(async () => blob), saveLocal: vi.fn(), deleteLocal: vi.fn(), markReceived: vi.fn() };
+    const onUploaded = vi.fn();
+    const onChanged = vi.fn();
+    render(<OnPhone held={[]} queued={[QUEUED]} local={local as never} api={{ uploadAudio: vi.fn() } as never} deliver={(async () => ({ via: 'discarded' })) as never} onUploaded={onUploaded} onChanged={onChanged} />);
+    await userEvent.click(within(row(QUEUED)).getByRole('button', { name: 'Upload again' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(onUploaded).not.toHaveBeenCalled();
   });
 });
 

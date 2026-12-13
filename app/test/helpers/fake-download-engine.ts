@@ -2,7 +2,7 @@ import { CATALOGUE } from '../../src/transcribe/catalogue';
 import { DownloadError, type EngineStatus, type LocalEngine, type ModelId, type ModelState } from '../../src/transcribe/types';
 
 /** A stand-in for the plugin's downloads: progress events, resume, cancel, a checksum that can fail. No network. */
-export function createFakeDownloadEngine(o: { ready?: ModelId[]; freeBytes?: number; supported?: boolean; network?: 'wifi' | 'mobile' | 'none'; tamper?: ModelId[] } = {}) {
+export function createFakeDownloadEngine(o: { ready?: ModelId[]; freeBytes?: number; supported?: boolean; reason?: 'abi' | 'api' | 'memory'; network?: 'wifi' | 'mobile' | 'none'; tamper?: ModelId[] } = {}) {
   const states = new Map<ModelId, ModelState>(CATALOGUE.map((m) => [m.id, o.ready?.includes(m.id) ? { state: 'ready' } : { state: 'missing' }]));
   const listeners = new Set<(e: { id: ModelId; bytes: number; total: number }) => void>();
   const cancelled = new Set<ModelId>();
@@ -25,7 +25,7 @@ export function createFakeDownloadEngine(o: { ready?: ModelId[]; freeBytes?: num
     setNetwork: (n) => void (o.network = n),
     status: async (): Promise<EngineStatus> => ({
       supported: o.supported ?? true,
-      reason: o.supported === false ? 'abi' : undefined,
+      reason: o.supported === false ? (o.reason ?? 'abi') : undefined,
       freeBytes,
       models: Object.fromEntries([...states]) as EngineStatus['models'],
     }),

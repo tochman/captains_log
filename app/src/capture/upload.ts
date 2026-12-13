@@ -12,7 +12,7 @@ type Local = {
  * (US3 scenario 1). Once the server confirms receipt the copy is kept for playback (not queued
  * again); when it answers that it already handled that recording (409 on a tombstoned id) it is deleted.
  */
-export async function uploadLocalRecordings(
+async function run(
   api: Pick<ApiClient, 'uploadAudio'>,
   local: Local,
   /** The same road as the Record screen (spec 007): the phone first, the cloud if it cannot. It marks the recording received itself. */
@@ -25,16 +25,28 @@ export async function uploadLocalRecordings(
     if (!audio) continue;
     try {
       if (deliver) {
-        await deliver(id, audio);
+        const result = (await deliver(id, audio)) as { via?: string } | undefined;
+        if (result?.via !== 'discarded') uploaded++;
       } else {
         await api.uploadAudio(id, audio);
         await local.markReceived(id);
+        uploaded++;
       }
-      uploaded++;
     } catch (e) {
       if ((e as { code?: string }).code === 'CONFLICT') await local.deleteLocal(id);
       else remaining++;
     }
   }
   return { uploaded, remaining };
+}
+
+let active: ReturnType<typeof run> | null = null;
+
+/**
+ * One run at a time: the app starting and then coming to the front must not work on the same recordings twice (spec 007
+ * FR-L15), so a second ask shares the run already going. `listLocal` gives the oldest first.
+ */
+export function uploadLocalRecordings(api: Pick<ApiClient, 'uploadAudio'>, local: Local, deliver?: (id: string, audio: Blob) => Promise<unknown>) {
+  if (!active) active = run(api, local, deliver).finally(() => (active = null));
+  return active;
 }

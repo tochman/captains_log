@@ -133,6 +133,6 @@ describe('the Journal screen (US3, FR-039)', () => {
     const deliver = vi.fn(async () => ({ via: 'phone' }));
     setup({ queued: [QUEUED], deliver });
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Upload again' }));
-    await waitFor(() => expect(deliver).toHaveBeenCalledWith(QUEUED, expect.any(Blob)));
+    await waitFor(() => expect(deliver).toHaveBeenCalledWith(QUEUED, expect.any(Blob), expect.any(Function)));
   });
 });

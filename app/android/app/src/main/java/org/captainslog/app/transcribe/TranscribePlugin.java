@@ -114,7 +114,11 @@ public class TranscribePlugin extends Plugin {
         boolean mobileData = Boolean.TRUE.equals(call.getBoolean("mobileData", false));
         String id = model.id;
         AtomicBoolean cancel = new AtomicBoolean(false);
-        cancels.put(id, cancel);
+        // One download of a model at a time: a second would share its partial file and its cancel token.
+        if (cancels.putIfAbsent(id, cancel) != null) {
+            reject(call, "unknown");
+            return;
+        }
         downloads.execute(() -> {
             inFlight.put(id, new long[] {store.partialBytes(model)});
             try {
@@ -148,7 +152,12 @@ public class TranscribePlugin extends Plugin {
     @PluginMethod
     public void remove(PluginCall call) {
         ModelCatalogue.Model model = ModelCatalogue.byId(call.getString("id", ""));
-        if (model != null && !inFlight.containsKey(model.id)) store.remove(model);
+        // A model that is being downloaded is cancelled first; removing it under the download would race it.
+        if (model != null && inFlight.containsKey(model.id)) {
+            reject(call, "unknown");
+            return;
+        }
+        if (model != null) store.remove(model);
         call.resolve();
     }
 
@@ -195,11 +204,22 @@ public class TranscribePlugin extends Plugin {
                 out.put("en", r.getFloat("en"));
                 call.resolve(out);
             } catch (WhisperClient.EngineException e) {
+                forgetIfUnusable(call, e);
                 reject(call, e.reason);
             } catch (Throwable e) {
                 reject(call, "engine");
             }
         });
+    }
+
+    /**
+     * A model file the engine could not load is damaged however its size looked: remove it, so Settings shows it as not
+     * downloaded and the owner can fetch it again, rather than every recording trying it and failing (spec 007 FR-L07).
+     */
+    private void forgetIfUnusable(PluginCall call, WhisperClient.EngineException e) {
+        if (!"model".equals(e.reason)) return;
+        ModelCatalogue.Model model = ModelCatalogue.byId(call.getString("model", ""));
+        if (model != null) store.remove(model);
     }
 
     @PluginMethod
@@ -221,6 +241,7 @@ public class TranscribePlugin extends Plugin {
                 out.put("text", r.getString("text", ""));
                 call.resolve(out);
             } catch (WhisperClient.EngineException e) {
+                forgetIfUnusable(call, e);
                 reject(call, e.reason);
             } catch (Throwable e) {
                 reject(call, "engine");

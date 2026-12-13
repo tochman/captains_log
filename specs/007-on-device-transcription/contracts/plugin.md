@@ -10,9 +10,9 @@ A local plugin `Transcribe` (Kotlin), like the existing `AppSettings` plugin. Th
 | `download({ id, mobileData })` | model id | resolves when verified (`ready`) or rejects with `{ reason: 'space' \| 'network' \| 'checksum' \| 'cancelled' \| 'unknown' }`; emits `progress` events |
 | `cancel({ id })` | model id | stops and keeps the `.part` file for resume |
 | `remove({ id })` | model id | deletes the file |
-| `detectLanguage({ path, detectModel })` | recording path | `{ language: 'sv' \| 'en' \| 'other', confidence }` |
+| `detectLanguage({ path, model })` | recording path, detection model id | `{ sv, en }`: the probabilities of Swedish and English in the first 30 seconds; the app's rule (`app/src/transcribe/language.ts`) decides the language |
 | `transcribe({ path, model, language })` | recording path, model id | `{ text, seconds, model }`, or rejects with `{ reason: 'engine' \| 'memory' \| 'model' }` |
-| `cancelTranscription()` | – | stops the running transcription |
+| ~~`cancelTranscription()`~~ | – | **not built** (convergence 2026-12-13): a transcription runs to its end or is ended by the stall watchdog (no progress for 180 s), and slowness alone never hands a recording to the cloud |
 
 ## Events
 

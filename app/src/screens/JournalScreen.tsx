@@ -35,6 +35,8 @@ export function JournalScreen(d: {
   openLink: (url: string) => void | Promise<unknown>;
   /** Gets a recording to the server: transcribed on the phone, or uploaded for the cloud (spec 007). */
   deliver?: (id: string, audio: Blob) => Promise<unknown>;
+  /** Why the cloud transcribed an entry, for its review (spec 007 FR-L08). */
+  cloudReasons?: { get: (id: string) => import('../transcribe/types').CloudReason | undefined; clear: (id: string) => void };
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [held, setHeld] = useState<string[]>([]);
@@ -56,6 +58,7 @@ export function JournalScreen(d: {
           recorder={d.recorder}
           local={d.local}
           resumeId={openId}
+          cloudReasons={d.cloudReasons}
           onItemsChanged={d.onItemsChanged}
           onLocalChanged={d.onLocalChanged}
         />

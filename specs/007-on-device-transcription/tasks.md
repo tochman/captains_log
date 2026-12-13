@@ -84,3 +84,31 @@ description: "Task list for on-device transcription with the cloud as fallback"
 - T001 before Phase 2's router (T006, T010) is final; T002 to T005 can start at once.
 - Phase 2 needs Phase 1 for the upload endpoint; Phase 3 and Phase 2 can run side by side with the fake plugin.
 - Phase 4 needs Phases 2 and 3 for the contracts it implements.
+
+---
+
+## Phase 7: Convergence (2026-12-13)
+
+Found by assessing the code against spec, plan, contracts and tasks (speckit converge).
+
+- [x] T029 A stalled engine blocked every later recording for ever; add a stall watchdog that ends the `:whisper` process and sends the recording to the cloud per FR-L06, FR-L07, FR-L15 (missing)
+- [x] T030 A transcript the server refused for good (a 404 from an older server, a 400 for too long a text) was re-sent for ever and the cloud never used; fall back to the cloud and forget the text per FR-L07, SC-003, constitution VI (partial)
+- [x] T031 A recording discarded while the phone worked on it could leave its text on the phone or create an entry on the server; check it is still queued before each step per FR-L11, constitution VI, VII (partial)
+- [x] T032 Recordings were handled in directory order and an upload run could be started twice at once; list oldest first and share a run already going per FR-L15 (partial)
+- [x] T033 Wi-Fi-only was checked once, before connecting; re-check while downloading and stop when it goes per FR-L04 (partial)
+- [x] T034 After Download the offer vanished, so progress, "needs Wi-Fi", "not enough space" and failed checksums were only visible in Settings; keep it as a progress line and say why it stopped per FR-L04, US2 (partial)
+- [x] T035 A recording delivered from the Journal list or the queue showed no step or progress; show "Transcribing on this phone, N%" and "Sending to the server" per FR-L05, US1.4 (partial)
+- [x] T036 The reason the cloud was used was lost when the review was opened from another screen; remember it by id per FR-L08, US3.2 (partial)
+- [x] T037 "Transcribing and composing" was shown while the text was being sent; add "Sending to the server" per FR-L05 (partial)
+- [x] T038 Settings said only "not available on this phone"; say why per US3.4 (partial)
+- [x] T039 A half-downloaded model could not be removed; allow it per FR-L04 (partial)
+- [x] T040 A model the engine could not load stayed "Ready" and failed for every recording; remove it so it can be downloaded again per FR-L07 (partial)
+- [x] T041 A stream that ended early was reported as a damaged file and the partial file deleted; keep it as a lost connection, refuse a second download of the same model and a removal under a download per FR-L04 (partial)
+- [x] T042 A long recording could run the engine process out of memory; allow a large heap per FR-L06, edge case "long recordings" (partial)
+- [x] T043 The native libraries logged the model path to logcat; silence them per constitution VII, FR-L06 (partial)
+- [x] T044 The contract promised `cancelTranscription` and a different `detectLanguage` shape, and the spec a non-arm64 fallback the APK cannot give; amend the contract and research per contracts/plugin.md, US3.4 (contradicts)
+- [ ] T045 Decode and resample a long recording in a stream instead of whole (partial, low; the large heap is the mitigation)
+- [ ] T046 Store each verified model's SHA-256 beside it, list files that are not in the catalogue, and emit a `verifying` state per FR-L03, FR-L04 (partial, low)
+- [ ] T047 A request-level recorder test that no audio request is made on the local path per SC-002, quickstart V2 (partial, low)
+- [ ] T023 stays open: the device checks on the tablet (download, timing of a 60 s dictation, fallback), and T027 (SC-005 numbers through the app)
+

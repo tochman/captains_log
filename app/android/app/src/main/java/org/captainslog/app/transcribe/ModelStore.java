@@ -118,18 +118,26 @@ final class ModelStore {
                     byte[] buf = new byte[64 * 1024];
                     long done = have;
                     long lastReport = 0;
+                    long lastNetworkCheck = System.nanoTime();
                     int n;
                     while ((n = in.read(buf)) != -1) {
                         if (cancel.get()) throw new DownloadException("cancelled"); // what is fetched stays, for resuming
                         out.write(buf, 0, n);
                         done += n;
                         long now = System.nanoTime();
+                        // Wi-Fi only means all the way: if it goes while the file is coming, stop (what is fetched stays) rather than carry on over mobile data.
+                        if (now - lastNetworkCheck > 1_000_000_000L) {
+                            if (!networkAllowed(mobileData)) throw new DownloadException("network");
+                            lastNetworkCheck = now;
+                        }
                         if (now - lastReport > 250_000_000L) {
                             progress.onBytes(done, m.bytes);
                             lastReport = now;
                         }
                     }
                     progress.onBytes(done, m.bytes);
+                    // The stream ended early: that is a lost connection, not a damaged file. What is fetched stays, for resuming.
+                    if (done < m.bytes) throw new DownloadException("network");
                 }
             } else {
                 throw new DownloadException("network");

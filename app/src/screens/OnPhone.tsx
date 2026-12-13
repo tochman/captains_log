@@ -4,6 +4,7 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { Playback } from '../ui/Playback';
+import type { Step } from '../transcribe/deliver';
 
 type Local = {
   loadLocal: (id: string) => Promise<Blob | null>;
@@ -34,7 +35,7 @@ export function OnPhone({
   local: Local;
   api: Pick<ApiClient, 'uploadAudio'>;
   /** Gets a recording to the server: transcribed on the phone, or uploaded for the cloud (spec 007). Without it, the recording is uploaded. */
-  deliver?: (id: string, audio: Blob) => Promise<unknown>;
+  deliver?: (id: string, audio: Blob, onStep?: (s: Step) => void) => Promise<unknown>;
   /** The server has the recording: a held one opens for review, a queued one reloads the list. */
   onUploaded: (id: string, from: 'held' | 'queued') => void;
   /** What is on the phone changed: counts and lists need a refresh. */
@@ -42,6 +43,10 @@ export function OnPhone({
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** What the phone is doing with a recording right now, in words, by recording. */
+  const [steps, setSteps] = useState<Record<string, string>>({});
+  const showStep = (id: string, s: Step) =>
+    setSteps((all) => ({ ...all, [id]: s.name === 'uploading' ? 'Sending to the server' : `Transcribing on this phone${s.fraction !== undefined ? `, ${Math.round(s.fraction * 100)}%` : ''}` }));
 
   async function guard(fn: () => Promise<void>) {
     setError(null);
@@ -61,7 +66,12 @@ export function OnPhone({
       }
       if (from === 'held') await local.saveLocal(id, audio); // into the upload queue; the held copy goes
       if (deliver) {
-        await deliver(id, audio); // marks it received itself
+        try {
+          const result = (await deliver(id, audio, (s) => showStep(id, s))) as { via?: string } | undefined; // marks it received itself
+          if (result?.via === 'discarded') return onChanged(); // gone while the phone worked on it: nothing to open
+        } finally {
+          setSteps((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id)));
+        }
       } else {
         await api.uploadAudio(id, audio);
         await local.markReceived(id); // the server has it; kept for playback until saved or discarded
@@ -90,8 +100,9 @@ export function OnPhone({
               </div>
             </div>
             <Playback load={() => local.loadLocal(id)} />
+            {steps[id] && <p role="status">{steps[id]}</p>}
             <div className="cl-actions">
-              <Button variant="primary" onClick={() => send(id, from)}>
+              <Button variant="primary" disabled={steps[id] !== undefined} onClick={() => send(id, from)}>
                 {from === 'held' ? 'Submit for transcription' : 'Upload again'}
               </Button>
               <Button onClick={() => setConfirming(id)}>Discard…</Button>

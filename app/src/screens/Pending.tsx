@@ -115,7 +115,7 @@ export function Pending({
                 {item.remindDue && <p>This entry will be deleted automatically on {date(item.deleteAt)} unless you finish or discard it.</p>}
                 {item.action === 'RECONNECT_GOOGLE' && <p>Reconnect Google in Settings, then retry.</p>}
                 <div className="cl-actions">
-                  {(item.action === 'RETRY' || item.action === 'RETRY_LATER') && (
+                  {(item.action === 'RETRY' || item.action === 'RETRY_LATER' || item.action === 'REVIEW_DOCUMENT') && (
                     <Button onClick={() => guard(async () => (await api.retry(item.id), await load()))}>
                       <Icon name="retry" />
                       Retry

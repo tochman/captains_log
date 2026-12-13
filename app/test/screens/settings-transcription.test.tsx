@@ -115,7 +115,7 @@ describe('Settings: Transcription (spec 007 FR-L03, FR-L04, FR-L14; V6)', () => 
 
   it('explains, and offers nothing to download, on a phone that cannot run it', async () => {
     await setup({ supported: false });
-    expect(await screen.findByText(/not available on this device/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^Transcribing here is not available\./)).toBeInTheDocument(); // not "on this device ... on this device"
     expect(screen.getByText(/transcribed in the cloud/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Download speech models' })).toBeNull();
   });

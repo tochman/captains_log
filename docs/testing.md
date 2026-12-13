@@ -34,7 +34,7 @@ Tooling per [ADR 0001](adr/0001-stack-hosting-tooling.md) D3 (accepted 2026-12-1
 | `OWNER_TIMEZONE` | `Europe/Stockholm` | IANA zone that seeds the manifest at first setup; the manifest's zone decides afterwards, and a difference is logged as a content-free warning |
 | `DATA_DIR` | `./data` | Where the SQLite file and encrypted blobs live (`/data` in the container, on the Hetzner Volume) |
 | `ANDROID_CERT_SHA256` | – | Release signing certificate fingerprint(s), comma-separated, served in `/.well-known/assetlinks.json`. Required in production |
-| `FAKE_FAIL` | – | Comma-separated fault injection for fakes, e.g. `stt:transient:2`, `stt:quota`, `llm:transient:1`, `docs:lost-confirmation`, `docs:changed-by-other` |
+| `FAKE_FAIL` | – | Comma-separated fault injection for fakes, e.g. `stt:transient:2`, `stt:quota`, `llm:transient:1`, `docs:lost-confirmation`, `docs:changed-by-other`, `docs:drops-write` (Google says yes, nothing is written), `docs:wrong-day` (the entry lands under another day's heading) |
 | `PENDING_GRACE_DAYS` | `7` | Days after the day-30 notice before an unresolved pending item is deleted (FR-034) |
 | `NODE_ENV` | `development` | `production` requires an `https://` `PUBLIC_URL` and Google credentials, refuses plain HTTP (308) and sends HSTS |
 | `PUBLIC_URL` | `http://localhost:8787` | Origin used for OAuth redirect URIs and the App Link return; use `http://localhost:5173` when developing in the browser through the Vite proxy |
@@ -195,7 +195,7 @@ The owner saw "No date chosen yet" in the review of a dictation where no date wa
 
 **What I could and could not establish.** Against the fake store and against Google's real response recorded in T092, adding to a day that already has an entry puts the new entry under that day's one heading, after the earlier entries; that is tested. **The cause of the owner's case is not found.** What the code did lack was any look at the document after the write: Google's "done" alone made the entry "saved". It now reads the document back and checks the entry (see tasks T165 to T167), and the app says which day and offers the document.
 
-**Checked:** server 701, app 539 and shared 12 tests; the check also runs against Google's real recorded response. **Owner's report (2026-12-13):** with the updated server and app, an entry for a past date worked on the phone and on the tablet (T168 closed on that). I did not open the document or run it against a real Google document myself.
+**Checked:** server 701, app 539 and shared 12 tests at the time (the counts change; `npm test` says what they are now); the check also runs against Google's real recorded response. **Owner's report (2026-12-13):** with the updated server and app, an entry for a past date worked on the phone and on the tablet (T168 closed on that). I did not open the document or run it against a real Google document myself.
 
 ## Software bill of materials (spec 008, US-0606)
 
@@ -217,7 +217,7 @@ Checked by the suite (fake journal store and fake providers, fictional text only
 
 ## Composer evaluation (T103)
 
-`server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. Today it runs against the offline stand-in composer; switch it to the real adapter once T104 exists. Not part of `npm test`.
+`server/test/eval/dictations.json` holds 8 fictional Swedish and English dictations; `npx tsx server/test/eval/compose-eval.ts` composes each and flags lost key phrases, tempting additions and lost first person. It is a first filter only; a person reads every output for SC-007. By default it runs against the offline stand-in composer; `--real` runs it against the real adapter (needs the provider key; **it has not been run**, so SC-007 is not verified, see US-0006). Not part of `npm test`.
 
 ## Real provider adapters (T104)
 

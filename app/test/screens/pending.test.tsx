@@ -180,3 +180,22 @@ describe('attention indicator (FR-039)', () => {
     expect(screen.getByRole('button', { name: 'Journal' })).toBeInTheDocument();
   });
 });
+
+describe('an entry whose save could not be confirmed, or whose document needs a look (spec 001 convergence, FR-033/FR-035)', () => {
+  const review = { ...base, id: A, stage: 'SAVE_NEEDS_ACTION', lastFailure: 'STRUCTURE_AMBIGUOUS', action: 'REVIEW_DOCUMENT' } as PendingListItem;
+
+  it('offers Retry as well as Discard, so the entry can be tried again once the document has been looked at', async () => {
+    const { api } = setup({ items: [review] });
+    expect(await screen.findByText(/could not confirm that the entry is in the right place/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(api.retry).toHaveBeenCalledWith(A);
+    expect(screen.getByRole('button', { name: /^Discard/ })).toBeInTheDocument();
+  });
+
+  it('does not offer Retry for a document the owner has to review as a change (that is its own flow)', async () => {
+    setup({ items: [{ ...review, lastFailure: 'DOCUMENT_FLAGGED', action: 'REVIEW_CHANGE' } as PendingListItem] });
+    await screen.findByRole('list', { name: 'Pending entries' });
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+});
+

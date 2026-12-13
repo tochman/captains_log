@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Implemented and released in v0.0.1 (converged)
+**Status**: Implemented and released in v0.0.1; converged again 2026-12-13 (what was added after the release is in the Unreleased section of CHANGELOG.md and in the Phase "Saved means found" and the Convergence phase of tasks.md)
 
 ## Clarifications
 
@@ -183,15 +183,16 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 - **FR-008**: The record control MUST be visible as soon as the app has opened, without navigation. A launch splash MAY show first, for at most 2 seconds, and once signed in no sign-in step or menu stands between launch and the record control. The owner MUST be able to start and stop recording with it. [US-0101, US-0601]
 - **FR-009**: Microphone permission MUST be requested only when recording is first requested; denied, revoked or unavailable access MUST produce a plain explanation and next action. [US-0101]
-- **FR-009a**: While recording, the waveform MUST follow the live microphone level. The level is only measured on the phone, never stored or sent, and recording MUST continue if the level cannot be measured. [owner decision]
+- **FR-009a**: While recording, the waveform MUST follow the live microphone level. The level is only measured on the device, never stored or sent, and recording MUST continue if the level cannot be measured. [owner decision]
 - **FR-010**: An interrupted or backgrounded recording MUST NOT be presented as successfully captured. [US-0101]
+- **FR-010a**: While a recording is in progress the device MUST be kept from going to sleep by its normal screen timeout, and that request MUST be released the moment the recording ends in any way (stopped, cancelled, failed, interrupted, the time limit, the app leaving the front); outside a recording the app MUST NOT affect the device's sleep. It MUST NOT override the owner's own lock. [US-0607; added 2026-12-13]
 - **FR-011**: After recording stops, the owner MUST be able to discard it or submit it with one action; duplicate submission MUST be prevented. [US-0102]
 - **FR-012**: The recording MUST be kept only in app-private storage, never in shared media or logs. Until the server confirms receipt it is queued for upload, and upload MUST be retryable without re-recording. After receipt the local copy MUST be kept for playback only until Google Docs confirms the save, the owner discards the entry, or the server no longer lists it as pending (saved elsewhere, discarded or expired); then it MUST be deleted. [US-0103; amended by owner decision]
-- **FR-012a**: The owner MUST be able to play the recording after stopping and before submitting, during review, and from the pending list while the phone still holds it. Playback MUST read the audio only when the owner asks for it, and MUST say so plainly when the recording is no longer on the phone. [owner decision]
+- **FR-012a**: The owner MUST be able to play the recording after stopping and before submitting, during review, and from the pending list while the device still holds it. Playback MUST read the audio only when the owner asks for it, and MUST say so plainly when the recording is no longer on the device. [owner decision]
 
 **Transcription and composition**
 
-- **FR-013**: The system MUST transcribe each submitted recording and keep the transcription associated with that recording's pending operation until it is saved or discarded. [US-0201, US-0204]
+- **FR-013**: (Amended by spec 007: the phone may do it and send only the text.) The system MUST transcribe each submitted recording and keep the transcription associated with that recording's pending operation until it is saved or discarded. [US-0201, US-0204]
 - **FR-014**: The system MUST compose the transcription into readable journal prose that: corrects obvious recognition errors, duplicated words and broken fragments; stays first-person; keeps the owner's meaning, tone and characteristic expressions; is not formal or corporate; adds no events, opinions, emotions or facts; and visibly marks uncertain passages instead of replacing them with invented wording. [US-0202]
 - **FR-015**: Transcription and composition MUST be performed through replaceable provider integrations; the journaling workflow MUST NOT depend on a specific vendor. [US-0201, EPIC-05 architecture decisions]
 - **FR-016**: Only the recording MUST be sent for transcription, and only the newly dictated transcription (plus fixed composition instructions) MUST be sent for composition; no other journal content or personal context is sent. [US-0505]
@@ -206,13 +207,13 @@ The app looks and feels like part of the Thadeus application family — dark nea
 - **FR-019**: The system MUST use a dedicated Captain's Log root folder, identified by its stable folder ID, containing one folder per year and one document per month. Year folders MUST be named by the four-digit year (e.g. `2026`), and monthly documents `YYYY-MM Month` with the English month name (e.g. `2026-12 December`), so they sort chronologically in Drive. Names are for people only; the app MUST track folders and documents by ID. [US-0302]
 - **FR-020**: The system MUST determine the correct year folder and monthly document for the save date in the configured timezone, creating any missing folder or document exactly once. [US-0302]
 - **FR-021**: Before every write, the system MUST read the target document's current structure and revision, and MUST calculate the insertion point from that read. [US-0303, US-0304]
-- **FR-022**: Each approved entry MUST be inserted as a separate entry at the end of today's date section, after earlier entries for that day, as plain paragraphs with no time added. The save date is determined in the configured timezone (default Europe/Stockholm). If today's marker is missing, it MUST be created below the introduction and above the most recent existing marker. A duplicate date marker MUST NOT be created. [US-0303]
+- **FR-022**: (Amended by spec 009: for a date other than today the entry is placed among the days that are there.) Each approved entry MUST be inserted as a separate entry at the end of today's date section, after earlier entries for that day, as plain paragraphs with no time added. The save date is determined in the configured timezone (default Europe/Stockholm). If today's marker is missing, it MUST be created below the introduction and above the most recent existing marker. A duplicate date marker MUST NOT be created. [US-0303]
 - **FR-023**: The system MUST NOT overwrite, reformat or replace existing content; only the inserted entry (and, when needed, the new date marker) may change. [US-0302, US-0303, US-0304]
 - **FR-024**: The system MUST treat everything before the first recognised date marker as the fixed introduction, and MUST NOT assume the document is empty. [US-0304]
 - **FR-025**: The system MUST recognise date markers in Swedish, British English and US English display formats, preferring a structured date value when one is available, and MUST NOT guess ambiguous numeric dates; it MUST stop safely and explain instead. Both Google Docs date smart chips and manually typed dates MUST be recognised when reading; date markers the app creates MUST be date smart chips. [US-0304]
 - **FR-026**: If the document structure is ambiguous, the system MUST stop and report the problem rather than insert text. [US-0304]
 - **FR-027**: If the document revision changed between read and write, the system MUST re-read and recalculate before writing, and MUST NOT write at a stale position. [US-0303, US-0305]
-- **FR-028**: The system MUST report an entry as saved only after Google confirms the update. [US-0303, US-0305]
+- **FR-028**: The system MUST report an entry as saved only after Google confirms the update **and the document has been read back and the entry found in it, as approved, under the day it was saved for**; if that cannot be confirmed the entry MUST stay pending, with the action "review the document" (failure kind `STRUCTURE_AMBIGUOUS`, no new kind) and a log code naming the reason, never any text. Once saved, the server MUST say which day it was saved under and which document holds it (`savedUnder`), and the app MUST show them. [US-0303, US-0305; amended 2026-12-13 after an owner report that an entry was shown as saved and could not be found]
 
 **Manifest**
 
@@ -245,7 +246,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 
 **Interface**
 
-- **FR-046**: The primary flow MUST be record → transcribe → review → save, with no unrelated dashboards or settings in that path; recording, processing, review, saving, saved and recovery states MUST be visually distinct without relying on colour alone. [US-0602, US-0605]
+- **FR-046**: The primary flow MUST be record → transcribe → review → save, with no unrelated dashboards or settings in that path; recording, processing, review, saving, saved and recovery states MUST be visually distinct without relying on colour alone. [US-0602, US-0605] A read that finds no network MUST be tried again twice (after 0.8 and 2 seconds) before the app says there is no connection, because the device may need a moment right after the app returns to the front; a request that changes something MUST never be repeated that way. [added 2026-12-13]
 - **FR-047**: The interface MUST follow the established Thadeus LCARS design language (near-black canvas, slate panel hierarchy, steel-blue accents, segmented bars, LCARS framing, condensed display type) using Captain's Log's own responsive design tokens and components, adapted for phones. The Google connection state is shown as a small badge beside the owner's name on every screen (an icon and an accessible label, not colour alone); the destination card and connect action live in Settings. [US-0605; owner request]
 - **FR-048**: The interface MUST meet accessible contrast, provide comfortable touch targets, keyboard and assistive-technology operability with visible focus, avoid horizontal scrolling on narrow screens, and respect the reduced-motion setting. The record, review and Journal screens SHOULD fit one phone screen without vertical scrolling where the content allows; long text scrolls inside its own panel. The app MUST be locked to portrait wherever Android honours the lock (phones; larger screens before Android 16). The owner's name MUST have a line of its own in the header and MUST NOT break mid-word, and button labels MUST wrap only between words. [US-0601, US-0605; owner request]
 
@@ -272,7 +273,7 @@ The app looks and feels like part of the Thadeus application family — dark nea
 - **SC-004**: In tests against the synthetic document fixtures, 100% of saves either land at the correct position or stop safely; zero changes occur outside the inserted range.
 - **SC-005**: Zero occurrences of journal text, audio, transcripts, tokens or secrets in logs, error messages or notifications across the automated test suite's captured output.
 - **SC-006**: Zero journal functions are reachable without authentication, verified against every protected function.
-- **SC-007**: In a review of composed outputs for a synthetic test set, no output introduces an event, opinion, emotion or fact absent from the transcription, and every output remains first-person.
+- **SC-007**: In a review of composed outputs for a synthetic test set, no output introduces an event, opinion, emotion or fact absent from the transcription, and every output remains first-person. *(Status 2026-12-13: checked only with the offline stand-in; a review of the real model's output is story US-0006, still planned, so this criterion is **not verified**.)*
 - **SC-008**: Every screen in the flow passes accessible-contrast checks and is fully operable with a screen reader on a narrow phone screen.
 - **SC-009**: In time-simulation tests, 100% of unresolved pending items produce a day-23 reminder and a day-30 deletion notice, and are deleted no earlier than day 37.
 

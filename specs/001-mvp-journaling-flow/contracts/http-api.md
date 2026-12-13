@@ -35,7 +35,7 @@ Base path `/api`, JSON, HTTPS only (in production plain HTTP gets 308 to HTTPS, 
 | `POST /items/{id}/retry` | – | `202 {id, stage, lastFailure, action}` | Only from `*_NEEDS_ACTION` (not `EMPTY_TRANSCRIPT`) or a scheduled `TRANSIENT` retry ("retry now"); else `409`. Every save attempt reconciles first |
 | `DELETE /items/{id}` | `{confirm:true}` | `204` | Without `confirm:true` → `400`; response to `GET /items/{id}/discard-preview` lists the blob kinds to be deleted (FR-038) |
 | `GET /items/{id}/discard-preview` | – | `{deletes:["AUDIO"]}` | Kinds only, no content |
-| `GET /items/{id}` | – | `{id, stage, lastFailure, action}` | Poll target while processing |
+| `GET /items/{id}` | – | `{id, stage, lastFailure, action, transcribedBy, savedUnder?}` | Poll target while processing. `savedUnder` (`{date, documentUrl}`) is present only when the stage is `SAVED`: the day it is under and the month's document (FR-028). `transcribedBy` is spec 007's field. A server that does not send `savedUnder` is an older one. |
 
 `SAVED` is reported only after Google confirms (FR-028).
 

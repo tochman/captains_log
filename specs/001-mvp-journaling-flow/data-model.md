@@ -74,7 +74,7 @@ Disconnect: revoke at Google, then delete `refreshTokenEnc`, `grantedScopes` and
 | `QUOTA_EXHAUSTED` | no | Provider quota reached; retry later |
 | `AUTH_REVOKED` | no | Reconnect Google |
 | `PERMISSION_DENIED` | no | Reconnect Google (access to an app-created document was lost) |
-| `STRUCTURE_AMBIGUOUS` | no | Document needs attention (reason given, no content shown) |
+| `STRUCTURE_AMBIGUOUS` | no | Document needs attention, or the entry could not be found in it after the write (FR-028): a fixed plain sentence, no content; the specific reason (`RANGE_MISSING`, `TEXT_DIFFERS`, `WRONG_DAY`) is only in the log; action `REVIEW_DOCUMENT`, and the entry can be retried |
 | `DOCUMENT_FLAGGED` | no | Review unexpected change |
 | `EMPTY_TRANSCRIPT` | no | Nothing heard; discard |
 | `RETRIES_EXHAUSTED` | no | Retry manually or discard |

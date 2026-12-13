@@ -28,7 +28,7 @@ export function SettingsTranscription({ manager, settings }: { manager: ModelMan
 
   let summary: string;
   if (!state.loaded) summary = 'Checking this device…';
-  else if (!state.supported) summary = `Transcribing on this device is not available on this device. ${state.unsupportedReason ? `${UNSUPPORTED[state.unsupportedReason]} ` : ''}Your recordings are transcribed in the cloud.`;
+  else if (!state.supported) summary = `Transcribing here is not available. ${state.unsupportedReason ? `${UNSUPPORTED[state.unsupportedReason]} ` : ''}Your recordings are transcribed in the cloud.`;
   else if (prefs.localTranscription === 'cloud-only') summary = 'Cloud only is on: recordings are uploaded to the transcription provider. Turn it off to transcribe on this device.';
   else if (allReady) summary = 'Ready. Recordings are transcribed on this device, and only the text is sent on.';
   else summary = `Not set up. Download the speech models (about ${mb(REQUIRED_BYTES)}) to transcribe on this device. Until then the cloud transcribes your recordings.`;

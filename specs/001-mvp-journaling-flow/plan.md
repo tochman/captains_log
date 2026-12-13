@@ -59,12 +59,12 @@ Gates are from the ratified constitution, `.specify/memory/constitution.md` v1.0
 | §6 Bounded retries, no silent discard | ✅ | ✅ | Retry policy + failure categories (data-model.md); retention §R7 |
 | §7 Owner-only auth, server-side secrets | ✅ | ✅ | Owner allow-list by Google account `sub`; HttpOnly cookie; refresh token encrypted at rest |
 | §7 Minimum OAuth scopes | ✅ | ✅ | `drive.file` + `openid` (sign-in: `openid profile`); all journal files app-created; archive untouched (research.md §R1) |
-| §7 No sensitive data in logs | ✅ | ✅ | Pino redaction + log-capture test asserting no synthetic content leaks (SC-005) |
+| §7 No sensitive data in logs | ✅ | ✅ | Pino allow-list (only named fields are written) + log-capture test asserting no synthetic content leaks (SC-005) |
 | §7 Replaceable providers | ✅ | ✅ | `Transcriber` / `Composer` ports; no vendor SDK outside `server/src/providers/<vendor>/` |
 | §8 No unneeded infra | ✅ | ✅ | One process, one SQLite file, in-process scheduler; no queue/cache/extra DB |
 | §9 Thadeus LCARS, mobile-first, a11y | ✅ planned | ✅ | Design tokens in `app/src/ui/tokens.css`; a11y checks in component tests |
 
-**Result**: PASS. Scope choice D4 is still a proposal for the owner to accept, but there is no longer a conflict with existing documents.
+**Result**: PASS. Scope choice D4 was accepted by the owner (ADR 0001); there is no conflict with existing documents.
 
 ## Project Structure
 
@@ -81,7 +81,7 @@ specs/001-mvp-journaling-flow/
 │   ├── provider-ports.md      # Transcriber / Composer / JournalStore ports
 │   └── manifest.schema.json   # captains-log-manifest.json (JSON Schema)
 ├── checklists/requirements.md
-└── tasks.md             # Phase 2 (/speckit-tasks — not created yet)
+└── tasks.md             # Phase 2 (/speckit-tasks, created and implemented)
 ```
 
 ### Source Code (repository root)

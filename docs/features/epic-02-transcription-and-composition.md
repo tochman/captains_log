@@ -8,7 +8,7 @@
 
 **Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206
 
-**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1. ✅ US-0205 done, for v0.0.2. ✅ US-0206 done for v0.0.3: accepted by the owner on the Galaxy A56 after using it. The tablet and the SC-005 word-error numbers through the app were not run.
+**Status (2026-12-12):** ✅ US-0201 released in v0.0.1. ✅ US-0202 released in v0.0.1. ✅ US-0204 released in v0.0.1. ✅ US-0203 released in v0.0.1. ✅ US-0205 done, for v0.0.2. ✅ US-0206 done for v0.0.3: accepted by the owner on the Galaxy A56 after using it. Checked on the Galaxy A56 and the Galaxy Tab A9+ (2026-12-13). The word-error rate (SC-005) is the spike's result and was not measured through the app, by the owner's decision.
 
 ## User Stories
 

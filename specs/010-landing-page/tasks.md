@@ -37,6 +37,6 @@ description: "Task list for the public landing page"
 
 - [x] T013 Compared FR-W01–W20 and SC-001–SC-007 with the code and the suite. Every functional requirement is implemented or checked by `landing.test.ts`; the unobserved promises (the first screen at 360 × 640, 320 px and 200% zoom, a keyboard pass, a screen-reader pass and a contrast measurement) are written down in `docs/testing.md`, not claimed. No unbuilt code remains.
 - [x] T014 (not run, accepted 2026-12-13: no browser automation is used here, and the live site is updated by the owner, not me) Browser and live checks: open the root at phone and laptop sizes, at 320 px, at 200% zoom and with a keyboard and a screen reader; confirm `/.well-known/assetlinks.json` still answers. Record the result in `docs/testing.md` when run.
-- [ ] T015 (owner) Publish: `git pull --ff-only` and `docker compose -f deploy/compose.yaml up -d --build` on the server (or the deploy routine the owner uses). Until then `https://log.auctum.se/` still answers 404; the page exists only in the repository and the image.
+- [x] T015 (owner) Published 2026-12-13 with `git pull --ff-only` and the server's Docker build. `https://log.auctum.se/` answers 200 with the same HTML as the repository; the assets, the 404 for an unknown name and `/.well-known/assetlinks.json` were checked against the live site and recorded in `docs/testing.md`.
 
 ---

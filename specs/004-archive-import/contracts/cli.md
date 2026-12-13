@@ -18,12 +18,12 @@ npm run import-archive -w server -- [--env-file <path>] --undo YYYY-MM [--force]
 | `--drop=<kind,…>` | Name each unsupported kind to leave out. | FR-A06 |
 | `--only <YYYY-MM,…>` | Limit the run to these months; a month the archive lacks stops the run before any write. | FR-A13 |
 | `--undo <YYYY-MM>` | Remove one month the tool made. | FR-A14 |
-| `--force` | With `--undo`: remove even if the document changed since. | FR-A14 |
+| `--force` | With `--undo`: remove even if the document changed since, holds entries the app saved, or was already in Drive when the import ran. | FR-A14 |
 | `--tab <n>` | The archive tab to read (0-based, default 0). | FR-A15 |
 | `--root <id>` | The journal root folder; default is the folder named "Captain's Log" in My Drive. | FR-A04 |
 | `--report <path>` | Also write the report lines to a file. | FR-A16 |
 | `--port <n>` | Local port for the sign-in redirect (default 8765). | FR-A16 |
-| `--env-file <path>` | Read the settings from a file. | FR-A16 |
+| `--env-file <path>` | Read the settings from a file. It is taken out of the arguments before they are parsed (`extractEnvFile`) and the file is loaded by `scripts/import-archive.ts`, so `parseArgs` itself does not accept it. | FR-A16 |
 
 Unknown options, `--only` or `--undo` values that are not `YYYY-MM`, and non-numeric `--tab` or `--port` are refused with a message.
 

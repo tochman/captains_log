@@ -1,6 +1,6 @@
 # Feature Specification: Split the archive into monthly documents
 
-**Feature Branch**: `004-archive-import` | **Created**: 2026-12-12 | **Status**: Implemented and converged (2026-12-12)
+**Feature Branch**: `004-archive-import` | **Created**: 2026-12-12 | **Status**: Implemented and converged (2026-12-13)
 
 This is the "later split into monthly documents" that spec 001 left out of scope (its Assumptions, FR-019, and EPIC-03's answered question about the existing journal). It is a one-off tool, not a feature of the app.
 
@@ -25,7 +25,7 @@ This is the "later split into monthly documents" that spec 001 left out of scope
 - **FR-A11**: The signed-in Google account MUST be the configured owner (`OWNER_GOOGLE_SUB`). Tokens stay in memory and are never written to disk or logs.
 - **FR-A12**: The tool MUST NOT change the manifest's active-document pointer and MUST NOT touch months the app already has.
 - **FR-A13**: The owner MUST be able to limit a run to named months (`--only YYYY-MM,…`) to try one month first. A name the archive does not have stops the run before anything is written.
-- **FR-A14**: The owner MUST be able to undo one month the tool made (`--undo YYYY-MM`): its document goes to the Drive trash and the month leaves the manifest. It MUST refuse if the document has changed since it was written (its revision differs from the trusted one) unless `--force` is given, and it MUST NOT touch a month that is not in the manifest.
+- **FR-A14**: The owner MUST be able to undo one month the tool made (`--undo YYYY-MM`): its document goes to the Drive trash and the month leaves the manifest. It MUST refuse unless `--force` is given if the document has changed since it was written (its revision differs from the trusted one), if the app has saved an entry to it since (the trusted revision moves on with every save the app makes, so the revision alone cannot show this), or if it was already in Drive when the import ran and so is not known to be the import's; and it MUST change nothing when the document cannot be read just now (a document that is gone is taken out of the manifest). It MUST NOT touch a month that is not in the manifest. (Amended 2026-12-13, converge.)
 - **FR-A15**: The archive is read from one document tab (the first by default, or `--tab N`). The report states how many tabs the document has.
 - **FR-A16**: The owner MAY have the report saved to a file (`--report <path>`). The file holds exactly the lines the report prints (FR-A03). Settings MAY be read from a file named with `--env-file`, and the sign-in listens on a configurable local port (`--port`, default 8765).
 - **FR-A17**: Before writing or undoing, the command MUST make sure the journal root folder holds a valid manifest, creating or rebuilding it from the folder contents exactly as the app does (spec 001 FR-029). It MUST NOT otherwise change the manifest except to record or remove months (FR-A04, FR-A12, FR-A14). A dry run never touches Drive.

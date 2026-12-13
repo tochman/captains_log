@@ -2,13 +2,14 @@ import { audioMimeType } from './audio-type';
 import { createLock, type JournalLock } from '../journal/lock';
 import type { ItemStatus, PendingStage } from '@captains-log/shared';
 import type { Clock } from '../clock';
-import { HttpError, ProviderError } from '../errors';
+import { HttpError, ProviderError, SaveNotConfirmed } from '../errors';
 import type { Composer, Transcriber } from '../processing/ports';
 import { buildCompositionRequest } from '../processing/composition';
 import { readSpokenDate } from '../processing/spoken-date';
 import { parseReading, refuseDate, serializeReading, toReading } from './date-reading';
 import type { JournalStore } from '../journal/store';
 import { loadManifest } from '../journal/manifest';
+import { documentUrl } from '../journal/index-view';
 import { documentStillListed, resolveTarget, saveDateFor } from '../journal/target';
 import { saveEntry } from '../journal/save';
 import type { BlobStore } from './blobs';
@@ -61,7 +62,15 @@ export function createPipeline(deps: {
   const journalLock = deps.journalLock ?? createLock();
   const running = new Map<string, Promise<void>>();
 
-  const status = (item: PendingItem): ItemStatus => ({ id: item.id, stage: item.stage, lastFailure: item.lastFailure, action: actionFor(item), transcribedBy: item.transcribedBy });
+  const status = (item: PendingItem): ItemStatus => ({
+    id: item.id,
+    stage: item.stage,
+    lastFailure: item.lastFailure,
+    action: actionFor(item),
+    transcribedBy: item.transcribedBy,
+    // Where it went: only once Google's document has been read back with the entry in it (stage SAVED).
+    ...(item.stage === 'SAVED' && item.saveDate && item.targetDocumentId ? { savedUnder: { date: item.saveDate, documentUrl: documentUrl(item.targetDocumentId) } } : {}),
+  });
   const must = (id: string) => pending.get(id) ?? (() => { throw notFound(); })();
 
   /** The journal's time zone: the manifest's is authoritative, the configured one only seeds it and is the fallback offline. */
@@ -159,7 +168,7 @@ export function createPipeline(deps: {
         timing('OK');
         if (!more) return;
       } catch (err) {
-        timing(classify(err));
+        timing(err instanceof SaveNotConfirmed ? `SAVE_NOT_CONFIRMED_${err.reason}` : classify(err));
         fail(item, err);
         return;
       }

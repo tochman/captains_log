@@ -347,3 +347,7 @@
 
 /* Settings › Account: the Google Docs card sits inside the Account block, with room above and below it. */
 .lcars-panel .cl-destination { margin: 0.5rem 0 0.75rem; }
+
+/* After a save: the day it went under and a way to open that month's document. */
+.cl-saved-under { display: grid; gap: 0.5rem; justify-items: center; text-align: center; }
+.cl-saved-under p { margin: 0; font-weight: 600; }

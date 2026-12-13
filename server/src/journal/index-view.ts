@@ -1,7 +1,7 @@
 import type { JournalIndex } from '@captains-log/shared';
 import type { Manifest } from './manifest';
 
-const documentUrl = (documentId: string) => `https://docs.google.com/document/d/${encodeURIComponent(documentId)}/edit`;
+export const documentUrl = (documentId: string) => `https://docs.google.com/document/d/${encodeURIComponent(documentId)}/edit`;
 
 /**
  * The journal by year and month, built from the manifest alone plus what is listed in each year

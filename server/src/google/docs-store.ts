@@ -104,10 +104,15 @@ export function createDocsStore(o: { accessToken: () => Promise<string>; fetchIm
 
   return {
     async readDocument(id) {
-      const d = await json<{ revisionId: string; body: DocsBody; namedRanges?: Record<string, unknown> }>(
+      type Ranges = { namedRanges?: { ranges?: { startIndex?: number; endIndex: number }[] }[] };
+      const d = await json<{ revisionId: string; body: DocsBody; namedRanges?: Record<string, Ranges> }>(
         `${DOCS}/${encodeURIComponent(id)}?fields=${encodeURIComponent('revisionId,body,namedRanges')}`,
       );
-      return { revisionId: d.revisionId, body: d.body, namedRanges: Object.keys(d.namedRanges ?? {}) };
+      // Docs lists, per name, every range that has it; a range that starts at the very beginning leaves startIndex out.
+      const namedRangeSpans = Object.fromEntries(
+        Object.entries(d.namedRanges ?? {}).map(([name, v]) => [name, (v.namedRanges ?? []).flatMap((r) => r.ranges ?? []).map((r) => ({ startIndex: r.startIndex ?? 0, endIndex: r.endIndex }))]),
+      );
+      return { revisionId: d.revisionId, body: d.body, namedRanges: Object.keys(d.namedRanges ?? {}), namedRangeSpans };
     },
 
     async applyInsert(id, requiredRevisionId, plan) {

@@ -92,6 +92,8 @@ export const ItemStatus = z.object({
   action: z.enum(ACTIONS),
   /** A server that does not say is an older one: its transcription was the cloud's. */
   transcribedBy: TranscribedBy.default('CLOUD'),
+  /** Once saved: the day it is under and the month's document, so the owner can see where it went. A server that does not say is an older one. */
+  savedUnder: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), documentUrl: z.url() }).optional(),
 });
 export type ItemStatus = z.infer<typeof ItemStatus>;
 
@@ -166,7 +168,7 @@ export const FAILURE_MESSAGES: Record<FailureKind, string> = {
   QUOTA_EXHAUSTED: 'The service limit was reached. Try again later.',
   AUTH_REVOKED: 'Google access has ended. Reconnect Google to continue.',
   PERMISSION_DENIED: 'Access to the journal document was lost. Reconnect Google to continue.',
-  STRUCTURE_AMBIGUOUS: 'The journal document needs a look before saving can continue.',
+  STRUCTURE_AMBIGUOUS: 'Captain’s Log could not confirm that the entry is in the right place in the journal document. Check the document before you retry or discard; the entry is kept here until you do.',
   DOCUMENT_FLAGGED: 'The journal document changed unexpectedly. Review the change to continue.',
   EMPTY_TRANSCRIPT: 'Nothing was heard in this recording. You can discard it.',
   RETRIES_EXHAUSTED: 'Automatic retries did not succeed. Retry now or discard.',

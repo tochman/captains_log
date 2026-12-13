@@ -11,6 +11,18 @@ export class ProviderError extends Error {
   }
 }
 
+/**
+ * Google accepted a write, but reading the document back did not show the entry where it belongs. Classified as
+ * STRUCTURE_AMBIGUOUS ("the document needs a look", action REVIEW_DOCUMENT), so no new failure kind has to be added
+ * to a database that already holds the old list; `reason` is a code, never any text, and is what the log gets.
+ */
+export class SaveNotConfirmed extends ProviderError {
+  constructor(readonly reason: 'RANGE_MISSING' | 'TEXT_DIFFERS' | 'WRONG_DAY') {
+    super('STRUCTURE_AMBIGUOUS');
+    this.name = 'SaveNotConfirmed';
+  }
+}
+
 /** The document changed since it was read (requiredRevisionId mismatch). */
 export class RevisionConflict extends Error {
   constructor() {

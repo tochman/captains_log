@@ -72,9 +72,17 @@ describe('Docs store contract (mocked Google HTTP)', () => {
     expect(calls[0]!.headers.get('authorization')).toBe('Bearer at-fictional');
   });
 
-  it('reads revision, body and named range names', async () => {
-    const { store, calls } = mock([['GET', /documents\/d1\?/, 200, { revisionId: 'r', body: { content: [] }, namedRanges: { 'cl-op-x': {} } }]]);
-    expect(await store.readDocument('d1')).toEqual({ revisionId: 'r', body: { content: [] }, namedRanges: ['cl-op-x'] });
+  it('reads revision, body and named ranges with where they are', async () => {
+    const { store, calls } = mock([
+      ['GET', /documents\/d1\?/, 200, { revisionId: 'r', body: { content: [] }, namedRanges: { 'cl-op-x': { namedRanges: [{ ranges: [{ startIndex: 4, endIndex: 9 }, { endIndex: 2 }] }] }, 'cl-op-y': {} } }],
+    ]);
+    expect(await store.readDocument('d1')).toEqual({
+      revisionId: 'r',
+      body: { content: [] },
+      namedRanges: ['cl-op-x', 'cl-op-y'],
+      // A range at the very start has no startIndex in Docs' answer; a name with no ranges has none.
+      namedRangeSpans: { 'cl-op-x': [{ startIndex: 4, endIndex: 9 }, { startIndex: 0, endIndex: 2 }], 'cl-op-y': [] },
+    });
     expect(decodeURIComponent(calls[0]!.url)).toContain('fields=revisionId,body,namedRanges');
   });
 
@@ -205,5 +213,17 @@ describe('T092 recorded Google response (real documents.get after insertRequests
     expect(recorded.namedRanges['cl-op-t092'].namedRanges[0].ranges[0]).toEqual(asked);
     const { store } = mock([['GET', /documents\/d1\?/, 200, { revisionId: 'r', ...recorded }]]);
     expect((await store.readDocument('d1')).namedRanges).toEqual(['cl-op-t092']);
+  });
+
+  it('reading back what Google really returned confirms the entry, and does not when the text or the day is not as asked', async () => {
+    const { verifyEntry } = await import('../../src/journal/verify-entry');
+    const { store } = mock([['GET', /documents\/d1\?/, 200, { revisionId: 'r', ...recorded }]]);
+    const doc = await store.readDocument('d1');
+    expect(doc.namedRangeSpans['cl-op-t092']).toEqual([{ startIndex: 4, endIndex: 32 }]);
+    const ask = { operationId: 't092', saveDate: '2026-12-11', text: 'Fictional T092 test entry.' };
+    expect(verifyEntry(doc, ask)).toEqual({ ok: true });
+    expect(verifyEntry(doc, { ...ask, text: 'Some other fictional text.' })).toEqual({ ok: false, reason: 'TEXT_DIFFERS' });
+    expect(verifyEntry(doc, { ...ask, saveDate: '2026-12-10' })).toEqual({ ok: false, reason: 'WRONG_DAY' });
+    expect(verifyEntry(doc, { ...ask, operationId: 'other' })).toEqual({ ok: false, reason: 'RANGE_MISSING' });
   });
 });

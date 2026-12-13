@@ -136,3 +136,19 @@ describe('the Journal screen (US3, FR-039)', () => {
     await waitFor(() => expect(deliver).toHaveBeenCalledWith(QUEUED, expect.any(Blob), expect.any(Function)));
   });
 });
+
+describe('opening the saved entry\'s document from the Journal screen (spec 005 convergence; the screen passes openLink on)', () => {
+  it('shows where an entry was saved and opens that month\'s document with the screen\'s own opener', async () => {
+    const URL = 'https://docs.google.com/document/d/d-march/edit';
+    const s = setup();
+    s.fake.getItem.mockResolvedValueOnce({ id: ID, stage: 'READY_FOR_REVIEW', lastFailure: null, action: 'NONE' });
+    s.fake.getItem.mockResolvedValue({ id: ID, stage: 'SAVED', lastFailure: null, action: 'NONE', savedUnder: { date: '2026-03-29', documentUrl: URL } } as never);
+    s.fake.approve.mockResolvedValue({ id: ID, stage: 'AWAITING_SAVE', lastFailure: null, action: 'NONE' } as never);
+    await userEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    await userEvent.click(await screen.findByRole('button', { name: /approve & save/i }));
+    expect(await screen.findByText('Saved under Sunday 29 March 2026')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open the document' }));
+    expect(s.openLink).toHaveBeenCalledWith(URL);
+  });
+});
+

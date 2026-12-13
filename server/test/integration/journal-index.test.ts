@@ -5,6 +5,7 @@ import { ProviderError } from '../../src/errors';
 import { loadManifest, saveManifest, withMonth } from '../../src/journal/manifest';
 import { monthlyDocumentTitle } from '../../src/journal/target';
 import { bodyFromBlocks } from '../../src/journal/docs-model';
+import { capturedLog } from '../setup/log-leak';
 
 type Server = Awaited<ReturnType<typeof buildTestServer>>;
 const get = (s: Server, cookie: string | null = s.cookie) => s.app.inject({ method: 'GET', url: '/api/journal/index', headers: cookie ? { cookie } : {} });
@@ -89,6 +90,45 @@ describe('GET /api/journal/index (spec 005; FR-J01 to FR-J10)', () => {
     expect(index.years[0]!.months[0]).toMatchObject({ month: 12, available: true }); // found again by its folder, nothing lost
     expect((await s.journal.listChildren(s.rootFolderId)).map((c) => c.id).sort()).toEqual(folders);
     expect(s.journal.writeCount(doc)).toBe(writes);
+  });
+
+  it('logs nothing about the index: not the document id and not the link', async () => {
+    const s = await buildTestServer();
+    const doc = await addMonth(s, 2026, 12);
+    capturedLog.length = 0;
+    await get(s);
+    const logged = capturedLog.join('\n');
+    expect(logged).not.toContain(doc);
+    expect(logged).not.toMatch(/docs\.google\.com/);
+  });
+
+  // Spec 005 convergence (2026-12-13)
+  it('rebuilds a manifest that cannot be read, as for a missing one, and writes nothing else', async () => {
+    const s = await buildTestServer();
+    const doc = await addMonth(s, 2026, 12);
+    const writes = s.journal.writeCount(doc);
+    const folders = (await s.journal.listChildren(s.rootFolderId)).map((c) => c.id).sort();
+    s.journal.seedManifestRaw(s.rootFolderId, '{ this is not json');
+    const res = await get(s);
+    expect(res.statusCode).toBe(200);
+    expect(JournalIndex.parse(res.json()).years[0]!.months[0]).toMatchObject({ month: 12, available: true });
+    expect(s.journal.writeCount(doc)).toBe(writes);
+    expect((await s.journal.listChildren(s.rootFolderId)).map((c) => c.id).sort()).toEqual(folders);
+  });
+
+  it('shows every month of a year folder that has been deleted as unavailable, and still answers', async () => {
+    const s = await buildTestServer();
+    await addMonth(s, 2026, 12);
+    await addMonth(s, 2026, 11);
+    const keep = await addMonth(s, 2025, 3);
+    const manifest = await loadManifest(s.journal, s.rootFolderId);
+    s.journal.deleteFolder(manifest.years.find((y) => y.year === 2026)!.folderId);
+    const res = await get(s);
+    expect(res.statusCode).toBe(200);
+    const years = JournalIndex.parse(res.json()).years;
+    expect(years.find((y) => y.year === 2026)!.months).toEqual([{ month: 12, available: false, current: true }, { month: 11, available: false, current: false }]); // still the current month, but there is nothing to open
+    expect(years.find((y) => y.year === 2025)!.months[0]).toMatchObject({ month: 3, available: true });
+    expect(keep).toBeTruthy();
   });
 
   it('needs the owner\'s session', async () => {

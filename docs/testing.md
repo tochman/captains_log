@@ -122,6 +122,8 @@ This is the server-side part of SC-001; the app's upload and review render are n
 
 Checked by the suite: the index builder (order, current month in the journal's time zone, unavailable months, no content), the route through `buildTestServer` with the fake journal store (several years, a deleted document, not connected, temporary and quota failures, a store error that must not leak, read-only, owner session, no entry text in the response), the API client, the screen's states (loading, empty, reconnect, try again, no connection, unavailable month, a link that cannot be opened), the Journal screen placement, axe, keyboard operation and the CSS measurements (48 px targets, wrapping, tokens only).
 
+**Added at convergence (2026-12-13):** the route does not log the document id or the link; an unreadable manifest is rebuilt as a missing one is; a deleted year folder shows its months as unavailable and the route still answers (the fake store removes the folder and what is in it; **what real Drive answers when a parent folder is deleted or trashed was not verified**); the client gives up on the index after three tries; and the Journal screen's "Open the document" after a save opens the month's document.
+
 **Not checked on a device**: whether Android hands a Google Docs link to the Docs app or shows it in a browser tab after `Browser.open`, how the screen looks on the phone and the tablet, and the by-hand steps in `specs/005-journal-index/quickstart.md`.
 
 ## On-device transcription spike (spec 006, 2026-12-12)

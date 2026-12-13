@@ -144,7 +144,7 @@
   - [x] Each month shows its name and year and opens the Google Doc that holds it; the current month is marked.
   - [x] Opening a month opens its monthly document outside the app (a Custom Tab on the phone), and returning to Captain's Log leaves the Journal screen as it was. *(Tested with the link opener and the screen state; whether the phone hands the link to the Google Docs app or shows it in a browser tab was not checked on a device.)*
   - [x] The index is built from the journal manifest in Google Drive (US-0307), so it includes months written by the app and months made by the archive import, and it never reads or shows entry text.
-  - [x] The server returns only the year, month, document title and document link, to the signed-in owner; the index is not written to logs.
+  - [x] The server returns only the year, month, whether the document is available, whether it is the current month, and the document link (only when available), to the signed-in owner; the index is not written to logs.
   - [x] A month whose document can no longer be found in Drive is shown as unavailable, with no link, rather than as a broken link.
   - [x] If Google is not connected, or the manifest cannot be read, the screen says so in plain words and offers the next action (connect, or try again); it does not show an empty index as if there were no journal.
   - [x] A journal with no documents yet shows a short empty state.

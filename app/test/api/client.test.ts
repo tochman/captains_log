@@ -189,6 +189,14 @@ describe('journal index (spec 005)', () => {
     expect(await api.journalIndex()).toEqual(index);
     expect(fetchImpl).toHaveBeenCalledWith('https://example.test/api/journal/index', expect.objectContaining({ credentials: 'include' }));
   });
+  it('is tried three times when there is no network, and then says so, so the journal screen can say it in words', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const api = createApiClient('', fetchImpl, async () => {});
+    await expect(api.journalIndex()).rejects.toMatchObject({ code: 'NETWORK', action: 'RETRY' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1 + NETWORK_RETRY_DELAYS_MS.length);
+  });
   it('refuses a body that does not match the contract, so nothing unexpected reaches the screen', async () => {
     const api = createApiClient('', async () => new Response(JSON.stringify({ years: [{ year: 2026, months: [{ month: 1, available: false, current: false, text: 'x' }] }] })));
     await expect(api.journalIndex()).rejects.toBeDefined();

@@ -79,6 +79,7 @@ From v0.0.2 this epic also holds the follow-up checks and settings that v0.0.1 l
   - [ ] With TalkBack on, every control on the Record, Review, Journal and Settings screens is announced with a meaningful name and can be reached and used.
   - [ ] Status changes (recording, uploading, composing, saved, failed) are announced.
   - [ ] The result is recorded in docs/testing.md (this was deferred check D-2).
+  - [ ] *Known 2026-12-13 (accessibility tree on the tablet, not a TalkBack run):* the three switches in Settings > Transcription ("Use the cloud only", "Allow downloads over mobile data", "Use better Swedish") show no name in the tree, since the label is a separate node; check what TalkBack really says and tie the label to the switch if it says nothing.
 - **Dependencies:** US-0601, US-0605
 
 **US-0006: Check that the composed text keeps the author's voice** 📋 Planned, for v0.0.2

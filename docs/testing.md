@@ -211,7 +211,16 @@ Checked by the suite (new workspace `tools` (65 tests when first written, more s
 
 **Convergence run (build computer, 2026-12-13):** the debug variant builds and writes `app-debug.cdx.json` with `signed: false`; building both variants in one Gradle run used to call the debug build signed (one shared in-app copy), so each variant now has its own build information and its own copy, and a clean build of both gives `signed: false` for debug and `true` for release, each APK's built-in copy equal to its own file and each APK's SHA-256 equal to the one in its file. The package check now also ties the font files in the APK to the font in the inventory. **Real-build break tests of the convergence checks** (a native library missing, a stale web list, a stale built-in copy) were **not** run on a real build; they are covered by `tools/test/cli.test.ts` only.
 
-**Not run:** TalkBack; the Galaxy Tab A9+; airplane mode on the device (the suite shows nothing is fetched or logged); a build without the file showing "not available" on a device (suite only); a build from a tree with no git history; the debug variant's file.
+**Device checks on the Galaxy Tab A9+ (Android 15), 2026-12-13, release build from a clean `main` (`96b84b9`):**
+
+| Check | Result |
+|---|---|
+| Settings > Software information | Version `0.0.2-dev`, code 7, the UTC build time, the revision `96b84b92…`, "Clean", "Signed with the release key", and the installed package's SHA-256 `5ed52a1f…`, which is the SHA-256 in `app-release.cdx.json`; 57 Android libraries and the rest listed. |
+| Airplane mode | With the app already loaded and signed in, airplane mode on, the section showed the same values, including the checksum: nothing needs the network. **A cold start in airplane mode stops at "No connection" before sign-in, so Settings cannot be reached then** (the sign-in check comes first, by design). Airplane mode was switched off again and the server answered. |
+| A build without the file | The same release build with `assets/public/sbom.json` removed and signed again with the release key (same signature, installed over the app, data kept) showed "Software information is not available for this build." and no checksum. The proper build was installed again afterwards (SHA-256 checked). |
+| Accessibility tree (**not a TalkBack run**: TalkBack was not switched on and nothing was listened to) | In the section, the expand and collapse toggle is named ("Show software information", "Hide software information") and so are the two copy buttons. **Three switches in Settings > Transcription have no name in the tree** (the label is a separate node, not tied to the switch): that may be only how the dump shows a web label, and it needs a real TalkBack run (US-0005). |
+
+**Not run:** TalkBack itself (US-0005 is planned) (the suite shows nothing is fetched or logged); a build without the file showing "not available" on a device (run 2026-12-13, see above); a build from a tree with no git history; the debug variant's file.
 
 ## Entries for a past date (spec 009, US-0406)
 

@@ -81,3 +81,13 @@ Found by assessing the code against spec, plan and tasks (speckit converge) and 
 - [x] T030 (DONE 2026-12-13: `tools/sbom/licence.ts`) Read npm `licenses` array and object forms per the licence assumption (partial, low, deferred)
 - [x] T031 (DONE 2026-12-13: contrast computed from the tokens in `app/test/ui/contrast.test.ts`, muted text on both panels is above 4.5:1; the Settings screen's open time is not timed, since the section is closed by default and does no work until it is opened) Check muted-text contrast against the token values by computation, and time the Settings screen, per SC-006, FR-S13 (partial)
 
+## Phase: Convergence (2026-12-13)
+
+Assessed again after later changes (a read-only audit, each finding checked). T007 above names the command `generate.ts`; the files are `tools/sbom/main.ts` and `run.ts` (left as written, this file is append-only). The audit found the KeepAwake plugin correctly outside the inventory: it is the app's own code, adds no library and no dependency.
+
+- [x] T32 Tests first, then `tools/sbom/apk-check.ts`: font files in the package and fonts in the inventory must imply each other (SC-004, FR-S04, R3); before, eight `antonio` font files were in the APK with nothing tying them to the inventory.
+- [x] T33 Tests first, then `app/android/app/build.gradle`: one build information file, one in-app copy and one final file **per variant** (`sbomBuildInfoRelease`, `sbomEmbeddedDebug`, and so on); `signed` is true only for the release variant with the release key. Before, asking for both variants in one run gave the debug build `signed: true`, which was found by running it. Checked on a clean build of both variants (see `docs/testing.md`).
+- [x] T34 `contracts/bom-file.md` says that check 2 is made when the in-app copy is generated and what the final step checks, lists the package cross-checks and the three file names; `data-model.md` has `captainslog:notes`, `captainslog:webBundle`, the source values (comma-joined, `model`), the runtime libraries and a serial number that follows the build; `plan.md` counts four native components; "phone" is "device" in the spec, plan, contracts and two code comments.
+- [x] T35 `docs/testing.md` and the epic say what was run (the debug variant, both variants in one run), and that the counts have moved (72 components, more tests).
+- [ ] T36 **Needs the owner (device):** Software information on the Galaxy Tab A9+, with TalkBack, with airplane mode, and from an older build without the file ("not available"). Not run (T016 above says so). Real-build break tests of the convergence checks (a native library missing, a stale web list, a stale built-in copy) were not run either. Offered to the owner as a decision.
+

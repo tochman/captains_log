@@ -39,6 +39,15 @@ export function verifyApk(apk: Zip, doc: { metadata?: { component?: { properties
     fail.push({ check: 'built-in copy', detail: "the package's assets/public/sbom.json is not the document this file was made from" });
   }
 
+  // Font files are not code but they are software the app ships: the fonts listed and the font files in the package
+  // have to agree, in both directions.
+  const components = (doc as { components?: { properties?: { name: string; value: string }[] }[] }).components ?? [];
+  const fontListed = components.some((c) => c.properties?.some((p) => p.name === `${P}source` && p.value.split(',').includes('font')));
+  const fontFiles = apk.names.some((n) => /^assets\/public\/.*\.woff2?$/.test(n));
+  if (fontListed !== fontFiles) {
+    fail.push({ check: 'fonts', detail: fontFiles ? 'font files are in the package but no font is in the inventory' : 'a font is in the inventory but no font file is in the package' });
+  }
+
   const bundle = doc.metadata?.component?.properties?.find((p) => p.name === `${P}webBundle`)?.value;
   const expected = new Set(bundle ? bundle.split(',') : []);
   const actual = new Set(apk.names.filter((n) => /^assets\/public\/assets\/[^/]+\.js$/.test(n)).map((n) => n.slice('assets/public/'.length)));

@@ -13,7 +13,7 @@ const tree = (clean: boolean | null) => (clean === null ? 'Not known' : clean ? 
  * Settings > Software information (spec 008, US-0606): which build is installed and what is inside it. Quiet and
  * secondary: closed until asked, small text that follows the system text size, values that can be selected or
  * copied. Everything shown comes from the bill of materials built into the app, plus the checksum of the
- * installed package, worked out on the phone so it can be compared with the file beside the APK. Nothing is sent.
+ * installed package, worked out on the device so it can be compared with the file beside the APK. Nothing is sent.
  */
 export function SettingsSoftware({
   read,

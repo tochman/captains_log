@@ -4,7 +4,7 @@
 
 ## Summary
 
-Every release build writes `app-release.cdx.json` beside `app-release.apk`: a CycloneDX 1.6 JSON file that names the build (version name and code, UTC build time, source revision, clean or not, signed or not), carries the APK's SHA-256, and lists what is inside the app. The same inventory, minus the one thing a package cannot contain (its own checksum), is built into the app, and **Settings > Software information** shows it, with the checksum of the installed package worked out on the phone so it can be compared with the file.
+Every release build writes `app-release.cdx.json` beside `app-release.apk`: a CycloneDX 1.6 JSON file that names the build (version name and code, UTC build time, source revision, clean or not, signed or not), carries the APK's SHA-256, and lists what is inside the app. The same inventory, minus the one thing a package cannot contain (its own checksum), is built into the app, and **Settings > Software information** shows it, with the checksum of the installed package worked out on the device so it can be compared with the file.
 
 Three parts:
 
@@ -30,7 +30,7 @@ Three parts:
 
 **Constraints**: no manual step; no network at generation time beyond what the build already needs; no secrets or journal text in the file; the in-app copy is exactly the file beside the APK except for the package checksum and the "signed" flag, which cannot be known inside it; failing generation fails the build.
 
-**Scale/Scope**: a few hundred components (Android libraries with transitive dependencies, about 25 web modules' packages, 2 native, 1 font family, 4 downloadable models).
+**Scale/Scope**: a few hundred components (Android libraries with transitive dependencies, about 25 web modules' packages, 4 native (whisper.cpp, ggml and the two runtime libraries), 1 font family, 4 downloadable models).
 
 ## Constitution Check
 

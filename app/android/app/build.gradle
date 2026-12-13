@@ -101,45 +101,46 @@ tasks.named('cyclonedxDirectBom') {
 
 def repoRoot = rootProject.projectDir.parentFile.parentFile
 def sbomBuild = layout.buildDirectory.dir('sbom').get().asFile
-def sbomAssets = new File(sbomBuild, 'assets')
 def sbomTool = { List<String> args -> [new File(repoRoot, 'node_modules/.bin/tsx').path, new File(repoRoot, 'tools/sbom/main.ts').path] + args }
 
-// Whether a release build was asked for: only then is the file about a package signed with the release key.
-def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
-
-def sbomBuildInfo = tasks.register('sbomBuildInfo', Exec) {
-    // Once per build: the version, the UTC time and the revision, shared by both documents.
-    outputs.upToDateWhen { false }
-    // A file from an earlier build must never be mistaken for this build's, if this one fails before it writes its own.
-    doFirst { delete fileTree(layout.buildDirectory.dir('outputs/apk')) { include '**/*.cdx.json' } }
-    workingDir repoRoot
-    commandLine sbomTool(['build-info', '--repo', repoRoot.path, '--gradle', file('build.gradle').path, '--signed', (signing.storeFile && releaseRequested) ? 'true' : 'false', '--out', new File(sbomBuild, 'build-info.json').path])
-}
-
-def sbomEmbedded = tasks.register('sbomEmbedded', Exec) {
-    dependsOn sbomBuildInfo, 'cyclonedxDirectBom'
-    outputs.upToDateWhen { false }
-    workingDir repoRoot
-    // The copy goes into the app's web assets, served from the app's own origin: /sbom.json.
-    commandLine sbomTool(['embedded', '--repo', repoRoot.path, '--build-info', new File(sbomBuild, 'build-info.json').path,
-        '--android-bom', layout.buildDirectory.file('reports/cyclonedx-direct/bom.json').get().asFile.path,
-        '--web', new File(repoRoot, 'app/build/sbom-web.json').path, '--ndk', android.ndkVersion, '--out', new File(sbomAssets, 'public/sbom.json').path])
-    doFirst { delete new File(sbomAssets, 'public/sbom.json') }
-}
-
-android.sourceSets.main.assets.srcDir(sbomAssets)
-tasks.matching { it.name ==~ /merge(Release|Debug)Assets/ }.configureEach { dependsOn sbomEmbedded }
-
+// One document per variant, each with its own build information and its own in-app copy, so that a debug build asked
+// for beside a release build is never described as signed with the release key (found at convergence, 2026-12-13).
 ['release', 'debug'].each { variant ->
     def cap = variant.capitalize()
+    def assets = new File(sbomBuild, "assets-${variant}")
+    def info = new File(sbomBuild, "build-info-${variant}.json")
+
+    def buildInfo = tasks.register("sbomBuildInfo${cap}", Exec) {
+        // The version, the UTC time and the revision, shared by this variant's two documents.
+        outputs.upToDateWhen { false }
+        // A file from an earlier build must never be mistaken for this build's, if this one fails before it writes its own.
+        doFirst { delete fileTree(layout.buildDirectory.dir("outputs/apk/${variant}")) { include '**/*.cdx.json' } }
+        workingDir repoRoot
+        commandLine sbomTool(['build-info', '--repo', repoRoot.path, '--gradle', file('build.gradle').path, '--signed', (variant == 'release' && signing.storeFile) ? 'true' : 'false', '--out', info.path])
+    }
+
+    def embedded = tasks.register("sbomEmbedded${cap}", Exec) {
+        dependsOn buildInfo, 'cyclonedxDirectBom'
+        outputs.upToDateWhen { false }
+        workingDir repoRoot
+        // The copy goes into the app's web assets, served from the app's own origin: /sbom.json.
+        commandLine sbomTool(['embedded', '--repo', repoRoot.path, '--build-info', info.path,
+            '--android-bom', layout.buildDirectory.file('reports/cyclonedx-direct/bom.json').get().asFile.path,
+            '--web', new File(repoRoot, 'app/build/sbom-web.json').path, '--ndk', android.ndkVersion, '--out', new File(assets, 'public/sbom.json').path])
+        doFirst { delete new File(assets, 'public/sbom.json') }
+    }
+
+    android.sourceSets.getByName(variant).assets.srcDir(assets)
+    tasks.matching { it.name == "merge${cap}Assets" }.configureEach { dependsOn embedded }
+
     def apkName = variant == 'release' && !signing.storeFile ? 'app-release-unsigned.apk' : "app-${variant}.apk"
     def apk = layout.buildDirectory.file("outputs/apk/${variant}/${apkName}").get().asFile
     def finalTask = tasks.register("sbomFinal${cap}", Exec) {
-        dependsOn sbomEmbedded
+        dependsOn embedded
         mustRunAfter "package${cap}"
         outputs.upToDateWhen { false }
         workingDir repoRoot
-        commandLine sbomTool(['final', '--embedded', new File(sbomAssets, 'public/sbom.json').path, '--apk', apk.path, '--out', new File(apk.parentFile, apkName.replace('.apk', '.cdx.json')).path])
+        commandLine sbomTool(['final', '--embedded', new File(assets, 'public/sbom.json').path, '--apk', apk.path, '--out', new File(apk.parentFile, apkName.replace('.apk', '.cdx.json')).path])
     }
     afterEvaluate { tasks.named("assemble${cap}").configure { finalizedBy finalTask } }
 }

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The screen stays on while a recording is in progress and is released as soon as it ends, however it ends (US-0607). The recording state is easier to see: a solid red stop symbol and a blinking red dot beside the time.
+- A read that finds no network is tried again twice (after 0.8 and 2 seconds) before the app says "No connection". This is meant for the moment right after returning from another app, when the device may need a moment; saving and other requests that change something are never repeated.
 - Settings has one Account block for who is signed in and where the journal goes: the Google Docs card (with its Connected state) is inside it, instead of a separate card above a block that said the same.
 - The app now says "device" instead of "phone" in what it shows, since it runs on tablets too: "Transcribed on this device", "Transcribing on this device", "Recordings on this device", and the privacy text.
 

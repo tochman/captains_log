@@ -163,6 +163,22 @@ Release build `3629fe2e` on the tablet (Android 15, 3.4 GB), fictional Swedish s
 
 **The changes of the same day** (a stall watchdog, the streaming decoder, the checksum records, the Wi-Fi re-check) were installed on the tablet but not exercised on it: the tablet was locked when the build was installed.
 
+## Keeping the screen on while recording (US-0607), Galaxy A56, 2026-12-13
+
+Release build `26b12ea5` (built from the branch before it was merged, so its software bill of materials says so), screen timeout 30 s, USB debugging on, "stay awake while charging" switched off for the test.
+
+| Check | Result |
+|---|---|
+| Record for 45 s without touching the screen | The screen was still on (`mWakefulness=Awake`) at 45 s, 15 s past the timeout. |
+| Stop, then leave the device alone | 50 s later the device was asleep (`Dozing`): the request is released and the normal timeout applies again. |
+| What the recording looks like | A red ring, a solid red stop symbol, "Recording", a level meter and a blinking red dot beside the time. See `docs/screenshots/record-recording.png`. |
+
+**Not run on a device:** the microphone being taken by a call during a recording, and the recording being interrupted by the ten-minute limit (both are in the unit tests, which check that the request is released); a change of the system screen timeout to "never".
+
+**"No connection" after Google Docs (owner report, 2026-12-13):** the owner sees "No connection" when returning to the app after opening a note in Google Docs. I could not reproduce it: returning after 20 s, with Wi-Fi switched off and on while the app was in the background, and after the app process was ended all gave a normal screen on the tablet. Opening the journal's document itself was not tried, because it would show the owner's diary. The app now tries a read three times (waits of 0.8 s and 2 s) before it says so; whether that removes the message in the owner's case is **not verified**.
+
+**Screenshots in the README** were taken on this phone with invented, spoken text (a Mac voice read it into the microphone). The entry was never approved; it and the test recordings were deleted afterwards, and the owner's name was covered in the images.
+
 ## Software bill of materials (spec 008, US-0606)
 
 Checked by the suite (new workspace `tools`, 65 tests, and `app/test/software`, `settings-software.test.tsx`): the build's identity (version name and code from `build.gradle`, UTC time, revision, clean or not, unknown without history); each source (Android libraries from the Gradle output with the local Capacitor projects mapped to their npm packages, the bundled web libraries, the engine, the fonts, the models, which must equal `app/src/transcribe/catalogue.ts`); the merge; the CycloneDX 1.6 document against the schema in strict mode, and every required item refused by name when missing (version name and code, UTC time, revision, empty or incomplete component list, build or test tools listed as included, a missing or wrong APK checksum, a checksum already inside the app); a planted-secret test and a check that the generator never reads the environment, the signing file, `.env` or server data; the Vite plugin that lists bundled packages; the reader and the Settings section in every state (closed, reading, ready, not available, checksum unavailable, copy and copy failure, axe, no network, no logging); the `BuildInfo` plugin's registration.

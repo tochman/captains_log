@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captain's Log — a voice-first journal in your own Google Docs</title>
+<meta name="description" content="Captain's Log is an open-source Android journal: record by voice, review the text, and save it into your own Google Docs. This live site is the owner's own instance.">
+<meta name="theme-color" content="#06060c">
+<link rel="canonical" href="__PUBLIC_URL__/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Captain's Log">
+<meta property="og:title" content="Captain's Log — a voice-first journal in your own Google Docs">
+<meta property="og:description" content="An open-source Android journal: record by voice, review the text, and save it into your own Google Docs. This live site is the owner's own instance.">
+<meta property="og:url" content="__PUBLIC_URL__/">
+<meta property="og:image" content="__PUBLIC_URL__/screenshots/record-ready.png">
+<meta property="og:image:alt" content="The Record screen of Captain's Log, ready to record, with invented text.">
+<style>
+@font-face{font-family:Antonio;font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/antonio-400.woff2") format("woff2")}
+@font-face{font-family:Antonio;font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/antonio-700.woff2") format("woff2")}
+:root{--ink:#06060c;--panel:#0e0e18;--text:#e9e9f2;--muted:#bdbdd0;--gold:#ffcc66;--orange:#ff9c00;--blue:#99ccff;--violet:#cc99ff;--line:#2a2a3a}
+*{box-sizing:border-box}
+html{background:var(--ink);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1200px 500px at 15% -10%,#1b1630 0,var(--ink) 60%)}
+.skip{position:absolute;top:0;left:-9999px;background:var(--gold);color:var(--ink);padding:.75rem 1rem;font-weight:700;z-index:10}
+.skip:focus{left:1rem;top:1rem}
+main{max-width:64rem;margin:0 auto;padding:1.5rem 1rem 2.5rem 1.25rem;border-left:.5rem solid var(--orange);border-radius:0 0 0 2.5rem}
+header.hero{padding:.25rem 0 1.25rem;border-bottom:1px solid var(--line)}
+.kicker{margin:0 0 .5rem;font-family:Antonio,ui-sans-serif,sans-serif;font-size:.85rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+h1,h2,h3{font-family:Antonio,ui-sans-serif,sans-serif;line-height:1.05;letter-spacing:.02em}
+h1{margin:0;font-size:clamp(2.6rem,12vw,4.6rem);font-weight:700;text-transform:uppercase;color:#fff}
+h2{display:inline-block;margin:2rem 0 .75rem;padding:.35rem .95rem .35rem 1rem;border-radius:1.4rem .5rem .5rem 1.4rem;background:var(--orange);color:var(--ink);font-size:1.35rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+h3{margin:1.35rem 0 .4rem;font-size:1.1rem;font-weight:700;color:var(--gold);letter-spacing:.06em;text-transform:uppercase}
+p{margin:.6rem 0;max-width:42rem}
+.lede{font-size:1.2rem;max-width:38rem;color:#f3f3fa}
+.actions{margin:1rem 0 .75rem}
+.cta{display:inline-block;padding:.8rem 1.15rem;border-radius:.35rem 1.2rem 1.2rem .35rem;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none}
+.cta:hover,.cta:focus{background:#ffe0a3}
+.fine{color:var(--muted);font-size:.95rem;max-width:38rem}
+a{color:var(--blue);text-decoration:underline;text-underline-offset:.15em}
+a:hover{color:#d6ebff}
+a:focus-visible,.cta:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+ul,ol{padding-left:1.25rem;max-width:44rem}
+li{margin:.45rem 0}
+strong{color:#fff}
+section{padding-bottom:.5rem}
+ol.steps{counter-reset:none}
+ol.steps li{margin:.6rem 0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1rem 0;padding:0;list-style:none}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem}
+figure img{display:block;width:100%;max-width:260px;height:auto;margin:0 auto;border-radius:.5rem}
+figcaption{margin:.5rem .25rem 0;color:var(--muted);font-size:.9rem}
+.links{padding:0;margin:1rem 0;list-style:none;display:grid;gap:.5rem}
+.links a{display:inline-block;padding:.55rem .8rem;border:1px solid var(--line);border-radius:.4rem;background:var(--panel)}
+.status{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.25rem 1rem 1rem;margin-top:.5rem}
+footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+@media (min-width:40rem){main{padding:2rem 2rem 3rem 2.25rem;border-left-width:.75rem}h2{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+<header class="hero">
+<p class="kicker">Voice journal · Android · open source</p>
+<h1>Captain's Log</h1>
+<p class="lede">A voice-first personal journal that keeps every entry in your own Google Docs.</p>
+<p class="actions"><a class="cta" href="https://github.com/tochman/captains_log">View the source on GitHub</a></p>
+<p class="fine">This is <strong>the owner's own instance</strong>. The journal is owner-only, there is no sign-up, and the Android app is not yet published for download. Anyone else can run their own from the source.</p>
+</header>
+
+<section aria-labelledby="how">
+<h2 id="how">How it works</h2>
+<ol class="steps">
+<li><strong>Record.</strong> Open the Android app, tap the record control and speak naturally, in Swedish or English.</li>
+<li><strong>Review.</strong> The recording is turned into text — on the device when it can be, otherwise in the cloud — and lightly tidied to keep your voice. Read the proposed entry beside the original transcription and correct it if you wish.</li>
+<li><strong>Save.</strong> Approve the entry. It is written into your own Google Docs journal: year folders, one document per month, the newest day at the top.</li>
+</ol>
+<p>Nothing is saved without your approval. If something fails, the entry is kept safely and the app says what to do next instead of losing it.</p>
+</section>
+
+<section aria-labelledby="look">
+<h2 id="look">What it looks like</h2>
+<ul class="gallery">
+<li><figure>
+<img src="/screenshots/record-ready.png" alt="The Record screen, ready to record" width="540" height="1170" loading="lazy" decoding="async">
+<figcaption>The Record screen, ready to record.</figcaption>
+</figure></li>
+<li><figure>
+<img src="/screenshots/record-recording.png" alt="The Record screen while recording: a red ring, a live level meter, the elapsed time and a solid stop symbol" width="540" height="1170" loading="lazy" decoding="async">
+<figcaption>Recording: a red ring, a level meter, the elapsed time and a stop symbol.</figcaption>
+</figure></li>
+<li><figure>
+<img src="/screenshots/review.png" alt="The review step with a fictional entry and the date it will be saved under" width="540" height="1170" loading="lazy" decoding="async">
+<figcaption>Reviewing a fictional entry and the date it will be saved under.</figcaption>
+</figure></li>
+</ul>
+<p class="fine">The text in these screenshots is invented. No real journal content appears on this page or in the repository.</p>
+</section>
+
+<section aria-labelledby="status" class="status" data-release="0.0.1" data-release-date="2026-12-12">
+<h2 id="status">What works today</h2>
+<p><strong>Newest tagged release: v0.0.1, 12 December 2026.</strong> It holds 24 stories, all released. Everything below is checked against the repository's release notes and changelog.</p>
+<h3>Released in v0.0.1</h3>
+<ul>
+<li>Owner-only sign-in with Google, and a separate, least-privilege connection for the journal in Google Docs.</li>
+<li>Recording on Android with a play-back before anything is sent, and plain handling of recording and upload failures.</li>
+<li>Transcription and composition into readable prose in Swedish and English, with the original transcription kept beside the proposed text.</li>
+<li>Review and approval: nothing is saved without your approval.</li>
+<li>Saving into year folders and one Google Docs document per month, newest day first, with a safe stop when the document's structure is unclear.</li>
+<li>Recovery: bounded retries, no duplicate entry after an uncertain save, pending items kept for 30 days, and a Pending list to retry or discard.</li>
+<li>Detection of unexpected changes to a journal document, which pauses saving until you have reviewed it.</li>
+<li>A journal metadata manifest in Drive, and a one-off import of an older single-document diary into the monthly structure.</li>
+<li>A mobile-first LCARS-inspired interface and a privacy page listing every external provider.</li>
+</ul>
+<h3>Done and merged, not yet in a tagged release</h3>
+<ul>
+<li>A journal index by year and month, opening each month's document.</li>
+<li>Transcription on the device with whisper.cpp, so that only the text leaves the device, with the cloud as fallback.</li>
+<li>A software bill of materials written beside every Android build, with the version, the exact source revision and the APK's checksum, and shown in Settings.</li>
+<li>Entries for a past date: say the date at the start of a recording, or choose it in the review, and the entry is placed under that day.</li>
+<li>The screen stays on while a recording is in progress and is released as soon as it ends.</li>
+</ul>
+<h3>Planned, not built yet</h3>
+<ul>
+<li>Spoken editing and deletion of paragraphs, and adding a supplementary update to an existing entry.</li>
+<li>A weekly readable text backup of the journal, and opening a specific day from the index.</li>
+<li>Public distribution of the Android app, and the checks and settings that v0.0.1 left open.</li>
+</ul>
+<p>The full list, with a definition of done for each, is in the repository's <a href="https://github.com/tochman/captains_log#contributing-and-the-work-that-is-still-open">open work</a>.</p>
+</section>
+
+<section aria-labelledby="privacy">
+<h2 id="privacy">What happens to a journal</h2>
+<p>Entries are written into <strong>your own Google Docs journal</strong>. Captain's Log does not keep a second, permanent journal database; the server holds only protected, temporary state for work in progress.</p>
+<ul>
+<li><strong>Sign-in is required, and access is owner-only.</strong> This live instance belongs to one person and is not open to other accounts.</li>
+<li><strong>Google credentials stay on the server.</strong> Traffic is encrypted, and no journal text is written to logs.</li>
+<li><strong>On a device with the speech models, only the text leaves it.</strong> The recording is turned into text on the device; the text, not the audio, is sent to the server.</li>
+<li><strong>The cloud fallback uploads the recording.</strong> When the device cannot transcribe — no models yet, another language, an unsupported device, low memory or a failure — the recording is sent to the transcription provider, and the entry says which path made the text.</li>
+</ul>
+<p>The providers and what each receives are listed in <a href="https://github.com/tochman/captains_log/blob/main/server/src/http/routes/privacy.ts">the provider list in the source</a>. Their retention and training settings must be checked for the account that runs a server; this page makes no promise about them.</p>
+<p>This page sets no cookie, runs no script and loads nothing from another origin.</p>
+</section>
+
+<section aria-labelledby="open">
+<h2 id="open">Open source, built in the open</h2>
+<p>Captain's Log is developed with <a href="https://github.com/github/spec-kit">SpecKit</a>, spec-driven development where every feature leaves a specification, a plan and a task list in the repository. The project is working software and unfinished at the same time; the open work is written down rather than promised.</p>
+<ul class="links">
+<li><a href="https://github.com/tochman/captains_log">Source code and README</a></li>
+<li><a href="https://github.com/tochman/captains_log/blob/main/CONTRIBUTING.md">Contributing guide</a></li>
+<li><a href="https://github.com/tochman/captains_log/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a></li>
+<li><a href="https://github.com/tochman/captains_log/blob/main/SECURITY.md">Security policy</a></li>
+<li><a href="https://github.com/tochman/captains_log/tree/main/specs">Specifications</a></li>
+<li><a href="https://github.com/tochman/captains_log#contributing-and-the-work-that-is-still-open">Open work</a></li>
+</ul>
+<p>Anyone can run their own instance from the source. Contributions are reviewed in the repository; they are not deployed to this instance, and this instance is not a place to ask for access.</p>
+</section>
+
+<section aria-labelledby="licence">
+<h2 id="licence">Licence</h2>
+<p>Released under the <a href="https://github.com/tochman/captains_log/blob/main/LICENSE">MIT License</a>. You are welcome to use, study, modify and distribute it under that licence.</p>
+</section>
+
+<footer>
+<p>Captain's Log · a voice-first journal in your own Google Docs. No cookies, no analytics, no trackers on this page.</p>
+</footer>
+</main>
+</body>
+</html>

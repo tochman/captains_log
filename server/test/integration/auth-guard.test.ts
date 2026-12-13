@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildTestApp } from '../helpers/test-app';
+import { isPublicRoute } from '../../src/http/app';
 
 describe('owner-session guard (FR-001, SC-006)', () => {
   it('rejects every protected route without a session', async () => {
@@ -7,7 +8,7 @@ describe('owner-session guard (FR-001, SC-006)', () => {
       a.get('/api/test-protected', async () => ({ ok: true }));
       a.get('/api/auth/test-public', async () => ({ ok: true }));
     });
-    const routes = app.registeredRoutes.filter((r) => !r.url.startsWith('/api/auth/'));
+    const routes = app.registeredRoutes.filter((r) => !isPublicRoute(r.url));
     expect(routes.length).toBeGreaterThan(0);
     for (const r of routes) {
       const res = await app.inject({ method: r.method as 'GET', url: r.url.replace(/:(\w+)/g, '00000000-0000-4000-8000-000000000000') });

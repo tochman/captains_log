@@ -28,6 +28,8 @@ COPY shared/src shared/src
 COPY shared/tsconfig.json shared/
 COPY server/src server/src
 COPY server/tsconfig.json server/
+# The public landing page serves these screenshots from the image (spec 010).
+COPY docs/screenshots docs/screenshots
 
 RUN mkdir -p /data && chown node:node /data
 USER node

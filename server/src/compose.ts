@@ -27,6 +27,7 @@ import { registerFlagRoutes } from './http/routes/flags';
 import { registerJournalRoutes } from './http/routes/journal';
 import { registerPrivacyRoutes } from './http/routes/privacy';
 import { registerAssetLinksRoutes } from './http/routes/assetlinks';
+import { registerLandingRoutes } from './http/landing';
 import { createRevisionTrust } from './journal/revision-trust';
 import { FAKE_CONSENT_PATH, registerFakeGoogleConsent } from './http/routes/dev-fake-google';
 
@@ -83,6 +84,7 @@ export async function composeApp(config: Config, opts: { logger?: Logger } = {})
       registerJournalRoutes(a, { journal, rootFolderId: ensureRoot, now });
       registerPrivacyRoutes(a, config.providers);
       registerAssetLinksRoutes(a, config.androidCertSha256);
+      registerLandingRoutes(a, { publicUrl: config.publicUrl });
       registerFlagRoutes(a, { trust, journal, rootFolderId: ensureRoot, pending, retry: (id) => pipeline.retry(id), journalLock: pipeline.journalLock });
       if (fakeGoogle) registerFakeGoogleConsent(a, fakeGoogle, config.ownerGoogleSub);
     },

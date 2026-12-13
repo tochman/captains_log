@@ -70,10 +70,13 @@ describe('the public routes', () => {
     const publicRoutes = app.registeredRoutes.filter((r) => isPublicRoute(r.url)).map((r) => `${r.method} ${r.url}`);
     expect(publicRoutes.sort()).toEqual(
       [
+        'GET /',
         'GET /.well-known/assetlinks.json',
         'GET /api/auth/google/callback',
         'GET /api/auth/signin/callback',
         'GET /api/auth/signin/start',
+        'GET /fonts/:file',
+        'GET /screenshots/:file',
         'POST /api/auth/session',
         'POST /api/auth/signout',
       ].sort(),

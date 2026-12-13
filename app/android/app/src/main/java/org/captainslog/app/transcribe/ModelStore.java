@@ -33,6 +33,9 @@ final class ModelStore {
 
     interface Progress {
         void onBytes(long bytes, long total);
+
+        /** The whole file is here and its SHA-256 is being computed. */
+        default void onVerifying() {}
     }
 
     /** Room to leave free after a download. */
@@ -59,10 +62,67 @@ final class ModelStore {
         return new File(dir(), m.id + ".bin.part");
     }
 
-    /** A file counts as ready only at exactly the size it was verified at. */
+    /** The record of a verified file: its SHA-256, written when it was checked. */
+    private File sidecar(ModelCatalogue.Model m) {
+        return new File(dir(), m.id + ".bin.sha256");
+    }
+
+    private String recorded(ModelCatalogue.Model m) {
+        File s = sidecar(m);
+        if (!s.isFile() || s.length() > 128) return "";
+        try (InputStream in = new FileInputStream(s)) {
+            byte[] buf = new byte[128];
+            int n = in.read(buf);
+            return n <= 0 ? "" : new String(buf, 0, n, java.nio.charset.StandardCharsets.US_ASCII).trim();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    /**
+     * A file counts as ready only at exactly the size it was verified at, and with the record of the checksum it was
+     * verified against equal to the one the catalogue expects now: a catalogue that changes a model invalidates the old file.
+     */
     boolean isReady(ModelCatalogue.Model m) {
         File f = file(m);
-        return f.isFile() && f.length() == m.bytes;
+        return f.isFile() && f.length() == m.bytes && recorded(m).equalsIgnoreCase(m.sha256);
+    }
+
+    /** A file of the right size that has no record (one downloaded before records were kept): needs checking once. */
+    boolean needsCheck(ModelCatalogue.Model m) {
+        File f = file(m);
+        return f.isFile() && f.length() == m.bytes && !recorded(m).equalsIgnoreCase(m.sha256);
+    }
+
+    /** Checks a file that has no record, and writes the record if it matches; a file that does not match is deleted and never used. */
+    void check(ModelCatalogue.Model m) {
+        try {
+            if (sha256(file(m)).equalsIgnoreCase(m.sha256)) write(sidecar(m), m.sha256);
+            else remove(m);
+        } catch (Exception e) {
+            remove(m);
+        }
+    }
+
+    private static void write(File f, String text) throws IOException {
+        try (OutputStream out = new FileOutputStream(f)) {
+            out.write(text.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        }
+    }
+
+    /** Removes what is in the models folder and is not in the catalogue (a model dropped from it, or what it left behind). */
+    void removeStrangers() {
+        File[] files = dir().listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            boolean known = false;
+            for (ModelCatalogue.Model m : ModelCatalogue.ALL) {
+                String id = m.id;
+                if (f.getName().equals(id + ".bin") || f.getName().equals(id + ".bin.part") || f.getName().equals(id + ".bin.sha256")) known = true;
+            }
+            //noinspection ResultOfMethodCallIgnored
+            if (!known && f.isFile()) f.delete();
+        }
     }
 
     /** Bytes already fetched of a download that was cancelled or interrupted; 0 if none. */
@@ -80,6 +140,8 @@ final class ModelStore {
         file(m).delete();
         //noinspection ResultOfMethodCallIgnored
         part(m).delete();
+        //noinspection ResultOfMethodCallIgnored
+        sidecar(m).delete();
     }
 
     private boolean networkAllowed(boolean mobileData) {
@@ -93,6 +155,8 @@ final class ModelStore {
     /** Fetches the model, resuming from what is already there; returns when the verified file is in place. */
     void download(ModelCatalogue.Model m, boolean mobileData, Progress progress, AtomicBoolean cancel) throws DownloadException {
         if (isReady(m)) return;
+        //noinspection ResultOfMethodCallIgnored
+        sidecar(m).delete(); // a stale record never outlives the file it described
         if (!networkAllowed(mobileData)) throw new DownloadException("network");
         File part = part(m);
         long have = part.isFile() ? part.length() : 0;
@@ -152,12 +216,18 @@ final class ModelStore {
         }
 
         // Never used unless it is exactly the file the app expects.
+        progress.onVerifying();
         if (!part.isFile() || part.length() != m.bytes || !sha256(part).equalsIgnoreCase(m.sha256)) {
             //noinspection ResultOfMethodCallIgnored
             part.delete();
             throw new DownloadException("checksum");
         }
         if (!part.renameTo(file(m))) throw new DownloadException("unknown");
+        try {
+            write(sidecar(m), m.sha256);
+        } catch (IOException e) {
+            throw new DownloadException("unknown");
+        }
     }
 
     private static String sha256(File f) throws DownloadException {

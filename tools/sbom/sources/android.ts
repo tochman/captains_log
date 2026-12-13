@@ -4,7 +4,7 @@ import type { Item } from '../types';
 export interface NpmInfo {
   name: string;
   version: string;
-  license?: string;
+  licenses: string[];
 }
 interface GradleComponent {
   type?: string;
@@ -42,7 +42,7 @@ export function androidItems(bom: { components?: GradleComponent[] }, npm: (name
       const pkg = CAPACITOR_PROJECTS[c.name];
       const info = pkg ? npm(pkg) : null;
       if (!pkg || !info) throw new Error(`cannot match the local Gradle project ${c.name} to an npm package`);
-      items.push({ ...splitName(pkg), version: info.version, purl: npmPurl(pkg, info.version), licenses: info.license ? [info.license] : [], source: ['android'] });
+      items.push({ ...splitName(pkg), version: info.version, purl: npmPurl(pkg, info.version), licenses: info.licenses, source: ['android'] });
       continue;
     }
     items.push({ group: c.group, name: c.name, version: c.version ?? 'unknown', purl: c.purl ?? `pkg:maven/${c.group}/${c.name}@${c.version}`, licenses: licensesOf(c), source: ['android'] });

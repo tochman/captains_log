@@ -44,6 +44,12 @@ describe('Settings > Software information (spec 008 US2; FR-S10 to FR-S15)', () 
     expect(within(dl).getByText(/clean/i)).toBeInTheDocument();
   });
 
+  it('shows what the build said about itself, such as why a revision is unknown', async () => {
+    setup({ read: async () => parseSoftwareInfo(sampleBom({ notes: 'the source revision is unknown (no readable source history)' }))! });
+    await open();
+    expect(await screen.findByText(/revision is unknown \(no readable source history\)/i)).toBeInTheDocument();
+  });
+
   it('says in words when the source had uncommitted changes, or no history', async () => {
     const dirty = parseSoftwareInfo(sampleBom({ treeClean: 'false' }))!;
     const { view } = setup({ read: async () => dirty });

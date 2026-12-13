@@ -9,7 +9,7 @@ import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
 
 /**
- * Any recording the app makes (webm/Opus or mp4/AAC) to 16 kHz mono floats, with the system's own codecs.
+ * Any recording the app makes (webm/Opus or mp4/AAC) to 16 kHz mono floats, with the system's own codecs, in a stream.
  * About 2 to 3 seconds for 40 seconds of Opus on the tablet (specs/006-whisper-spike/results.md Q5).
  */
 final class AudioDecoder {
@@ -35,8 +35,8 @@ final class AudioDecoder {
 
         int rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE);
         int channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-        short[] samples = new short[1 << 20];
-        int count = 0;
+        // Streamed straight to 16 kHz mono: the recording is never held at its own rate (spec 007 convergence, T045).
+        MonoResampler resampler = new MonoResampler(rate);
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         boolean inputDone = false;
         boolean outputDone = false;
@@ -62,56 +62,29 @@ final class AudioDecoder {
                 out.position(info.offset);
                 out.limit(info.offset + info.size);
                 ShortBuffer shorts = out.asShortBuffer();
-                int n = shorts.remaining();
-                if (count + n > samples.length) {
-                    short[] bigger = new short[Math.max(samples.length * 2, count + n)];
-                    System.arraycopy(samples, 0, bigger, 0, count);
-                    samples = bigger;
+                int frames = shorts.remaining() / Math.max(1, channels);
+                for (int f = 0; f < frames; f++) {
+                    float sum = 0;
+                    for (int c = 0; c < channels; c++) sum += shorts.get() / 32768f;
+                    resampler.add(sum / channels);
                 }
-                shorts.get(samples, count, n);
-                count += n;
                 codec.releaseOutputBuffer(o, false);
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outputDone = true;
             } else if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                rate = codec.getOutputFormat().getInteger(MediaFormat.KEY_SAMPLE_RATE);
-                channels = codec.getOutputFormat().getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                // The decoder says what it really produces before its first output: follow it. No sample has gone through
+                // the resampler yet, so a new one for the decoder's own rate loses nothing.
+                MediaFormat produced = codec.getOutputFormat();
+                channels = produced.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                int producedRate = produced.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+                if (producedRate != rate) {
+                    rate = producedRate;
+                    resampler = new MonoResampler(rate);
+                }
             }
         }
         codec.stop();
         codec.release();
         extractor.release();
-        return mono16k(samples, count, rate, channels);
-    }
-
-    /** Mono, then 16 kHz by averaging the source samples that fall in each output sample (a box filter). */
-    static float[] mono16k(short[] samples, int count, int rate, int channels) {
-        int frames = count / Math.max(1, channels);
-        float[] mono = new float[frames];
-        for (int f = 0; f < frames; f++) {
-            float s = 0;
-            for (int c = 0; c < channels; c++) s += samples[f * channels + c] / 32768f;
-            mono[f] = s / channels;
-        }
-        if (rate == 16_000) return mono;
-        double ratio = rate / 16_000.0;
-        int outLength = (int) (frames / ratio);
-        float[] out = new float[outLength];
-        for (int j = 0; j < outLength; j++) {
-            double a = j * ratio;
-            double b = Math.min((j + 1) * ratio, frames);
-            double sum = 0;
-            double weight = 0;
-            for (int i = (int) a; i < b; i++) {
-                double lo = Math.max(a, i);
-                double hi = Math.min(b, i + 1);
-                double w = hi - lo;
-                if (w > 0) {
-                    sum += mono[i] * w;
-                    weight += w;
-                }
-            }
-            out[j] = weight > 0 ? (float) (sum / weight) : 0f;
-        }
-        return out;
+        return resampler.finish();
     }
 }

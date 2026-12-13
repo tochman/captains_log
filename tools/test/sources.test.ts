@@ -15,7 +15,7 @@ const gradleBom = {
     { type: 'library', group: 'android', name: 'capacitor-cordova-android-plugins', version: 'unspecified', purl: 'pkg:maven/android/capacitor-cordova-android-plugins@unspecified?project_path=%3Acapacitor-cordova-android-plugins' },
   ],
 };
-const npm = (name: string) => (name === '@capacitor/app' ? { name, version: '8.1.2', license: 'MIT' } : null);
+const npm = (name: string) => (name === '@capacitor/app' ? { name, version: '8.1.2', licenses: ['MIT'] } : null);
 
 describe('the Android libraries (R1)', () => {
   const items = androidItems(gradleBom, npm);
@@ -50,10 +50,11 @@ describe('the Android libraries (R1)', () => {
 
 describe('the web libraries that are in the bundle (R2)', () => {
   const items = webItems([
-    { name: 'react', version: '19.3.1', license: 'MIT' },
-    { name: '@capacitor/app', version: '8.1.2', license: 'MIT' },
-    { name: '@fontsource/antonio', version: '5.3.1', license: 'OFL-1.1' },
-    { name: 'odd', version: '1.0.0' },
+    { name: 'react', version: '19.3.1', licenses: ['MIT'] },
+    { name: '@capacitor/app', version: '8.1.2', licenses: ['MIT'] },
+    { name: '@fontsource/antonio', version: '5.3.1', licenses: ['OFL-1.1'] },
+    { name: 'odd', version: '1.0.0', licenses: [] },
+    { name: 'dual', version: '1.0.0', licenses: ['MIT', 'Apache-2.0'] },
   ]);
   it('has name, version, npm identifier and licence for each', () => {
     expect(items.find((i) => i.name === 'react')).toMatchObject({ version: '19.3.1', licenses: ['MIT'], source: ['web'], purl: 'pkg:npm/react@19.3.1' });
@@ -63,8 +64,9 @@ describe('the web libraries that are in the bundle (R2)', () => {
     expect(items.filter((i) => i.name === 'antonio')).toHaveLength(1);
     expect(items.find((i) => i.name === 'antonio')!.source).toEqual(['font']);
   });
-  it('lists a package with no licence, with none', () => {
+  it('lists a package with no licence, with none, and one with two with both', () => {
     expect(items.find((i) => i.name === 'odd')!.licenses).toEqual([]);
+    expect(items.find((i) => i.name === 'dual')!.licenses).toEqual(['MIT', 'Apache-2.0']);
   });
 });
 

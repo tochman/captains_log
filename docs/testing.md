@@ -148,6 +148,21 @@ An error found by this check and fixed: the engine process ended itself after ea
 
 **Not run:** the 60 s Swedish and English dictations within 30 s and the word-error numbers through the app (SC-005; the same engine and models were scored in the spike, 19 of 20 language detections right); the Galaxy Tab A9+ (not attached); pausing and resuming a download on the device, and "not enough space" and "needs Wi-Fi" on the device; deleting a model and submitting; "cloud only" and KB-Whisper small on the device; transcribing with the network off; closing the app or restarting the phone during transcription; a phone that is not arm64 or lacks fp16. The Mac's volume was too low in the first attempt and the cloud answered "Nothing was heard"; that run was redone at a higher volume.
 
+## On-device transcription on the Galaxy Tab A9+ (spec 007 T023, 2026-12-13)
+
+Release build `3629fe2e` on the tablet (Android 15, 3.4 GB), fictional Swedish speech read by the Mac (`say`) and picked up by the tablet's microphone. The models were already installed (so the download was not run on the tablet), and "Use the cloud only" was on as the owner had left it: switched off for the test and switched on again afterwards.
+
+| Check | Result |
+|---|---|
+| 54 s Swedish recording, default models (KB-Whisper base) | "Transcribing on this device" for about 15 s, then the cloud composed the draft for about 17 s; review reached after about 38 s in all (timed by polling the screen every two seconds or so). The on-device part is about 15 s for 54 s of speech; the 30 s target for reaching review is **not** met on the tablet when the cloud's composition is counted. |
+| Label and the draft | "Transcribed on this device"; the composer marked four passages the base model had got wrong ("böcker" heard as "budger", and three more). |
+| A date said at the start (spec 009) | "Skapa ett journalinlägg för den 14 oktober 2024. …": the review showed Monday 14 October 2024 and the draft did not contain the sentence. Not approved, so nothing was written to the journal. |
+| Settings | the models, "Ready", the switches; after the test the cloud-only switch was put back on. |
+
+**Not run on the tablet:** the download from scratch, pause and resume, Wi-Fi and free-space failures, KB-Whisper small, killing the engine, transcribing with the network off, closing the app during transcription. An earlier entry in the same session vanished from the pending list between two screenshots minutes apart with nobody having approved it that I know of; the tablet was also in use by the owner at the time, so it was probably discarded by hand, but that is not established.
+
+**The changes of the same day** (a stall watchdog, the streaming decoder, the checksum records, the Wi-Fi re-check) were installed on the tablet but not exercised on it: the tablet was locked when the build was installed.
+
 ## Software bill of materials (spec 008, US-0606)
 
 Checked by the suite (new workspace `tools`, 65 tests, and `app/test/software`, `settings-software.test.tsx`): the build's identity (version name and code from `build.gradle`, UTC time, revision, clean or not, unknown without history); each source (Android libraries from the Gradle output with the local Capacitor projects mapped to their npm packages, the bundled web libraries, the engine, the fonts, the models, which must equal `app/src/transcribe/catalogue.ts`); the merge; the CycloneDX 1.6 document against the schema in strict mode, and every required item refused by name when missing (version name and code, UTC time, revision, empty or incomplete component list, build or test tools listed as included, a missing or wrong APK checksum, a checksum already inside the app); a planted-secret test and a check that the generator never reads the environment, the signing file, `.env` or server data; the Vite plugin that lists bundled packages; the reader and the Settings section in every state (closed, reading, ready, not available, checksum unavailable, copy and copy failure, axe, no network, no logging); the `BuildInfo` plugin's registration.

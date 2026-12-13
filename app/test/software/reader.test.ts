@@ -6,7 +6,7 @@ describe('reading the bill of materials built into the app (spec 008 FR-S10, FR-
   const info = parseSoftwareInfo(sampleBom())!;
 
   it('has the build information from the file\'s own metadata', () => {
-    expect(info.build).toEqual({ versionName: '0.0.3-test', versionCode: 8, builtAt: '2026-12-12T20:30:15Z', revision: 'a'.repeat(40), treeClean: true, signed: true });
+    expect(info.build).toEqual({ versionName: '0.0.3-test', versionCode: 8, builtAt: '2026-12-12T20:30:15Z', revision: 'a'.repeat(40), treeClean: true, signed: true, notes: [] });
   });
   it('groups the components by where they come from, in a fixed order, with plain titles', () => {
     expect(info.groups.map((g) => g.title)).toEqual(['Android libraries', 'Web libraries', 'Speech engine', 'Fonts', 'Downloadable speech models']);
@@ -34,6 +34,11 @@ describe('reading the bill of materials built into the app (spec 008 FR-S10, FR-
     const m = info.groups[4]!.rows[0]!;
     expect(m.note).toMatch(/55 MB/);
     expect(m.note).toMatch(/not installed with the app/i);
+  });
+  it('reads what the build had to say about itself, and nothing when it said nothing', () => {
+    expect(parseSoftwareInfo(sampleBom({ notes: 'the source revision is unknown (no readable source history)' }))!.build.notes).toEqual(['the source revision is unknown (no readable source history)']);
+    expect(parseSoftwareInfo(sampleBom({ notes: 'a | b' }))!.build.notes).toEqual(['a', 'b']);
+    expect(info.build.notes).toEqual([]);
   });
   it('reads a tree that is not clean and an unknown one', () => {
     expect(parseSoftwareInfo(sampleBom({ treeClean: 'false' }))!.build.treeClean).toBe(false);

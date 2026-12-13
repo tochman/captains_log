@@ -185,6 +185,10 @@ Release build `26b12ea5` (built from the branch before it was merged, so its sof
 
 **Measured** on a computer with the same model and call as the app, with a text-to-speech voice (not the owner's): Swedish sentences with a spoken month and year scored 0.05 to 0.06 for Swedish and 0.14 to 0.15 for English, so the old rule ("the likelier wins") chose English. See `specs/007-on-device-transcription/research.md` R4 for the table. **Changed:** English must be clear (at least 0.5 and the likelier) to win. **Result (owner's report, 2026-12-13):** with the new rule a Swedish dictation with a spoken date gave the right date and Swedish text, on the phone and on the tablet. **Not measured by me:** the probabilities for the owner's voice (the app does not record them), and I did not run the rule on a device myself.
 
+## Seen once, not reproduced: "No date chosen yet" after plain talk (2026-12-13)
+
+The owner saw "No date chosen yet" in the review of a dictation where no date was said, on the phone, while it was not connected to the computer. The reader asks about a date only when the first sentence *is* a date or part of one (a weekday, a day and month without a year, an ambiguous numeric date); plain speech gives today's date, and I found no way to get the question from it. A later recording on the tablet showed "Sunday 13 December 2026, Today", as designed, and the owner then tried the phone and the tablet and says it works. **Not explained.** If it comes back, leave the review open and connect the device: the question line ("Which year was that?", "Which day did you mean?" and so on) says which kind of reading it was.
+
 ## Saved means found (spec 001 FR-028, 2026-12-13)
 
 **Owner report:** an entry added to a day that already had one (a date in March 2026) was reported as saved by the app, and the owner could not find the text in any document. Pending was empty. The owner's document was not opened by me.

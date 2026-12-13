@@ -29,17 +29,31 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
  * Typed client for contracts/http-api.md. On Android, Capacitor's native HTTP layer handles
  * this fetch, so the HttpOnly session cookie lives in the native cookie store (research.md §R2).
  */
-export function createApiClient(baseUrl: string, fetchImpl: FetchLike = (u, i) => fetch(u, i)) {
+/** How long to wait before each new try of a read that found no network (owner, 2026-12-13: right after coming back from another app). */
+export const NETWORK_RETRY_DELAYS_MS = [800, 2000];
+
+export function createApiClient(
+  baseUrl: string,
+  fetchImpl: FetchLike = (u, i) => fetch(u, i),
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+) {
   async function call<T>(
     path: string,
     parse: (v: unknown) => T,
     init: RequestInit = {},
   ): Promise<T> {
-    let res: Response;
-    try {
-      res = await fetchImpl(`${baseUrl}${path}`, { ...init, credentials: 'include' });
-    } catch {
-      throw new ApiError('NETWORK', 'RETRY', 0, 'No connection. Check your network and try again.');
+    // Only a read is tried again: a request that changes something may have arrived even though the answer did not.
+    const isRead = (init.method ?? 'GET') === 'GET';
+    let res: Response | undefined;
+    for (let attempt = 0; !res; attempt++) {
+      try {
+        res = await fetchImpl(`${baseUrl}${path}`, { ...init, credentials: 'include' });
+      } catch {
+        // Just after the app comes back to the front the device may need a moment before the network answers.
+        const wait = isRead ? NETWORK_RETRY_DELAYS_MS[attempt] : undefined;
+        if (wait === undefined) throw new ApiError('NETWORK', 'RETRY', 0, 'No connection. Check your network and try again.');
+        await sleep(wait);
+      }
     }
     const body: unknown = await res.json().catch(() => undefined);
     if (!res.ok) {

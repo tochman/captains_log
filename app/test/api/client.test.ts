@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createApiClient, ApiError } from '../../src/api/client';
+import { createApiClient, ApiError, NETWORK_RETRY_DELAYS_MS } from '../../src/api/client';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -43,10 +43,44 @@ describe('API client', () => {
   it('falls back to a generic error for malformed or network failures', async () => {
     const bad = createApiClient('', async () => new Response('<html>', { status: 502 }));
     await expect(bad.getItem(ID)).rejects.toBeInstanceOf(ApiError);
-    const offline = createApiClient('', async () => {
-      throw new TypeError('Failed to fetch');
-    });
+    const offline = createApiClient(
+      '',
+      async () => {
+        throw new TypeError('Failed to fetch');
+      },
+      async () => {},
+    );
     await expect(offline.getItem(ID)).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+
+  describe('a read that finds no network is tried again before it is given up (owner, 2026-12-13)', () => {
+    const ok = () => new Response(JSON.stringify({ id: ID, stage: 'AWAITING_TRANSCRIPTION', lastFailure: null, action: 'NONE', transcribedBy: 'CLOUD' }), { status: 200, headers: { 'content-type': 'application/json' } });
+    const down = () => {
+      throw new TypeError('Failed to fetch');
+    };
+
+    it('answers normally when the network comes back within the waits, and waited as long as it should', async () => {
+      const waits: number[] = [];
+      const fetchImpl = vi.fn().mockImplementationOnce(down).mockImplementationOnce(down).mockImplementationOnce(ok);
+      const api = createApiClient('', fetchImpl, async (ms) => void waits.push(ms));
+      await expect(api.getItem(ID)).resolves.toMatchObject({ id: ID });
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+      expect(waits).toEqual(NETWORK_RETRY_DELAYS_MS);
+    });
+
+    it('says there is no connection only after the last try', async () => {
+      const fetchImpl = vi.fn(down);
+      const api = createApiClient('', fetchImpl, async () => {});
+      await expect(api.getItem(ID)).rejects.toMatchObject({ code: 'NETWORK', action: 'RETRY' });
+      expect(fetchImpl).toHaveBeenCalledTimes(1 + NETWORK_RETRY_DELAYS_MS.length);
+    });
+
+    it('never repeats a request that changes something: it may have arrived', async () => {
+      const fetchImpl = vi.fn(down);
+      const api = createApiClient('', fetchImpl, async () => {});
+      await expect(api.approve(ID, 'text')).rejects.toMatchObject({ code: 'NETWORK' });
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

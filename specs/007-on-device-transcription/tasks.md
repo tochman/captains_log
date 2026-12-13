@@ -74,7 +74,7 @@ description: "Task list for on-device transcription with the cloud as fallback"
 ## Phase 6: Polish and documentation
 
 - [x] T026 [P] Update `docs/features/epic-02-…` (US-0206), `docs/FEATURES.md`, the release plan, `CHANGELOG.md`, `docs/testing.md`, `deploy/DEVICE-GUIDE.md` (downloading the models) and the privacy documentation
-- [ ] T027 [P] Re-run the spike scoring through the app (SC-005) and record the numbers
+- [x] T027 [P] (CLOSED 2026-12-13 by owner decision, NOT MEASURED through the app: the app cannot take a file in, so the scoring would need the owner's recordings read into it or a test-only hook; the same engine, models and decoding were scored in the spike, and the owner uses the app) Re-run the spike scoring through the app (SC-005) and record the numbers
 - [x] T028 (DONE 2026-12-13, after the convergence phase: 12 + 673 + 507 + 85 tests, coverage above 85% everywhere, lint and typecheck clean) Run the full suite, `npm run coverage` (85% or more on all four metrics in every workspace), `npm run lint` and `npm run typecheck`; report exactly what was and was not verified, including which device checks were run
 
 ---
@@ -111,5 +111,5 @@ Found by assessing the code against spec, plan, contracts and tasks (speckit con
 - [x] T046 (DONE 2026-12-13: a record beside each verified file, files from before it checked once on start, strangers removed, a `verifying` state) Store each verified model's SHA-256 beside it, list files that are not in the catalogue, and emit a `verifying` state per FR-L03, FR-L04 (partial, low)
 - [x] T047 (DONE 2026-12-13: `app/test/transcribe/no-audio-request.test.ts`) A request-level recorder test that no audio request is made on the local path per SC-002, quickstart V2 (partial, low)
 - [x] T023 (DONE 2026-12-13 on the Galaxy Tab A9+ and, earlier, the Galaxy A56; see docs/testing.md for what was and was not run)
-- [ ] T027 stays open: SC-005 (the word-error rate through the app) needs the owner's own recordings run through the app, which has no way to take a file in; it can be done by the owner reading the spike scripts into the app, or by adding a test-only way to transcribe a file
+- [x] T027 closed as above: SC-005 stays a result of the spike, not of the app
 

@@ -1,6 +1,6 @@
 # Implementation Plan: Create a journal entry for a past date
 
-**Branch**: `041-past-date-entry` | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
+**Branch**: `009-past-date-entry` | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # Feature Specification: Create a journal entry for a past date
 
-**Feature Branch**: `041-past-date-entry`
+**Feature Branch**: `009-past-date-entry`
 
 **Created**: 2026-12-12
 
@@ -42,7 +42,7 @@ The owner starts the recording with a short sentence that names the date: "Creat
 
 **Acceptance Scenarios**:
 
-1. **Given** a transcript that begins "Create a journal entry for 14 October 2024. We walked by the lake…", **When** it reaches review, **Then** the date is 14 October 2024, marked as heard, and the draft begins with the entry, not with the command.
+1. **Given** a transcript that begins "Create a journal entry for 14 October 2024. We walked by the lake…", **When** it reaches review, **Then** the date is 14 October 2024 (shown without a label: saying it is what put it there), and the draft begins with the entry, not with the command.
 2. **Given** a transcript that begins "Skapa ett journalinlägg för den 14 oktober 2024." in Swedish, **When** it reaches review, **Then** the same.
 3. **Given** a transcript that begins "Yesterday" or "Igår" as a date sentence, **When** it reaches review, **Then** the date is the day before today in the journal's time zone.
 4. **Given** the review screen shows a date that was heard, **When** the owner changes it, **Then** the changed date is used, and the original transcription still shows exactly what was said.
@@ -93,11 +93,11 @@ The journal is also edited by hand and was imported from an older diary. If the 
 - **A date earlier than the journal's first entry**, or before the journal existed: allowed, the same way; it creates the month it needs. A date before the year 2000 is refused as not plausible.
 - **The date sentence is the whole recording** ("Create a journal entry for 14 October 2024." and nothing else): the recording has no entry text, so it is reported as nothing heard, as an empty recording is today, and nothing is saved.
 - **A date sentence at the start and a different date in the middle**: only the start is read.
-- **The phone and the cloud transcribe differently** ("14 October 2024" or "14 oktober 2024" or "fjortonde oktober tjugo tjugofyra"): digits and month names are read; spelled-out numbers up to the few that dates need (days one to thirty-one, years in digits) are read; anything else is treated as not a date.
+- **The device and the cloud transcribe differently** ("14 October 2024" or "14 oktober 2024" or "fjortonde oktober tjugo tjugofyra"): digits and month names are read; spelled-out numbers up to the few that dates need (days one to thirty-one, years in digits) are read; anything else is treated as not a date.
 - **An old app without a date control** approves without a date: the entry is saved under the date heard in the recording if there was one, otherwise under today's date as before; with a date question still open it is refused.
 - **The owner changes the date after approving**: not possible once approved; the date is part of what is approved, like the text.
 - **Saving to a past month** does not change which document the journal treats as the current one.
-- **Time zone**: "today", "yesterday" and "in the future" are judged in the journal's time zone, not the phone's or the server's.
+- **Time zone**: "today", "yesterday" and "in the future" are judged in the journal's time zone, not the device's or the server's.
 
 ## Requirements *(mandatory)*
 
@@ -106,13 +106,13 @@ The journal is also edited by hand and was imported from an older diary. If the 
 - **FR-D01**: An entry MUST have a journal date, separate from its recording, processing, approval and save timestamps; none of those timestamps may change the journal date. When nothing says otherwise the journal date is today's date in the journal's time zone.
 - **FR-D02**: The journal date, and no other date, MUST decide the date heading and the year and month document in which the entry is stored.
 - **FR-D03**: The review step MUST show the target date, in words with the weekday, before the draft, and MUST let the owner change it to any date that is not in the future. It MUST say when the date is today's and when it was chosen by the owner; a date that was heard needs no label, since saying it is what put it there (owner, 2026-12-13).
-- **FR-D04**: The approved date MUST be sent with the approval. An approval without a date MUST be taken as the date heard in the recording if there was one, otherwise as today's, so older clients keep working; if a question about the date is still open, it MUST be refused with a plain message. A date that is not a valid calendar date, is in the future in the journal's time zone, or is before the year 2000 MUST be refused with a plain message.
+- **FR-D04**: The approved date MUST be sent with the approval when it was heard or chosen by the owner; when the date shown is today's the app sends none, so that today is judged at approval (research R7, T026). An approval without a date MUST be taken as the date heard in the recording if there was one, otherwise as today's, so older clients keep working; if a question about the date is still open, it MUST be refused with a plain message. A date that is not a valid calendar date, is in the future in the journal's time zone, or is before the year 2000 MUST be refused with a plain message.
 - **FR-D05**: The entry MUST be placed so the document stays newest day first: after the entries already under that date if the date has a heading; otherwise under a new heading placed before the first older day, or at the end of the days if there is no older one. Text outside the inserted range MUST NOT change, and the introduction and manual content MUST be preserved.
 - **FR-D06**: If the document for the date's year and month does not exist, the established journal organisation MUST be used to find or create the year folder and the monthly document, once, without duplicates, also under concurrent saves. Saving to a past month MUST NOT change which document the journal treats as current.
-- **FR-D07**: If the place for the entry cannot be determined with certainty (the date's heading twice, an unreadable heading where the new one belongs, days out of order above that place; hand-kept disorder below it is ignored, as it is for today's entries), the app MUST write nothing, keep the entry pending as needing attention, and keep its text. This reuses the existing structure-ambiguity handling.
+- **FR-D07**: If the place for the entry cannot be determined with certainty (the date's heading twice, an unreadable heading above the place where the new one belongs; readable headings out of order, above or below it, are ignored, as they are for today's entries, and the new day goes before the first older one: amended 2026-12-13 to say what research R5 and the code have always done), the app MUST write nothing, keep the entry pending as needing attention, and keep its text. This reuses the existing structure-ambiguity handling.
 - **FR-D08**: The document MUST be read again before writing, the write MUST be pinned to the revision read, and a refused write MUST lead to reading, placing and writing again, up to the existing limit. A repeated save of the same entry MUST NOT duplicate it. The app MUST report success only after Google Docs has confirmed the write.
 - **FR-D09**: A short sentence at the start of the recording that names a date MUST be recognised, in Swedish and English, with or without an introduction such as "Captain's log", "create a journal entry for", "entry for", "journal entry for", "diary entry for", "Skapa ett journalinlägg för", "Kaptenens loggbok" or "Dagboksinlägg för", and with or without "the" or "den". A date mentioned anywhere else in the recording MUST NOT be read.
-- **FR-D10**: A recognised date sentence MUST be removed from the text that goes to composition and appears in the draft. The original transcription MUST remain exactly what was said, and the removal MUST be visible to the owner (the review says a date was heard and shows the original).
+- **FR-D10**: A recognised date sentence MUST be removed from the text that goes to composition and appears in the draft. The original transcription MUST remain exactly what was said, and the removal MUST be visible to the owner (the review shows the date, and the original transcription shows what was said).
 - **FR-D11**: A date MUST be accepted from a spoken sentence only when it names one calendar date: a day, a month name and a year; an ISO date; a numeric date where only one reading is a valid date; "today", "yesterday", "the day before yesterday" or "N days ago" and their Swedish forms ("idag", "igår", "i förrgår", "för N dagar sedan"), relative to today in the journal's time zone.
 - **FR-D12**: When the sentence names a date that is incomplete (no year), ambiguous (two readings of a numeric date) or relative to a weekday ("last Tuesday", "förra tisdagen"), the review MUST ask one concise question and offer the candidate dates (for a missing year, the most recent matching date that is not in the future and the one before it; for a weekday, the most recent such day and the one a week before it; for a numeric date, both readings), and the entry MUST NOT be approvable until a date is chosen. Nothing in the sentence is assumed.
 - **FR-D13**: A sentence that looks like a date command but contains no date that can be read MUST NOT be removed from the text, and the date MUST stay today's.

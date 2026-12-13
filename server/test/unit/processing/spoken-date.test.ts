@@ -16,6 +16,8 @@ describe('a date said at the start of the recording (spec 009 FR-D09, FR-D11; co
     ['14 October 2024. We walked by the lake.', '2024-10-14', 'We walked by the lake.'],
     ['The 14th of October 2024. We walked.', '2024-10-14', 'We walked.'],
     ['Skapa ett journalinlägg för den 14 oktober 2024. Vi gick vid sjön.', '2024-10-14', 'Vi gick vid sjön.'],
+    // After a lead-in a complete date is a command even when the sentence goes on (a recogniser does not always write the full stop); the date words are cut from the draft, the rest is kept (converge 2026-12-13).
+    ["Captain's log. On 14 October 2024 we walked by the lake.", '2024-10-14', 'we walked by the lake.'],
     ['Kaptenens loggbok, den 14:e oktober 2024. Vi gick.', '2024-10-14', 'Vi gick.'],
     ['Dagboksinlägg för den fjortonde oktober 2024. Vi gick.', '2024-10-14', 'Vi gick.'],
     ['Lägg till ett nytt inlägg för den 14. oktober 2024. Vi gick.', '2024-10-14', 'Vi gick.'],
@@ -149,6 +151,8 @@ describe('what is left alone, and the text kept whole (FR-D09, FR-D13)', () => {
     'Entry for 31 April 2024. We walked.',
     'Entry for 30 February 2024. We walked.',
     'Entry for 14 Octember 2024. We walked.',
+    'Fjortonde oktober tjugo tjugofyra.', // a year spoken in words is not read
+    'Skapa ett journalinlägg för fjortonde oktober tjugo tjugofyra. Vi gick.',
     "Captain's log, we walked by the lake.",
     'Monday. It was a slow day.',
     'Tisdag. Det var en lugn dag.',

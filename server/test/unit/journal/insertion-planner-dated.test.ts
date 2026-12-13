@@ -96,6 +96,13 @@ describe('placing an entry under an earlier date (spec 009 FR-D05; research R5)'
     const { after } = await insertDated(journal(), '2026-12-07', 'One.\n\nTwo.');
     expect(show(after).slice(6, 12)).toEqual(['[2026-12-07]', '·', 'One.', '·', 'Two.', '·']);
   });
+  it('does not refuse readable headings that are out of order above the place: only unreadable ones make the place uncertain (FR-D07; converge 2026-12-13)', async () => {
+    const body = bodyFromBlocks([...day('2026-12-10', 'Ten.'), ...day('2026-12-20', 'Twenty.'), ...day('2026-12-05', 'Five.')]);
+    expect(refused(body, '2026-12-07')).toBe('planned');
+    const { after } = await insertDated(body, '2026-12-07', 'Seven.');
+    expect(show(after)).toEqual(['[2026-12-10]', '·', 'Ten.', '·', '[2026-12-20]', '·', 'Twenty.', '·', '[2026-12-07]', '·', 'Seven.', '·', '[2026-12-05]', '·', 'Five.', '·']);
+  });
+
   it('ignores hand-kept disorder below the place', async () => {
     const body = bodyFromBlocks([...day('2026-12-10', 'Ten.'), ...day('2026-12-02', 'Two.'), ...day('2026-12-06', 'Six, out of order.')]);
     const { after } = await insertDated(body, '2026-12-07', 'Seven.');

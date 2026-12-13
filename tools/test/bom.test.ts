@@ -10,6 +10,8 @@ const items: Item[] = [
   { name: 'odd', version: '1.0.0', purl: 'pkg:npm/odd@1.0.0', licenses: [], source: ['web'] },
   { name: 'whisper.cpp', version: '1.9.6', purl: 'pkg:generic/whisper.cpp@1.9.6', licenses: ['MIT'], source: ['native'] },
   { name: 'ggml', version: '1.0.0', purl: 'pkg:generic/ggml@1.0.0', licenses: ['MIT'], source: ['native'] },
+  { name: 'libc++_shared', group: 'android-ndk', version: '29.0.14206865', purl: 'pkg:generic/android-ndk/libc++_shared@29.0.14206865', licenses: ['Apache-2.0 WITH LLVM-exception'], source: ['native'] },
+  { name: 'libomp', group: 'android-ndk', version: '29.0.14206865', purl: 'pkg:generic/android-ndk/libomp@29.0.14206865', licenses: ['Apache-2.0 WITH LLVM-exception'], source: ['native'] },
   { name: 'kb-whisper-base', group: 'KBLab', version: 'sha256:aead29b356bc', purl: 'pkg:generic/kb-whisper-base', licenses: ['Apache-2.0'], source: ['model'], type: 'machine-learning-model', optional: true, hashes: { sha256: 'a'.repeat(64) }, bytes: 55_295_450, url: 'https://example.test/model.bin' },
 ];
 const SHA = 'f'.repeat(64);
@@ -55,6 +57,16 @@ describe('the embedded document (the one inside the app)', () => {
     expect(w.purl).toBe('pkg:generic/whisper.cpp@1.9.6');
     expect(w.properties).toContainEqual({ name: 'captainslog:commit', value: 'b'.repeat(40) });
     expect(w.externalReferences[0]).toMatchObject({ type: 'vcs', url: 'https://github.com/ggml-org/whisper.cpp' });
+  });
+  it('writes a licence that is an SPDX expression as one, and the document still passes the schema', async () => {
+    const c = doc.components.find((x: { name: string }) => x.name === 'libomp');
+    expect(c.licenses).toEqual([{ expression: 'Apache-2.0 WITH LLVM-exception' }]);
+    expect(await validateSchema(embedded.json)).toEqual([]);
+  });
+  it('says which web files it was made from, sorted, so the build can check the package', () => {
+    const d = parse(buildBom(info, items, ['assets/web-B.js', 'assets/index-A.js']).json);
+    expect(d.metadata.component.properties).toContainEqual({ name: 'captainslog:webBundle', value: 'assets/index-A.js,assets/web-B.js' });
+    expect(doc.metadata.component.properties.some((p: { name: string }) => p.name === 'captainslog:webBundle')).toBe(false); // none given: none written
   });
   it('is the same for the same inputs, byte for byte, apart from nothing', () => {
     expect(buildBom(info, items).json).toBe(embedded.json);
@@ -124,6 +136,8 @@ describe('what the build must refuse (FR-S02, FR-S07; contracts/bom-file.md)', (
     expect(checks(JSON.stringify(d))).toContain('components');
     const noEngine = parse(buildBom(info, items.filter((i) => i.name !== 'whisper.cpp')).json);
     expect(checks(JSON.stringify(noEngine))).toContain('speech engine');
+    const noRuntime = parse(buildBom(info, items.filter((i) => i.name !== 'libomp')).json);
+    expect(checks(JSON.stringify(noRuntime))).toContain('speech engine');
     const noModels = parse(buildBom(info, items.filter((i) => i.source[0] !== 'model')).json);
     expect(checks(JSON.stringify(noModels))).toContain('downloadable models');
     const noWeb = parse(buildBom(info, items.filter((i) => i.source[0] !== 'web')).json);

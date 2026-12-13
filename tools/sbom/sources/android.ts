@@ -36,6 +36,7 @@ export function androidItems(bom: { components?: GradleComponent[] }, npm: (name
   if (!bom.components?.length) throw new Error('the Gradle output has no components');
   const items: Item[] = [];
   for (const c of bom.components) {
+    if (c.purl?.includes('type=pom')) continue; // build metadata (a BOM or parent POM): no code of its own in the package
     if (c.group === 'android' && c.name === GENERATED) continue;
     if (c.group === 'android' && c.name.startsWith('capacitor-')) {
       const pkg = CAPACITOR_PROJECTS[c.name];

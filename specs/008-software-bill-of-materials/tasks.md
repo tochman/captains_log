@@ -59,3 +59,25 @@ description: "Task list for the software bill of materials"
 ## MVP
 
 Phase 1 and 2 give the file beside every APK (US1 and US3). Phase 3 gives the in-app view (US2).
+
+---
+
+## Phase 6: Convergence (2026-12-13)
+
+Found by assessing the code against spec, plan and tasks (speckit converge) and by looking inside the built APK.
+
+- [x] T018 HIGH: `libc++_shared.so` and `libomp.so` were in the APK but not in the inventory (SC-004 did not hold); list both as native components at the NDK version with their licence, require them in the check, and pass the NDK version from the Android build per FR-S04, SC-004 (missing)
+- [x] T019 HIGH: the only check of "included vs build-only" was a deny-list over fixtures; open the APK in the final step and check native libraries, web files and the built-in copy against the inventory, in both directions, with a test per failure per SC-004, FR-S12 (partial)
+- [x] T020 The web list could come from another web build than the one in the APK; record the bundle's file names in it and in the document and fail on a mismatch per research R2 (partial)
+- [x] T021 The final step compared the file with itself and could describe a stale APK; require the package's built-in copy to equal the embedded document per FR-S06 (partial)
+- [x] T022 A debug build with the release key on the machine said "Signed with the release key"; say signed only for a release build per the edge case "debug or unsigned" (contradicts)
+- [x] T023 Metadata-only `type=pom` entries were listed as components; leave them out per FR-S04 (partial)
+- [x] T024 Only the first licence was shown, and the second source's licences were dropped in a merge; keep and show every licence per the spec's licence assumption (partial)
+- [x] T025 A screen reader could be given a list item's label instead of its licence and identifier; drop the label per FR-S13 (partial)
+- [x] T026 The plan promised a test of the Gradle wiring; add one per plan, constitution I (missing)
+- [x] T027 Document the unsigned and debug file names, the real source layout, the flat `dependencies[]` and the debug classpath note per FR-S09, plan, data-model (partial)
+- [ ] T028 A note in the file for an unknown revision, not only in the build log, per the edge case "no source history" (partial, low, deferred)
+- [ ] T029 Take the engine's commit only when `third_party/whisper.cpp` is a repository of its own, with a dirty-submodule test, per R6 (partial, low, deferred)
+- [ ] T030 Read npm `licenses` array and object forms per the licence assumption (partial, low, deferred)
+- [ ] T031 Check muted-text contrast against the token values by computation, and time the Settings screen, per SC-006, FR-S13 (partial, deferred)
+

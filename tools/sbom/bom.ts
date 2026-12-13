@@ -8,6 +8,7 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const P = 'captainslog:';
 
 function licenseOf(name: string) {
+  if (/\s(?:WITH|OR|AND)\s/.test(name)) return new Models.LicenseExpression(name);
   if (SPDX.isSupportedSpdxId(name)) return new Models.SpdxLicense(name);
   return new Models.NamedLicense(name);
 }
@@ -41,7 +42,7 @@ const serialOf = (info: BuildInfo) => {
  * The document that goes inside the app: the build's identity and the inventory. It cannot hold the checksum of
  * the package that contains it, so that is added beside the APK by finalizeBom (R5).
  */
-export function buildBom(info: BuildInfo, items: Item[]): { json: string; unknownLicences: number } {
+export function buildBom(info: BuildInfo, items: Item[], webBundle: string[] = []): { json: string; unknownLicences: number } {
   const bom = new Models.Bom({ serialNumber: serialOf(info) });
   const app = new Models.Component(Enums.ComponentType.Application, "Captain's Log", {
     version: info.versionName,
@@ -52,6 +53,8 @@ export function buildBom(info: BuildInfo, items: Item[]): { json: string; unknow
   app.properties.add(new Models.Property(`${P}revision`, info.revision));
   if (info.treeClean !== null) app.properties.add(new Models.Property(`${P}treeClean`, String(info.treeClean)));
   app.properties.add(new Models.Property(`${P}signed`, String(info.signed)));
+  // Which web files the web list was made from, so the build can check the package holds exactly those.
+  if (webBundle.length) app.properties.add(new Models.Property(`${P}webBundle`, [...webBundle].sort().join(',')));
   bom.metadata.component = app;
   bom.metadata.timestamp = new Date(info.builtAt);
   for (const i of items) bom.components.add(componentOf(i));
@@ -115,7 +118,7 @@ export function verifyBom(json: string, o: { info: BuildInfo; mode: 'embedded' |
   need(comps.length > 0, 'components', 'the component list is empty');
   need(from('android').length > 0, 'Android libraries', 'none listed');
   need(from('web').length > 0, 'web libraries', 'none listed');
-  need(['whisper.cpp', 'ggml'].every((n) => from('native').some((c) => c.name === n)), 'speech engine', 'whisper.cpp and ggml must both be listed');
+  need(['whisper.cpp', 'ggml', 'libc++_shared', 'libomp'].every((n) => from('native').some((c) => c.name === n)), 'speech engine', 'whisper.cpp, ggml and the two runtimes they need must all be listed');
   need(comps.filter((c) => c.type === 'machine-learning-model').length === o.modelCount, 'downloadable models', `expected ${o.modelCount}`);
   const tools = comps.filter((c) => TOOLING.test(full(c)) && c.type !== 'machine-learning-model').map(full);
   need(!tools.length, 'build or test tools', `listed as included: ${tools.join(', ')}`);

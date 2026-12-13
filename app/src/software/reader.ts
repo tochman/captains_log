@@ -45,10 +45,14 @@ const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== 
 const props = (c: Json): Record<string, string> =>
   Object.fromEntries((Array.isArray(c.properties) ? c.properties : []).filter(isObject).map((p) => [String(p.name), String(p.value)]));
 
+/** Every licence the component declares, as the file wrote them; "unknown" when it declares none. */
 function licenceOf(c: Json): string {
-  const first = Array.isArray(c.licenses) ? c.licenses.find(isObject) : undefined;
-  const license = isObject(first?.license) ? first.license : undefined;
-  return str(license?.id) ?? str(license?.name) ?? str(first?.expression) ?? 'unknown';
+  const names = (Array.isArray(c.licenses) ? c.licenses : []).filter(isObject).map((l) => {
+    const license = isObject(l.license) ? l.license : undefined;
+    return str(license?.id) ?? str(license?.name) ?? str(l.expression);
+  });
+  const found = names.filter((n): n is string => !!n);
+  return found.length ? found.join(', ') : 'unknown';
 }
 
 const mb = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;

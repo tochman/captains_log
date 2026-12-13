@@ -69,16 +69,16 @@ describe('the web libraries that are in the bundle (R2)', () => {
 });
 
 describe('the speech engine (R3)', () => {
-  const items = nativeItems({ whisperVersion: '1.9.6', whisperCommit: 'b'.repeat(40), ggmlVersion: '1.0.0', license: 'MIT' });
+  const items = nativeItems({ whisperVersion: '1.9.6', whisperCommit: 'b'.repeat(40), ggmlVersion: '1.0.0', license: 'MIT', ndkVersion: '29.0.14206865' });
   it('lists whisper.cpp and ggml, each at the pinned commit, with their licence, as native code', () => {
-    expect(items.map((i) => i.name)).toEqual(['whisper.cpp', 'ggml']);
-    for (const i of items) expect(i).toMatchObject({ licenses: ['MIT'], source: ['native'] });
+    expect(items.map((i) => i.name)).toEqual(['whisper.cpp', 'ggml', 'libc++_shared', 'libomp']);
+    for (const i of items.slice(0, 2)) expect(i).toMatchObject({ licenses: ['MIT'], source: ['native'] });
     expect(items[0]!.version).toBe('1.9.6');
     expect(items[0]).toMatchObject({ purl: 'pkg:generic/whisper.cpp@1.9.6', commit: 'b'.repeat(40), repository: 'https://github.com/ggml-org/whisper.cpp' });
     expect(items[1]!.version).toBe('1.0.0');
   });
   it('lists them by version only, when the commit cannot be read', () => {
-    expect(nativeItems({ whisperVersion: '1.9.6', whisperCommit: null, ggmlVersion: '1.0.0', license: 'MIT' })[0]!.commit).toBeUndefined();
+    expect(nativeItems({ whisperVersion: '1.9.6', whisperCommit: null, ggmlVersion: '1.0.0', license: 'MIT', ndkVersion: '29.0.14206865' })[0]!.commit).toBeUndefined();
   });
 });
 
@@ -105,5 +105,38 @@ describe('merging the sources', () => {
   it('keeps different packages apart, and sorts so the file is the same every time', () => {
     const merged = mergeItems([item({ name: 'b', purl: 'pkg:npm/b@1' }), item({ name: 'a', purl: 'pkg:npm/a@1' })]);
     expect(merged.map((i) => i.name)).toEqual(['a', 'b']);
+  });
+});
+
+describe('the native runtimes the engine needs (spec 008 convergence, SC-004)', () => {
+  const items = nativeItems({ whisperVersion: '1.9.6', whisperCommit: null, ggmlVersion: '1.0.0', license: 'MIT', ndkVersion: '29.0.14206865' });
+  it('lists the C++ runtime and the OpenMP runtime that are in the package, at the NDK version, with their licence', () => {
+    expect(items.map((i) => i.name)).toEqual(['whisper.cpp', 'ggml', 'libc++_shared', 'libomp']);
+    for (const i of items.slice(2)) expect(i).toMatchObject({ version: '29.0.14206865', licenses: ['Apache-2.0 WITH LLVM-exception'], source: ['native'] });
+    expect(items[2]!.purl).toBe('pkg:generic/android-ndk/libc++_shared@29.0.14206865');
+  });
+});
+
+describe('what the Android list leaves out and keeps (convergence)', () => {
+  it('leaves out metadata-only entries that carry no code in the package', () => {
+    const items = androidItems(
+      { components: [
+        { type: 'library', group: 'androidx.annotation', name: 'annotation', version: '1.8.1', purl: 'pkg:maven/androidx.annotation/annotation@1.8.1?type=pom' },
+        { type: 'library', group: 'androidx.annotation', name: 'annotation-jvm', version: '1.8.1', purl: 'pkg:maven/androidx.annotation/annotation-jvm@1.8.1?type=jar' },
+      ] },
+      () => null,
+    );
+    expect(items.map((i) => i.name)).toEqual(['annotation-jvm']);
+  });
+  it('keeps every licence a component declares', () => {
+    const [i] = androidItems({ components: [{ type: 'library', group: 'g', name: 'n', version: '1', purl: 'pkg:maven/g/n@1', licenses: [{ license: { id: 'Apache-2.0' } }, { license: { name: 'Eclipse Public License' } }] }] }, () => null);
+    expect(i!.licenses).toEqual(['Apache-2.0', 'Eclipse Public License']);
+  });
+  it('merges the licences found in two places into one list', () => {
+    const merged = mergeItems([
+      { name: 'x', version: '1', purl: 'pkg:npm/x@1', licenses: ['MIT'], source: ['web'] },
+      { name: 'x', version: '1', purl: 'pkg:npm/x@1', licenses: ['Apache-2.0', 'MIT'], source: ['android'] },
+    ]);
+    expect(merged[0]!.licenses).toEqual(['MIT', 'Apache-2.0']);
   });
 });

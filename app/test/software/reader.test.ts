@@ -25,6 +25,11 @@ describe('reading the bill of materials built into the app (spec 008 FR-S10, FR-
   it('says "unknown" for a licence the component does not give', () => {
     expect(info.groups.flatMap((g) => g.rows).find((r) => r.name === 'odd')!.licence).toBe('unknown');
   });
+  it('shows every licence a component declares, and an expression as written', () => {
+    const rows = info.groups.flatMap((g) => g.rows);
+    expect(rows.find((r) => r.name === 'twice')!.licence).toBe('MIT, Eclipse Public License');
+    expect(rows.find((r) => r.name === 'android-ndk/libomp')!.licence).toBe('Apache-2.0 WITH LLVM-exception');
+  });
   it('shows the speech models with their size, as not installed with the app', () => {
     const m = info.groups[4]!.rows[0]!;
     expect(m.note).toMatch(/55 MB/);

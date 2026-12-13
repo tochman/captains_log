@@ -67,8 +67,9 @@ specs/008-software-bill-of-materials/
 
 ```text
 tools/sbom/
-├── generate.ts          # CLI: embedded | final; reads the sources, writes, validates, exits non-zero on any failure
-├── sources/{android,web,native,fonts,models}.ts
+├── main.ts + run.ts     # CLI: build-info | embedded | final; reads the sources, writes, validates, exits non-zero on any failure
+├── apk-check.ts + zip.ts # the final step opens the APK and checks the inventory against it
+├── sources/{android,web,native,models}.ts  # fonts are web packages (@fontsource/*), filed as fonts by web.ts
 ├── build-info.ts        # one file per build: version name and code, UTC time, revision, clean or not
 ├── bom.ts               # assemble the CycloneDX model; validate; serialise
 └── test/…               # Vitest, fixtures only

@@ -15,7 +15,7 @@ export function mergeItems(items: Item[]): Item[] {
       continue;
     }
     have.source = ORDER.filter((s) => have.source.includes(s) || i.source.includes(s));
-    if (!have.licenses.length) have.licenses = i.licenses;
+    have.licenses = [...new Set([...have.licenses, ...i.licenses])];
   }
   return [...by.values()].sort((a, b) => a.purl.localeCompare(b.purl));
 }

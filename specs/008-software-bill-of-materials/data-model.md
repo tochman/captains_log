@@ -12,7 +12,7 @@ No server data and nothing stored at run time. Two JSON documents and one native
 | application `hashes` | `SHA-256` of the APK (final only) |
 | `components[]` | Android libraries (`purl pkg:maven/...`), bundled web packages (`pkg:npm/...`), `whisper.cpp` and `ggml` (`pkg:generic/whisper.cpp@<version>`, the commit in `captainslog:commit` and the source in a `vcs` reference), each with `name`, `version`, `licenses`, and a property `captainslog:source` of `android`, `web`, `native` or `font` |
 | downloadable models | `type: machine-learning-model`, `scope: optional`, SHA-256, size, source address, licence, `captainslog:installedWithApp = false` |
-| `dependencies[]` | the resolved graph from Gradle where available |
+| `dependencies[]` | one entry per component, without edges: the file lists what is inside the app, not which library pulled in which (the transitive libraries are all listed) |
 
 Required for a valid build (beyond the schema): version name, version code, time, revision (or `unknown` with a warning), a non-empty component list, and in the final file the APK hash.
 

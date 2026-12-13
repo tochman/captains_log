@@ -101,3 +101,15 @@ description: "Task list for Browse the journal by year and month"
 ## Phase 6: Convergence
 
 - [x] T020 Reconcile FR-J10 ("MUST NOT change the manifest") with the journal-root set-up that every Google-backed route shares: amend FR-J10 and the contract to say the index never creates or changes a month, a year folder or a document, and that, as for every other screen, a missing manifest is rebuilt from the folder contents; pin it with a test in `server/test/integration/journal-index.test.ts` (FR-J10; contradicts)
+
+## Phase: Convergence (2026-12-13)
+
+Assessed again after later changes (a read-only audit, each finding checked against the code).
+
+- [x] T21 Test that the route logs neither the document id nor the link (FR-J06, SC-005, Constitution VII).
+- [x] T22 Test that an unreadable manifest (not only a missing one) is rebuilt and nothing else is written (FR-J10).
+- [x] T23 Test that a deleted year folder shows its months as unavailable and the route still answers 200 (edge case); the fake store gained `deleteFolder`. What real Drive answers is not verified.
+- [x] T24 Test that the API client gives up on `journalIndex()` after three network failures with `NETWORK` and `RETRY` (FR-J08).
+- [x] T25 Test, on the Journal screen, that "Open the document" after a save opens the month's document with the screen's opener (the screen passes `openLink` on).
+- [x] T26 FR-J10 amended: the first use after Google is connected also creates the root folder and its manifest (research R2 already said so); the epic criterion no longer says the response has a document title; `plan.md` has the right branch name and says what the retry does to "nothing is retried silently"; `quickstart.md` step 4 says the message comes after about 3 seconds.
+- Not done, by decision: SC-002 (the index within 3 seconds for 60 documents) has no timing test and was not measured.

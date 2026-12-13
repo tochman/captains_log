@@ -27,6 +27,6 @@ npm run coverage
 1. Install the build, open Journal: the index shows the real years and months.
 2. Tap a month: its Google Doc opens (note whether in the Docs app or a browser tab), then come back: the Journal screen is as left.
 3. Delete a test month document in Drive, reopen Journal: that month shows as unavailable.
-4. Turn on aeroplane mode, reopen Journal: a "no connection" message with try again.
+4. Turn on aeroplane mode, reopen Journal: after about 3 seconds of "Loading the journal…" (the read is tried twice more first), a "no connection" message with try again.
 
 Report these as run or not run.

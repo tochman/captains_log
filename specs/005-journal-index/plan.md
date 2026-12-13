@@ -1,6 +1,6 @@
 # Implementation Plan: Browse the journal by year and month
 
-**Branch**: `027-journal-index` | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
+**Branch**: `005-journal-index` | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/005-journal-index/spec.md`
 
@@ -45,7 +45,7 @@ No new dependency, no new storage, no change to the journal, the manifest or any
 | III Author's voice | Not applicable. |
 | IV Explicit approval & command safety | Pass. The index is read-only and writes nothing. |
 | V Google Docs is the journal | Pass. Months come from the manifest by stable ID; the endpoint reads only (manifest and folder listings). It sends links built from IDs, never document names. It never reads a document's content. It does not use `ensureJournalRoot`'s manifest rebuild beyond what every Google-backed route already does (see research R2). |
-| VI Recovery without silent loss | Pass. Failures are explicit and offer a next action; nothing is retried silently. |
+| VI Recovery without silent loss | Pass. Failures are explicit and offer a next action. The API client tries a read that finds no network twice more (after 0.8 and 2 seconds) before it says so (spec 001 FR-046), so "no connection" appears after about 2.8 seconds of "Loading the journal…"; nothing else is retried. |
 | VII Privacy & security | Pass. Owner-only route (the global guard). The response holds year, month, flags and a link; nothing from entry text. Nothing is logged. A test checks the response and captured logs. HTTPS as everywhere else. Scopes unchanged (`drive.file`). |
 | VIII Simple architecture | Pass. No new dependency or storage. Drive access stays behind `JournalStore`. The builder is pure; the route is thin. |
 | IX Thadeus LCARS & accessibility | Pass by design. Existing `Panel`, `Button`, `Icon`, tokens; states not conveyed by colour alone; touch targets, focus, accessible names; axe test. |

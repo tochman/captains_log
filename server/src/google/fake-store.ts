@@ -57,6 +57,8 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
     deleteDocument(id: string): void;
     /** The document is still in its folder but this app can no longer read it. */
     denyAccess(id: string): void;
+    /** The owner deleted a folder in Drive: it and everything in it are gone. */
+    deleteFolder(id: string): void;
     deleteManifest(rootId: string): void;
     writeCount(id: string): number;
     readCount(id: string): number;
@@ -94,6 +96,15 @@ export function createFakeJournalStore(opts: { faults?: string[]; slow?: boolean
       const d = get(id);
       d.revision++;
       d.lastModifiedByOwner = null;
+    },
+    deleteFolder(id) {
+      for (let i = children.length - 1; i >= 0; i--) {
+        const c = children[i]!;
+        if (c.id === id || c.parent === id) {
+          docs.delete(c.id);
+          children.splice(i, 1);
+        }
+      }
     },
     seedManifestRaw: (rootId, text) => void manifests.set(rootId, text),
     deleteManifest: (rootId) => void manifests.delete(rootId),

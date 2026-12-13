@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Implemented and converged (2026-12-13). Checked by the suite; the live site is published by the owner and the browser and device passes are recorded as not yet run in `docs/testing.md`.
+**Status**: Implemented and converged (2026-12-13). Checked by the suite; the Chromium pass at 320–1920 px and 200% zoom, the keyboard pass, axe, the contrast measurement and reduced motion are recorded in `docs/testing.md`. The live site is published by the owner, and a screen-reader pass is not run.
 
 **Input**: User description: "would it be possible to create a landing page for https://log.auctum.se/ (the server) there we show off the product and link to the open source repository? it can be a static html page. Add a spec for that."
 

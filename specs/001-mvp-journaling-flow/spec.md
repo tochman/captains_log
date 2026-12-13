@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft
+**Status**: Implemented and released in v0.0.1 (converged)
 
 ## Clarifications
 

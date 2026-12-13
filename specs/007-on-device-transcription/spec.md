@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft
+**Status**: Implemented and converged (2026-12-13); tablet device checks and SC-005 through the app still open (T023, T027)
 
 **Input**: owner decision (2026-12-12), after the whisper.cpp spike (spec 006, `results.md`): "I think this is enough for a go. Run on this. We keep OpenAI transcription as a fallback. I do not want to distribute whisper with the app but let it be downloaded once the app is installed. That means we avoid trouble with Google Play, and if it is not downloaded or does not work we run OpenAI."
 

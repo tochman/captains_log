@@ -118,13 +118,38 @@ describe('a date that is not one date is asked about, never guessed (FR-D11, FR-
       expect(read(t), t).toEqual({ kind: 'question', question: 'Which day did you mean?', candidates: ['2026-12-08', '2026-12-01'], rest: 'We walked.' });
     }
   });
-  it('does not count today as the most recent weekday: on a Saturday, "Saturday" is last Saturday', () => {
+  // Owner decision 2026-12-13: a bare weekday that is today's weekday means today ("Kaptenens logg, söndag." on a Sunday).
+  describe('a bare weekday that is today\'s weekday is today, with no question (owner decision 2026-12-13)', () => {
+    it.each([
+      ['Create a journal entry for Saturday. We walked.', 'We walked.'],
+      ["Captain's log, Saturday. We walked.", 'We walked.'],
+      ['Kaptenens logg, lördag. Vi gick.', 'Vi gick.'],
+      ['Skapa ett journalinlägg för lördag. Vi gick.', 'Vi gick.'],
+      ['Skapa ett journalinlägg på lördag. Vi gick.', 'Vi gick.'], // "på" is a preposition here, like "on"; a coming Saturday cannot be an entry's date
+    ])('reads %j as today and cuts the words', (t, rest) => {
+      expect(read(t)).toEqual({ kind: 'date', date: TODAY, rest });
+    });
+    it('still asks for the other weekdays, with today not among the candidates', () => {
+      expect(read("Captain's log, Friday. We walked.")).toEqual({ kind: 'question', question: 'Which day did you mean?', candidates: ['2026-12-11', '2026-12-04'], rest: 'We walked.' });
+      expect(read('Kaptenens logg, söndag. Vi gick.')).toMatchObject({ kind: 'question', candidates: ['2026-12-06', '2026-11-29'] });
+    });
+    it('still asks when the wording points at an earlier day: last, förra, i ...s, the definite form', () => {
+      for (const t of ['Journal entry for last Saturday. We.', 'Skapa ett journalinlägg för förra lördagen. Vi.', 'Kaptenens logg, i lördags. Vi.', 'Kaptenens logg, lördagen. Vi.']) {
+        expect(read(t), t).toMatchObject({ kind: 'question', candidates: ['2026-12-05', '2026-11-28'] });
+      }
+    });
+    it('leaves a weekday alone when nothing introduced it', () => {
+      expect(read('Saturday. It was a slow day.')).toEqual({ kind: 'none' });
+    });
+  });
+  it('counts only earlier days as candidates: on a Saturday, last Saturday is the Saturday before', () => {
     expect(read('Journal entry for last Saturday. We.')).toMatchObject({ candidates: ['2026-12-05', '2026-11-28'] });
     expect(read('Journal entry for fredag. We.')).toMatchObject({ candidates: ['2026-12-11', '2026-12-04'] });
   });
   it('knows every weekday in both languages', () => {
     const days = ['monday', 'måndag', 'tuesday', 'tisdag', 'wednesday', 'onsdag', 'thursday', 'torsdag', 'friday', 'fredag', 'saturday', 'lördag', 'sunday', 'söndag'];
-    for (const d of days) expect(read(`Journal entry for ${d}. We.`).kind, d).toBe('question');
+    // Saturday is today in these tests, and a bare weekday that is today's weekday is today (see above).
+    for (const d of days) expect(read(`Journal entry for ${d}. We.`).kind, d).toBe(['saturday', 'lördag'].includes(d) ? 'date' : 'question');
   });
   it('refuses a date in the future, and one before the year 2000, with the reason in the question and no candidates', () => {
     expect(read('Create a journal entry for 14 October 2030. We walked.')).toEqual({ kind: 'question', question: 'A journal entry cannot be dated in the future. Which date did you mean?', candidates: [], rest: 'We walked.' });

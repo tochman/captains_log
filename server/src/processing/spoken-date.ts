@@ -129,9 +129,12 @@ function introducedDateAt(s: string): Part | null {
     if (n === undefined || !Number.isFinite(n)) return null; // not a count the grammar knows
     return { len: m[0].length, reading: (t) => ({ date: addDays(t, -n) }) };
   }
-  if ((m = re(`(?:(?:last|förra|i|på)\\s+)?(${weekdayRe})(?:en|s)?${L}`).exec(s))) {
-    const wd = word(WEEKDAYS, m[1]!)!;
-    return { len: m[0].length, reading: (t) => weekdayReading(wd, t) };
+  if ((m = re(`(?:(last|förra|i|på)\\s+)?(${weekdayRe})(en|s)?${L}`).exec(s))) {
+    const wd = word(WEEKDAYS, m[2]!)!;
+    // A bare weekday that is today's weekday means today (owner decision 2026-12-13: "Kaptenens logg, söndag." on a Sunday).
+    // "last", "förra", "i …s", "på …" and the definite form point at another day, so they are still asked about.
+    const bare = !m[1] && !m[3];
+    return { len: m[0].length, reading: (t) => (bare && weekdayOf(t) === wd ? { date: t } : weekdayReading(wd, t)) };
   }
   return null;
 }

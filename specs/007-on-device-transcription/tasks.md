@@ -122,12 +122,12 @@ Found by assessing the code against spec, plan, contracts and tasks (speckit con
 
 Assessed again after later changes (a read-only audit, each finding checked against the code). T019 above says the engine was vendored "into `app/android/`"; it is the git submodule `third_party/whisper.cpp` (`.gitmodules`), and the task is left as written because this file is append-only.
 
-- [x] T50 **MEDIUM, privacy.** Tests first, then `TranscriptionOffer.tsx`: it said "so the audio never leaves your device", but the cloud is the fallback (FR-L07, FR-L13). It now says "normally stays on your device".
-- [x] T51 Tests first, then the privacy page's transcription entry: it says that when the device transcribes, only the resulting text comes to the server (FR-L13).
-- [x] T52 A test that no speech model is among the app's assets, libraries or raw resources, and that a downloaded model is written only as `<id>.bin` (with `.bin.part` while it downloads) in its own folder (SC-006, FR-L02).
-- [x] T53 Tests that an upload of audio or of text is tried once and never repeated by the client's retry of reads (the retry is for reads only).
-- [x] T54 "The download needs Wi-Fi" now says "an unmetered Wi-Fi connection", since a metered Wi-Fi or a hotspot counts as mobile data (FR-L04); the test pins it.
-- [x] T55 `SettingsTranscription` no longer says "Transcribing on this device is not available on this device" (done with spec 001 T173).
-- [x] T56 Documents brought in line: research R4 and the spec's "not measured yet" lines, SC-005 (closed as not measured), SC-001 (on-device time and total time apart, with what was measured), the edge case on unwanted model files, the memory threshold, data-model and plugin contract (record files, no state file, the real fields, the real cloud reasons), quickstart, plan (submodule, SC-005), `docs/testing.md`, EPIC-01 US-0101 and EPIC-02's timing criterion.
-- [ ] T57 **Needs the owner (device):** a 60-second Swedish and English dictation on the phone, timed; model download interrupted and resumed, a tampered file, and Wi-Fi lost, on a device. Not run; offered to the owner as a decision (run them, or accept them as not run).
+- [x] T050 **MEDIUM, privacy.** Tests first, then `TranscriptionOffer.tsx`: it said "so the audio never leaves your device", but the cloud is the fallback (FR-L07, FR-L13). It now says "normally stays on your device".
+- [x] T051 Tests first, then the privacy page's transcription entry: it says that when the device transcribes, only the resulting text comes to the server (FR-L13).
+- [x] T052 A test that no speech model is among the app's assets, libraries or raw resources, and that a downloaded model is written only as `<id>.bin` (with `.bin.part` while it downloads) in its own folder (SC-006, FR-L02).
+- [x] T053 Tests that an upload of audio or of text is tried once and never repeated by the client's retry of reads (the retry is for reads only).
+- [x] T054 "The download needs Wi-Fi" now says "an unmetered Wi-Fi connection", since a metered Wi-Fi or a hotspot counts as mobile data (FR-L04); the test pins it.
+- [x] T055 `SettingsTranscription` no longer says "Transcribing on this device is not available on this device" (done with spec 001 T173).
+- [x] T056 Documents brought in line: research R4 and the spec's "not measured yet" lines, SC-005 (closed as not measured), SC-001 (on-device time and total time apart, with what was measured), the edge case on unwanted model files, the memory threshold, data-model and plugin contract (record files, no state file, the real fields, the real cloud reasons), quickstart, plan (submodule, SC-005), `docs/testing.md`, EPIC-01 US-0101 and EPIC-02's timing criterion.
+- [ ] T057 **Needs the owner (device):** a 60-second Swedish and English dictation on the phone, timed; model download interrupted and resumed, a tampered file, and Wi-Fi lost, on a device. Not run; offered to the owner as a decision (run them, or accept them as not run).
 

@@ -4,7 +4,7 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'app/android/**', 'third_party/**', '.specify/**', '.thadeus/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'app/android/**', 'third_party/**', 'spikes/**', '.specify/**', '.thadeus/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,
